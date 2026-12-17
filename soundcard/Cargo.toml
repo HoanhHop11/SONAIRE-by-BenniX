@@ -1,6 +1,6 @@
 [package]
 name = "sonaire"
-version = "3.3.1"
+version = "3.3.2"
 edition = "2024"
 authors = ["BenniX <bennix@acoustic-labs.local>"]
 license = "LicenseRef-Proprietary-All-Rights-Reserved"

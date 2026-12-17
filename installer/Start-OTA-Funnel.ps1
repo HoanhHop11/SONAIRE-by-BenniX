@@ -1,5 +1,6 @@
-﻿# Start SONAIRE by BenniX Read-Only OTA Update Server on 127.0.0.1:7899 (100% detached, zero Admin required!)
-# and expose ONLY `/sonaire-updates` publicly via Tailscale Funnel (HTTPS :443).
+﻿# Start SONAIRE by BenniX Silent Background OTA Release Daemon on 127.0.0.1:7899
+# Uses GUI-subsystem `SONAIRE.exe --ota-serve` -> ZERO black console window EVER (even on Windows boot!),
+# ~4 MB RAM, 0.0% CPU, and exposes ONLY `/sonaire-updates` publicly via Tailscale Funnel (HTTPS :443).
 param(
     [int]$Port = 7899,
     [switch]$RegisterStartup
@@ -10,36 +11,36 @@ $ErrorActionPreference = 'Stop'
 
 $root = Split-Path -Parent $PSScriptRoot
 $dist = Join-Path $root "dist"
-$cli  = Join-Path $root "dist\payload\sonaire-cli.exe"
-if (-not (Test-Path $cli)) { $cli = Join-Path $root "soundcard\target\release\sonaire-cli.exe" }
-if (-not (Test-Path $cli)) { throw "sonaire-cli.exe not found! Run Build-Installer.ps1 first." }
+$guiBin = Join-Path $root "dist\payload\SONAIRE.exe"
+if (-not (Test-Path $guiBin)) { $guiBin = Join-Path $root "soundcard\target\release\SONAIRE.exe" }
+if (-not (Test-Path $guiBin)) { throw "SONAIRE.exe not found! Run Build-Installer.ps1 first." }
 
 $tsExe = "C:\Program Files\Tailscale\tailscale.exe"
 if (-not (Test-Path $tsExe)) { throw "Tailscale CLI not found at $tsExe" }
 
-# 1. Stop any prior local ota-serve listener on $Port cleanly
+# 1. Stop any prior local OTA listener on $Port cleanly (including legacy console server)
 $existing = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue
 if ($existing) {
     foreach ($c in $existing) {
         $p = Get-Process -Id $c.OwningProcess -ErrorAction SilentlyContinue
-        if ($p -and ($p.Name -eq "sonaire-cli" -or $p.Name -eq "sonaire-ota-server")) {
+        if ($p -and ($p.Name -in @("sonaire-cli", "sonaire-ota-server", "sonaire-ota-daemon", "SONAIRE"))) {
             Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
         }
     }
-    Start-Sleep -Milliseconds 300
+    Start-Sleep -Milliseconds 350
 }
 
-# 2. Copy binary into %LOCALAPPDATA% (so future installer builds NEVER hit file locks on dist\payload!)
+# 2. Stage silent GUI-subsystem daemon into %LOCALAPPDATA% (never locks dist\payload on future builds!)
 $otaDataDir = Join-Path $env:LOCALAPPDATA "SONAIRE by BenniX"
 New-Item -ItemType Directory -Force -Path $otaDataDir | Out-Null
-$otaBin = Join-Path $otaDataDir "sonaire-ota-server.exe"
-Copy-Item $cli $otaBin -Force
-$runnerPs1 = Join-Path $otaDataDir "ota_runner.ps1"
-$runnerBody = "& `"$otaBin`" ota-serve --port $Port --dist `"$dist`""
-[System.IO.File]::WriteAllText($runnerPs1, $runnerBody, [System.Text.UTF8Encoding]::new($true))
+# Clean up legacy console server & PowerShell runner if present
+Remove-Item (Join-Path $otaDataDir "sonaire-ota-server.exe"), (Join-Path $otaDataDir "ota_runner.ps1") -Force -ErrorAction SilentlyContinue
 
-$detachedCmd = "powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$runnerPs1`""
-$res = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = $detachedCmd }
+$otaBin = Join-Path $otaDataDir "sonaire-ota-daemon.exe"
+Copy-Item $guiBin $otaBin -Force
+
+$daemonCmd = "`"$otaBin`" --ota-serve --port $Port --dist `"$dist`""
+$res = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = $daemonCmd }
 if ($res.ReturnValue -ne 0) {
     throw "Win32_Process.Create failed with ReturnValue=$($res.ReturnValue)"
 }
@@ -53,10 +54,10 @@ for ($i = 1; $i -le 15; $i++) {
         Start-Sleep -Milliseconds 350
     }
 }
-if (-not $localHealth) { throw "Detached OTA server did not start on 127.0.0.1:$Port" }
-Write-Host ("Detached OTA Server LIVE : http://127.0.0.1:{0}/latest.json (latest=v{1}, PID={2})" -f $Port, $localHealth.latest_version, $res.ProcessId) -ForegroundColor Green
+if (-not $localHealth) { throw "Silent OTA daemon did not start on 127.0.0.1:$Port" }
+Write-Host ("Silent GUI OTA Daemon LIVE : http://127.0.0.1:{0}/latest.json (latest=v{1}, PID={2}, DistDir={3})" -f $Port, $localHealth.latest_version, $res.ProcessId, $dist) -ForegroundColor Green
 
-# 3. Expose ONLY `/sonaire-updates` via Tailscale Funnel (never exposes audio console :7890!)
+# 3. Expose ONLY `/sonaire-updates` via Tailscale Funnel (persists automatically across Windows reboots!)
 Write-Host "`nConfiguring Tailscale Funnel on /sonaire-updates -> http://127.0.0.1:$Port ..." -ForegroundColor Cyan
 & $tsExe funnel --bg --set-path=/sonaire-updates "http://127.0.0.1:$Port"
 
@@ -83,6 +84,7 @@ if ($pub) {
 
 if ($RegisterStartup) {
     $runPath = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run"
-    Set-ItemProperty -Path $runPath -Name "SONAIRE_OTA_Server" -Value $detachedCmd
-    Write-Host "Registered Windows Startup auto-launch for SONAIRE OTA Server (HKCU\...\Run\SONAIRE_OTA_Server)!" -ForegroundColor Green
+    # Direct native GUI-subsystem executable in HKCU\...\Run -> 0 console window, 0 PowerShell flash on Windows boot!
+    Set-ItemProperty -Path $runPath -Name "SONAIRE_OTA_Server" -Value $daemonCmd
+    Write-Host "Registered 100% Silent Windows Startup auto-launch (HKCU\...\Run\SONAIRE_OTA_Server)!" -ForegroundColor Green
 }

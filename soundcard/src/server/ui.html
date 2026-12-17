@@ -2120,7 +2120,7 @@ let state = {
   virtual_driver: { name: 'VB-Audio Virtual Cable', install_hint: 'VBCABLE_Setup_x64.exe' },
   params: null, routing: null, devices: null, eq_curve: [],
   karaoke: { playing: false, duration_secs: 0 },
-  viewMode: localStorage.getItem('hc_view') || 'simple',
+  viewMode: localStorage.getItem('sonaire_view') || 'simple',
   activeAppGuide: 'ai',
   activeActivity: 'ai_voice',
 };
@@ -2163,7 +2163,7 @@ const dbToPct = db => Math.max(0, Math.min(100, ((db + 60) / 60) * 100));
 function setViewMode(mode) {
   if (!['simple', 'karaoke', 'pro'].includes(mode)) mode = 'simple';
   state.viewMode = mode;
-  localStorage.setItem('hc_view', mode);
+  localStorage.setItem('sonaire_view', mode);
   document.getElementById('tabSimple').classList.toggle('active', mode === 'simple');
   document.getElementById('tabKaraoke').classList.toggle('active', mode === 'karaoke');
   document.getElementById('tabPro').classList.toggle('active', mode === 'pro');
@@ -2233,7 +2233,7 @@ const ATMOS_LEVELS = [
   { key: 'soft', label: 'Dịu nhẹ' },
   { key: 'solid', label: 'Tối giản' },
 ];
-let atmosIdx = ATMOS_LEVELS.findIndex(x => x.key === (localStorage.getItem('hc_atmos') || 'vivid'));
+let atmosIdx = ATMOS_LEVELS.findIndex(x => x.key === (localStorage.getItem('sonaire_atmos') || 'vivid'));
 if (atmosIdx < 0) atmosIdx = 0;
 
 function applyAtmosLevel() {
@@ -2241,7 +2241,7 @@ function applyAtmosLevel() {
   document.body.setAttribute('data-atmos', cur.key);
   const t = document.getElementById('atmosTxt');
   if (t) t.textContent = cur.label;
-  localStorage.setItem('hc_atmos', cur.key);
+  localStorage.setItem('sonaire_atmos', cur.key);
 }
 function cycleAtmosphere() {
   atmosIdx = (atmosIdx + 1) % ATMOS_LEVELS.length;
@@ -2254,7 +2254,7 @@ function toggleTheme() {
   html.setAttribute('data-theme', next);
   const ic = document.getElementById('themeIcon');
   ic.innerHTML = SF_ICONS[next === 'dark' ? 'sun' : 'moon'];
-  localStorage.setItem('hc_theme', next);
+  localStorage.setItem('sonaire_theme', next);
   drawEqCurve(state.eq_curve);
 }
 
@@ -3107,9 +3107,9 @@ function renderProvenance(prov) {
   const seal = document.getElementById('hallmarkSeal');
   if (seal) seal.textContent = prov.seal_code || 'BNX-VERIFIED';
   const ed = document.getElementById('hallmarkEdition');
-  if (ed) ed.textContent = `${(prov.edition || 'EDITION 3.3').toUpperCase()} · v${prov.version || '3.3.1'}`;
+  if (ed) ed.textContent = `${(prov.edition || 'EDITION 3.3').toUpperCase()} · v${prov.version || '3.3.2'}`;
   const sv = document.getElementById('sigVersion');
-  if (sv) sv.textContent = `${prov.full_name || 'SONAIRE by BenniX'} (v${prov.version || '3.3.1'})`;
+  if (sv) sv.textContent = `${prov.full_name || 'SONAIRE by BenniX'} (v${prov.version || '3.3.2'})`;
   const sc = document.getElementById('sigSealCode');
   if (sc) sc.textContent = prov.seal_code || 'BNX-VERIFIED';
   const sp = document.getElementById('sigPublisher');
@@ -3330,7 +3330,7 @@ function syncKnobsOnly() {
 async function init() {
   hydrateIcons();
   applyAtmosLevel();
-  if (localStorage.getItem('hc_theme') === 'light') {
+  if (localStorage.getItem('sonaire_theme') === 'light') {
     document.documentElement.setAttribute('data-theme', 'light');
     document.getElementById('themeIcon').innerHTML = SF_ICONS.moon;
   }

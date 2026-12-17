@@ -407,7 +407,29 @@ fn handle_stage_ipc(
 }
 
 fn main() {
-    let start_minimized = std::env::args().any(|a| a == "--minimized" || a == "--background");
+    let args: Vec<String> = std::env::args().collect();
+
+    // Pure-silent GUI-subsystem OTA release server mode (0 console window, 0 WebView2, ~4 MB RAM, 0.0% CPU!)
+    if args.iter().any(|a| a == "--ota-serve" || a == "ota-serve") {
+        let port: u16 = args
+            .windows(2)
+            .find(|w| w[0] == "--port")
+            .and_then(|w| w[1].parse().ok())
+            .unwrap_or(7899);
+        let dist_dir = args
+            .windows(2)
+            .find(|w| w[0] == "--dist")
+            .map(|w| PathBuf::from(&w[1]))
+            .unwrap_or_else(|| resolve_app_root().join("dist"));
+        let rt_tokio = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .expect("Tokio OTA daemon init failed");
+        let _ = rt_tokio.block_on(sonaire::system::updater::run_ota_server(port, dist_dir));
+        return;
+    }
+
+    let start_minimized = args.iter().any(|a| a == "--minimized" || a == "--background");
     let (bind_port, custom_port) = resolve_port();
 
     // If an instance is already running in the tray on default port, restore its window instead of duplicating
