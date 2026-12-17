@@ -2,7 +2,7 @@
 ; Crafted & Signed by BenniX Acoustic Labs
 #define MyAppName "SONAIRE by BenniX"
 #define MyAppShort "SONAIRE"
-#define MyAppVersion "3.0.0"
+#define MyAppVersion "3.0.1"
 #define MyAppPublisher "BenniX Acoustic Labs"
 #define MyAppExeName "SONAIRE.exe"
 
@@ -51,8 +51,8 @@ Name: "{group}\Go cai dat {#MyAppName}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\drivers\vb-cable\Install-VBCable-Safe.cmd"; WorkingDir: "{app}\drivers\vb-cable"; Description: "Cai dat Driver Micro Ao SONAIRE (VB-Cable — bo qua neu da cai)"; Flags: shellexec postinstall skipifsilent unchecked; Verb: runas
-Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File ""{app}\scripts\Rename-SonaireMic.ps1"""; Description: "Dinh danh Micro Ao thanh 'SONAIRE Studio Mic (SONAIRE by BenniX)' trong Windows"; Flags: shellexec runhidden postinstall skipifsilent; Verb: runas
+Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File ""{app}\scripts\Setup-SonaireAudio.ps1"" -DriverDir ""{app}\drivers\vb-cable"" -InstallDriverIfMissing"; Description: "Cai dat Micro Ao (neu chua co) & Dinh danh thanh 'SONAIRE Studio Mic (by BenniX)' (1 lan UAC duy nhat)"; Flags: shellexec runhidden waituntilterminated postinstall skipifsilent; Verb: runas
+Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File ""{app}\scripts\Setup-SonaireAudio.ps1"""; Flags: runhidden waituntilterminated postinstall skipifnotsilent
 Filename: "{app}\{#MyAppExeName}"; Description: "Khoi chay SONAIRE by BenniX ngay"; Flags: nowait postinstall
 
 [Code]

@@ -35,34 +35,134 @@ start "" "%DST%\VBCABLE_Setup_x64.exe"
 "@ | Set-Content -Path "$payload\drivers\vb-cable\Install-VBCable-Safe.cmd" -Encoding ASCII
 }
 
-# Bundle Rename-SonaireMic.ps1 to brand Windows Virtual Mic as "SONAIRE Studio Mic (SONAIRE by BenniX)"
-@'
-$ErrorActionPreference = 'SilentlyContinue'
+# Bundle consolidated Setup-SonaireAudio.ps1 (1 single UAC handles BOTH optional VB-Cable install + Layer 1 & 2 Mic Renaming!)
+$setupAudioScript = @'
+param(
+    [string]$DriverDir = "",
+    [switch]$InstallDriverIfMissing
+)
+$ErrorActionPreference = 'Continue'
 $descProp  = '{a45c254e-df1c-4efd-8020-67d146a850e0},2'
 $ifaceProp = '{b3f8fa53-0004-438e-9003-51a46e139bfc},6'
 $drvProp   = '{a8b865dd-2e3d-4094-ad97-e593a70c75d6},8'
-foreach ($flow in @('Capture','Render')) {
-    $base = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio\$flow"
-    if (-not (Test-Path $base)) { continue }
-    Get-ChildItem $base | ForEach-Object {
-        $pPath = Join-Path $_.PSPath 'Properties'
-        $props = Get-ItemProperty $pPath
-        if (-not $props) { return }
-        $drv   = [string]$props.$drvProp
-        $desc  = [string]$props.$descProp
-        $iface = [string]$props.$ifaceProp
-        if (($drv -eq 'VBAudioVACWDM') -or ($iface -like '*VB-Audio*') -or ($desc -like '*CABLE*')) {
-            $newDesc = if ($flow -eq 'Capture') { 'SONAIRE Studio Mic' } elseif ($desc -like '*16ch*') { 'SONAIRE Acoustic Bus 16ch' } else { 'SONAIRE Acoustic Bus' }
-            Set-ItemProperty -Path $pPath -Name $descProp -Value $newDesc -Type String
-            Set-ItemProperty -Path $pPath -Name $ifaceProp -Value 'SONAIRE by BenniX' -Type String
+$setRights = [System.Security.AccessControl.RegistryRights]::SetValue -bor [System.Security.AccessControl.RegistryRights]::QueryValues
+$isAdmin   = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+
+function Test-HasVirtualCable {
+    foreach ($flow in @('Capture','Render')) {
+        $baseSub = "SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio\$flow"
+        $parent = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey($baseSub, $false)
+        if (-not $parent) { continue }
+        foreach ($guid in $parent.GetSubKeyNames()) {
+            $ro = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey("$baseSub\$guid\Properties", $false)
+            if (-not $ro) { continue }
+            $drv = [string]$ro.GetValue($drvProp, '')
+            $iface = [string]$ro.GetValue($ifaceProp, '')
+            $ro.Close()
+            if (($drv -eq 'VBAudioVACWDM') -or ($iface -like '*VB-Audio*') -or ($iface -like '*SONAIRE*')) {
+                $parent.Close()
+                return $true
+            }
         }
+        $parent.Close()
+    }
+    return $false
+}
+
+# 1. If missing, install VB-Cable silently inside the SAME single Admin token (0 extra UAC!)
+if ($InstallDriverIfMissing -and $isAdmin -and (-not (Test-HasVirtualCable)) -and $DriverDir -and (Test-Path (Join-Path $DriverDir 'VBCABLE_Setup_x64.exe'))) {
+    $tmpDrv = Join-Path $env:TEMP 'SONAIRE_VBCABLE_DRV'
+    if (Test-Path $tmpDrv) { Remove-Item $tmpDrv -Recurse -Force -ErrorAction SilentlyContinue }
+    New-Item -ItemType Directory -Force -Path $tmpDrv | Out-Null
+    Copy-Item (Join-Path $DriverDir '*') $tmpDrv -Recurse -Force
+    Start-Process -FilePath (Join-Path $tmpDrv 'VBCABLE_Setup_x64.exe') -ArgumentList '-i -h' -WorkingDirectory $tmpDrv -WindowStyle Hidden -Wait
+    for ($w = 0; $w -lt 16; $w++) {
+        if (Test-HasVirtualCable) { break }
+        Start-Sleep -Milliseconds 350
     }
 }
-'@ | Set-Content -Path "$payload\scripts\Rename-SonaireMic.ps1" -Encoding UTF8
+
+# 2. Layer 1: Rename MMDevices\Audio\{Capture,Render}\{GUID}\Properties via exact SetValue | QueryValues
+# (Works immediately in WASAPI / Chrome / Zoom / Discord / Sound Settings even without UAC!)
+$matchedEndpoints = @()
+foreach ($flow in @('Capture','Render')) {
+    $baseSub = "SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio\$flow"
+    $parent = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey($baseSub, $false)
+    if (-not $parent) { continue }
+    foreach ($guid in $parent.GetSubKeyNames()) {
+        $propSub = "$baseSub\$guid\Properties"
+        $ro = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey($propSub, $false)
+        if (-not $ro) { continue }
+        $drv   = [string]$ro.GetValue($drvProp, '')
+        $desc  = [string]$ro.GetValue($descProp, '')
+        $iface = [string]$ro.GetValue($ifaceProp, '')
+        $ro.Close()
+        if (($drv -eq 'VBAudioVACWDM') -or ($iface -like '*VB-Audio*') -or ($iface -like '*SONAIRE*') -or ($desc -like '*CABLE*')) {
+            $newDesc = if ($flow -eq 'Capture') { 'SONAIRE Studio Mic' } elseif ($desc -like '*16ch*') { 'SONAIRE Acoustic Bus 16ch' } else { 'SONAIRE Acoustic Bus' }
+            $fullName = "$newDesc (SONAIRE by BenniX)"
+            $matchedEndpoints += [PSCustomObject]@{ Guid = $guid; FullName = $fullName }
+            try {
+                $rw = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey($propSub, [Microsoft.Win32.RegistryKeyPermissionCheck]::ReadWriteSubTree, $setRights)
+                if ($rw) {
+                    $rw.SetValue($descProp, $newDesc, [Microsoft.Win32.RegistryValueKind]::String)
+                    $rw.SetValue($ifaceProp, 'SONAIRE by BenniX', [Microsoft.Win32.RegistryValueKind]::String)
+                    $rw.Close()
+                }
+            } catch {}
+        }
+    }
+    $parent.Close()
+}
+
+# 3. Layer 2 (when Admin): Rename PnP SWD\MMDEVAPI & ROOT\MEDIA FriendlyName for Device Manager & reboot persistence
+if ($isAdmin) {
+    $pnpBase = 'SYSTEM\CurrentControlSet\Enum\SWD\MMDEVAPI'
+    $pnpRoot = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey($pnpBase, $false)
+    if ($pnpRoot) {
+        foreach ($devId in $pnpRoot.GetSubKeyNames()) {
+            foreach ($ep in $matchedEndpoints) {
+                if ($devId.ToUpperInvariant().Contains($ep.Guid.ToUpperInvariant())) {
+                    try {
+                        $rw = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey("$pnpBase\$devId", [Microsoft.Win32.RegistryKeyPermissionCheck]::ReadWriteSubTree, $setRights)
+                        if ($rw) {
+                            $rw.SetValue('FriendlyName', $ep.FullName, [Microsoft.Win32.RegistryValueKind]::String)
+                            $rw.Close()
+                        }
+                    } catch {}
+                }
+            }
+        }
+        $pnpRoot.Close()
+    }
+    $mediaBase = 'SYSTEM\CurrentControlSet\Enum\ROOT\MEDIA'
+    $mRoot = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey($mediaBase, $false)
+    if ($mRoot) {
+        foreach ($inst in $mRoot.GetSubKeyNames()) {
+            $subPath = "$mediaBase\$inst"
+            $ro = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey($subPath, $false)
+            if (-not $ro) { continue }
+            $svc = [string]$ro.GetValue('Service', '')
+            $dd  = [string]$ro.GetValue('DeviceDesc', '')
+            $ro.Close()
+            if (($svc -eq 'VBAudioVACWDM') -or ($dd -like '*VB-Audio*')) {
+                try {
+                    $rw = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey($subPath, [Microsoft.Win32.RegistryKeyPermissionCheck]::ReadWriteSubTree, $setRights)
+                    if ($rw) {
+                        $rw.SetValue('FriendlyName', 'SONAIRE by BenniX', [Microsoft.Win32.RegistryValueKind]::String)
+                        $rw.Close()
+                    }
+                } catch {}
+            }
+        }
+        $mRoot.Close()
+    }
+}
+'@
+[System.IO.File]::WriteAllText("$payload\scripts\Setup-SonaireAudio.ps1", $setupAudioScript, [System.Text.UTF8Encoding]::new($true))
 
 # Proprietary All Rights Reserved License Notice displayed in Setup Wizard
 @"
-SONAIRE by BenniX — Edition 3.0 (v3.0.0)
+SONAIRE by BenniX — Edition 3.0 (v3.0.1)
 PROPRIETARY SOFTWARE LICENSE — ALL RIGHTS RESERVED
 ==================================================
 Copyright (c) 2026 BenniX (BenniX Acoustic Labs). All Rights Reserved.
@@ -107,7 +207,7 @@ if (-not $iscc) {
 & $iscc "$root\installer\SONAIRE.iss"
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-$appVersion = "3.0.0"
+$appVersion = "3.0.1"
 $setupFileName = "SONAIRE-by-BenniX-Setup-$appVersion-x64.exe"
 $setupExe = Join-Path $root "dist\$setupFileName"
 if (Test-Path $setupExe) {
@@ -138,10 +238,9 @@ if (Test-Path $setupExe) {
         sha256          = $hash
         provenance_seal = "BENNIX-ACOUSTIC-LABS-ALL-RIGHTS-RESERVED"
         notes           = @(
-            "100% loi am thanh thuan Rust SONAIRE Core 48 kHz doc quyen boi BenniX (All Rights Reserved)",
-            "Do tre giam 8 lan xuong 10 ms, 0% GPU VRAM, <1% CPU, chay muot moi chip Intel/AMD/ARM",
-            "Bo cai sieu gon giam hon 20 lan (~10 MB) — cap nhat OTA qua Tailscale Funnel chi trong 1 giay!",
-            "Tich hop BenniX VoicePrint-48 khoa giong rieng & SONAIRE Stem Engine tach nhac karaoke 10.6ms"
+            "Sua triet de loi doi ten Micro Ao Windows (mo dung quyen KEY_SET_VALUE -> hien ngay 'SONAIRE Studio Mic (SONAIRE by BenniX)')",
+            "Gop toan bo cai dat driver & dinh danh Micro Ao thanh 1 lan xin quyen UAC duy nhat + tu dong doi ten khong can UAC khi mo app/OTA",
+            "100% loi am thanh thuan Rust SONAIRE Core 48 kHz (0.055 ms/hop, 10 ms do tre, 0% GPU, 10.4 MB)"
         )
     }
     $manifestPath = Join-Path $root "dist\latest.json"

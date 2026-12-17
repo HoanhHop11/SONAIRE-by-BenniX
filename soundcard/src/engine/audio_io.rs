@@ -434,6 +434,13 @@ impl SoundcardRuntime {
             .unwrap_or_else(|| root_dir.join("recordings"));
         let _ = std::fs::create_dir_all(&recordings_dir);
 
+        // Zero-UAC auto-branding on startup: if VB-Cable is installed but still shows raw "CABLE Output",
+        // Layer 1 (exact KEY_SET_VALUE) immediately brands it to "SONAIRE Studio Mic (SONAIRE by BenniX)"!
+        let pre_brand = crate::system::mic_brand::inspect_mic_branding();
+        if pre_brand.driver_installed && !pre_brand.is_branded {
+            let _ = crate::system::mic_brand::apply_sonaire_mic_branding(false);
+        }
+
         let devs = enumerate_devices();
         let default_in = devs
             .inputs

@@ -444,17 +444,17 @@ pub fn download_and_install_update<F>(
         );
     }
 
-    // Launch verified Inno Setup silently — Inno Setup upgrades files & relaunches SONAIRE.exe automatically!
+    // Launch verified Inno Setup silently via ShellExecute (handles both asInvoker and UAC elevation cleanly!)
     #[cfg(target_os = "windows")]
     {
-        let spawn_res = std::process::Command::new(&dst_path)
-            .args([
-                "/VERYSILENT",
-                "/SUPPRESSMSGBOXES",
-                "/NORESTART",
-                "/CLOSEAPPLICATIONS",
-                "/FORCECLOSEAPPLICATIONS",
-            ])
+        use std::os::windows::process::CommandExt;
+        let ps_cmd = format!(
+            "Start-Process -FilePath '{}' -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /FORCECLOSEAPPLICATIONS'",
+            dst_path.display().to_string().replace('\'', "''")
+        );
+        let spawn_res = std::process::Command::new("powershell.exe")
+            .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &ps_cmd])
+            .creation_flags(0x08000000)
             .spawn();
         if let Err(e) = spawn_res {
             if let Ok(mut st) = status_lock.write() {
