@@ -2,6 +2,7 @@
 
 pub mod lyrics;
 pub mod stage_bridge;
+pub mod yt_search;
 
 use std::path::PathBuf;
 use std::sync::atomic::Ordering;
@@ -23,6 +24,7 @@ use crate::engine::audio_io::{
     AudioCommand, RoutingConfig, SoundcardRuntime, current_platform, enumerate_devices,
     open_os_sound_settings, recommended_virtual_driver,
 };
+use crate::engine::neural_stem::{MdxModelKind, ensure_model_downloaded};
 use crate::provenance::provenance_info;
 use crate::system::mic_brand::{apply_sonaire_mic_branding, inspect_mic_branding};
 use crate::system::updater::{
@@ -87,6 +89,35 @@ struct StageActionReq {
     value: Option<f32>,
 }
 
+#[derive(Deserialize)]
+struct KaraokeSearchQuery {
+    q: String,
+}
+
+#[derive(Deserialize)]
+struct PlayYoutubeReq {
+    video_id: String,
+    title: Option<String>,
+    artist: Option<String>,
+    thumbnail: Option<String>,
+    hq_mode: Option<bool>,
+}
+
+#[derive(Deserialize)]
+struct ModelPrepareReq {
+    hq_mode: Option<bool>,
+}
+
+#[derive(Deserialize)]
+struct StageLoginReq {
+    open: bool,
+    platform: Option<String>,
+    x: Option<f64>,
+    y: Option<f64>,
+    width: Option<f64>,
+    height: Option<f64>,
+}
+
 pub type AppControlFn = Arc<dyn Fn(AppControlCmd) + Send + Sync>;
 
 #[derive(Clone)]
@@ -149,6 +180,10 @@ pub fn build_router_with_control(
         .route("/api/updater/install", post(updater_install))
         .route("/api/updater/config", post(updater_config))
         .route("/api/lyrics/search", get(search_lyrics))
+        .route("/api/karaoke/search", get(search_karaoke_songs))
+        .route("/api/karaoke/play-youtube", post(play_youtube_song))
+        .route("/api/karaoke/model/prepare", post(prepare_neural_model))
+        .route("/api/stage/login", post(stage_login_modal))
         .route("/api/stage/navigate", post(stage_navigate))
         .route("/api/stage/bounds", post(stage_bounds))
         .route("/api/stage/action", post(stage_action))
@@ -428,6 +463,132 @@ async fn brand_virtual_mic(State(st): State<AppState>) -> impl IntoResponse {
     }
 }
 
+async fn search_karaoke_songs(Query(q): Query<KaraokeSearchQuery>) -> impl IntoResponse {
+    let query = q.q;
+    let res = tokio::task::spawn_blocking(move || yt_search::search_youtube_tracks(&query))
+        .await
+        .unwrap_or_else(|e| Err(anyhow::anyhow!(e)));
+    match res {
+        Ok(items) => Json(serde_json::json!({ "ok": true, "items": items })),
+        Err(e) => Json(serde_json::json!({ "ok": false, "items": [], "error": e.to_string() })),
+    }
+}
+
+async fn play_youtube_song(
+    State(st): State<AppState>,
+    Json(req): Json<PlayYoutubeReq>,
+) -> impl IntoResponse {
+    let vid = req.video_id.trim().to_string();
+    if vid.len() != 11 {
+        return Json(serde_json::json!({ "ok": false, "error": "Mã bài hát YouTube không hợp lệ" }));
+    }
+    if let Some(hq) = req.hq_mode {
+        st.rt.hq_sep_mode.store(hq, Ordering::Relaxed);
+    }
+    let title = req.title.unwrap_or_default();
+    let artist = req.artist.unwrap_or_default();
+    let thumb = req
+        .thumbnail
+        .unwrap_or_else(|| format!("https://i.ytimg.com/vi/{}/hqdefault.jpg", vid));
+
+    if let Ok(mut meta) = st.rt.active_yt_meta.write() {
+        *meta = (vid.clone(), title.clone(), artist.clone(), thumb.clone());
+    }
+    st.rt.clear_stage_audio();
+
+    // Fast path: if this track's M4A was already cached locally, decode & run Studio MDX-Net immediately!
+    let cached = st.rt.youtube_cache_path(&vid);
+    if cached.is_file() {
+        st.emit(AppControlCmd::StageEval(
+            "window.__SONAIRE_STOP_HIDDEN__ && window.__SONAIRE_STOP_HIDDEN__()".to_string(),
+        ));
+        let rt_bg = Arc::clone(&st.rt);
+        let t_opt = if title.is_empty() { None } else { Some(title.clone()) };
+        let a_opt = if artist.is_empty() { None } else { Some(artist.clone()) };
+        let th_opt = Some(thumb.clone());
+        let load_res = tokio::task::spawn_blocking(move || {
+            rt_bg.load_karaoke_file_with_meta(&cached, t_opt, a_opt, th_opt, true, true)
+        })
+        .await
+        .unwrap_or_else(|e| Err(anyhow::anyhow!(e)));
+        if load_res.is_ok() {
+            return Json(serde_json::json!({
+                "ok": true,
+                "mode": "cached_mdx",
+                "video_id": vid,
+            }));
+        }
+    }
+
+    // Otherwise navigate the HIDDEN background WebView2 (visible stays FALSE — zero raw YouTube UI!)
+    // so Chromium captures the authenticated M4A audio stream cleanly for Studio MDX-Net separation.
+    let watch_url = format!("https://music.youtube.com/watch?v={}", vid);
+    if let Ok(mut ks) = st.rt.karaoke_status.write() {
+        ks.separating = true;
+        ks.separate_progress = 0.05;
+        ks.track_name = title;
+        ks.track_artist = artist;
+        ks.track_thumbnail = thumb;
+    }
+    st.emit(AppControlCmd::StageNavigate(watch_url));
+    st.emit(AppControlCmd::StageSetCapture(true));
+
+    Json(serde_json::json!({
+        "ok": true,
+        "mode": "hidden_capture",
+        "video_id": vid,
+    }))
+}
+
+async fn prepare_neural_model(
+    State(st): State<AppState>,
+    Json(req): Json<ModelPrepareReq>,
+) -> impl IntoResponse {
+    let hq = req.hq_mode.unwrap_or(false);
+    st.rt.hq_sep_mode.store(hq, Ordering::Relaxed);
+    let kind = if hq {
+        MdxModelKind::InstHq3
+    } else {
+        MdxModelKind::Kara2
+    };
+    let st_lock = Arc::clone(&st.rt.neural_status);
+    std::thread::spawn(move || {
+        let _ = ensure_model_downloaded(kind, Some(&st_lock));
+    });
+    let ns = st.rt.neural_status.read().unwrap().clone();
+    Json(serde_json::json!({ "ok": true, "hq_mode": hq, "neural_status": ns }))
+}
+
+async fn stage_login_modal(
+    State(st): State<AppState>,
+    Json(req): Json<StageLoginReq>,
+) -> impl IntoResponse {
+    if !req.open {
+        st.emit(AppControlCmd::StageBounds {
+            visible: false,
+            x: 0.0,
+            y: 0.0,
+            width: 0.0,
+            height: 0.0,
+        });
+        return Json(serde_json::json!({ "ok": true, "open": false }));
+    }
+    let url = match req.platform.as_deref().unwrap_or("ytmusic") {
+        "spotify" => "https://accounts.spotify.com/login?continue=https%3A%2F%2Fopen.spotify.com%2F",
+        "youtube" => "https://www.youtube.com",
+        _ => "https://music.youtube.com",
+    };
+    st.emit(AppControlCmd::StageNavigate(url.to_string()));
+    st.emit(AppControlCmd::StageBounds {
+        visible: true,
+        x: req.x.unwrap_or(180.0),
+        y: req.y.unwrap_or(120.0),
+        width: req.width.unwrap_or(820.0),
+        height: req.height.unwrap_or(560.0),
+    });
+    Json(serde_json::json!({ "ok": true, "open": true, "url": url }))
+}
+
 async fn search_lyrics(Query(q): Query<LyricsQuery>) -> impl IntoResponse {
     let query = q.q;
     let artist = q.artist;
@@ -552,6 +713,8 @@ async fn get_state(State(st): State<AppState>) -> impl IntoResponse {
     let prov = provenance_info(UI_HTML);
     let mic_branding = inspect_mic_branding();
     let updater = rt.updater.read().unwrap().clone();
+    let neural_status = rt.neural_status.read().unwrap().clone();
+    let hq_sep_mode = rt.hq_sep_mode.load(Ordering::Relaxed);
     let mut stage = rt.stage_telemetry.read().unwrap().clone();
     stage.ads_blocked_net = rt.ads_blocked_net.load(Ordering::Relaxed);
 
@@ -560,6 +723,8 @@ async fn get_state(State(st): State<AppState>) -> impl IntoResponse {
         "provenance": prov,
         "mic_branding": mic_branding,
         "updater": updater,
+        "neural_status": neural_status,
+        "hq_sep_mode": hq_sep_mode,
         "stage": stage,
         "desktop_mode": st.control.is_some(),
         "autostart_enabled": is_autostart_enabled(),
@@ -829,6 +994,7 @@ async fn handle_ws(mut socket: WebSocket, rt: Arc<SoundcardRuntime>) {
                     let last_rec = rt.last_recording_path.read().unwrap().clone();
                     let params_rev = rt.params_rev.load(Ordering::Relaxed);
                     let updater = rt.updater.read().unwrap().clone();
+                    let neural_status = rt.neural_status.read().unwrap().clone();
                     let mut stage = rt.stage_telemetry.read().unwrap().clone();
                     stage.ads_blocked_net = rt.ads_blocked_net.load(Ordering::Relaxed);
                     serde_json::json!({
@@ -836,6 +1002,7 @@ async fn handle_ws(mut socket: WebSocket, rt: Arc<SoundcardRuntime>) {
                         "karaoke": karaoke,
                         "stage": stage,
                         "updater": updater,
+                        "neural_status": neural_status,
                         "enroll_status": enroll,
                         "last_recording": last_rec,
                         "params_rev": params_rev,

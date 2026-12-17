@@ -22,6 +22,10 @@ use crate::dsp::karaoke::{KaraokePlayer, KaraokeStatus, KaraokeTrack, decode_aud
 use crate::dsp::{
     AiModelChoice, LiveMeters, MonitorSource, SoundcardParams, VocalStrip, block_peak_rms_db,
 };
+use crate::engine::neural_stem::{
+    LiveNeuralStemStreamer, MdxModelKind, NeuralModelStatus, SonaireNeuralStemEngine,
+    ensure_model_downloaded, separate_track_best_progressive,
+};
 use crate::engine::sonaire_core::{
     BenniXVoicePrint, CLEAN_HOP, STEM_HOP, SonaireCleanEngine, SonaireStemEngine,
 };
@@ -37,6 +41,8 @@ pub struct StageTelemetry {
     pub paused: bool,
     pub capture_active: bool,
     pub drm_protected: bool,
+    pub logged_in: bool,
+    pub neural_delay_secs: f32,
     pub ads_blocked_script: u64,
     pub ads_blocked_net: u64,
 }
@@ -52,6 +58,8 @@ impl Default for StageTelemetry {
             paused: true,
             capture_active: false,
             drm_protected: false,
+            logged_in: false,
+            neural_delay_secs: 0.0,
             ads_blocked_script: 0,
             ads_blocked_net: 0,
         }
@@ -96,6 +104,13 @@ pub enum AudioCommand {
     InstallKaraokeStems {
         vocals: Vec<f32>,
         backing: Vec<f32>,
+    },
+    InstallKaraokeStemChunk {
+        start_frame: usize,
+        vocals_chunk: Vec<f32>,
+        backing_chunk: Vec<f32>,
+        progress: f32,
+        auto_play_on_first: bool,
     },
     KaraokePlay(bool),
     KaraokeSeek(f32),
@@ -390,9 +405,15 @@ pub struct SoundcardRuntime {
     pub stage_telemetry: Arc<RwLock<StageTelemetry>>,
     pub ads_blocked_net: Arc<AtomicU64>,
     pub updater: Arc<RwLock<UpdaterStatus>>,
+    pub neural_status: Arc<RwLock<NeuralModelStatus>>,
+    pub hq_sep_mode: Arc<AtomicBool>,
+    pub active_yt_meta: Arc<RwLock<(String, String, String, String)>>, // (video_id, title, artist, thumb)
 
     stage_pcm_in: Arc<Mutex<VecDeque<f32>>>,
     stage_stems_out: Arc<Mutex<VecDeque<(f32, f32, f32, f32)>>>,
+    stage_preroll_open: Arc<AtomicBool>,
+    sep_cancel: Arc<Mutex<Arc<AtomicBool>>>,
+    stem_engine_label: Arc<RwLock<String>>,
 
     cmd_tx_direct: Arc<Mutex<Vec<AudioCommand>>>,
     cmd_tx_ai: Arc<Mutex<Vec<AudioCommand>>>,
@@ -481,8 +502,14 @@ impl SoundcardRuntime {
             stage_telemetry: Arc::new(RwLock::new(StageTelemetry::default())),
             ads_blocked_net: Arc::new(AtomicU64::new(0)),
             updater: Arc::new(RwLock::new(UpdaterStatus::default())),
-            stage_pcm_in: Arc::new(Mutex::new(VecDeque::with_capacity(48_000))),
-            stage_stems_out: Arc::new(Mutex::new(VecDeque::with_capacity(24_000))),
+            neural_status: Arc::new(RwLock::new(NeuralModelStatus::default())),
+            hq_sep_mode: Arc::new(AtomicBool::new(false)),
+            active_yt_meta: Arc::new(RwLock::new((String::new(), String::new(), String::new(), String::new()))),
+            stage_pcm_in: Arc::new(Mutex::new(VecDeque::with_capacity(48_000 * 4))),
+            stage_stems_out: Arc::new(Mutex::new(VecDeque::with_capacity(48_000 * 12))),
+            stage_preroll_open: Arc::new(AtomicBool::new(false)),
+            sep_cancel: Arc::new(Mutex::new(Arc::new(AtomicBool::new(false)))),
+            stem_engine_label: Arc::new(RwLock::new(String::new())),
             cmd_tx_direct: Arc::new(Mutex::new(Vec::new())),
             cmd_tx_ai: Arc::new(Mutex::new(Vec::new())),
             running: Arc::new(AtomicBool::new(true)),
@@ -511,50 +538,84 @@ impl SoundcardRuntime {
             }
         });
 
-        // Start lazy real-time Live Stage SONAIRE Stem Engine worker (0% CPU until Karaoke Stage streams!)
+        // Start lazy real-time Live Stage Studio Neural Separator worker (UVR_MDXNET_KARA_2 @ 2.07x RT!)
+        // Zero CPU/RAM until fallback hidden WebView2 streams live PCM!
         let rt_stage = Arc::clone(&rt);
         let _ = thread::Builder::new()
             .name("sonaire-stage-sep".into())
             .spawn(move || {
-                let mut stem_engine: Option<SonaireStemEngine> = None;
-                let hop_floats = STEM_HOP * 2; // 1024 floats = 512 stereo frames (10.67 ms!)
+                let mut neural_streamer: Option<LiveNeuralStemStreamer> = None;
+                let mut neural_attempted = false;
+                let mut fallback_engine: Option<SonaireStemEngine> = None;
+                let hop_floats = STEM_HOP * 2;
                 let mut in_blk = vec![0.0_f32; hop_floats];
                 let mut out_v = vec![0.0_f32; hop_floats];
                 let mut out_b = vec![0.0_f32; hop_floats];
+                let mut neural_out: Vec<(f32, f32, f32, f32)> = Vec::new();
 
                 while rt_stage.running.load(Ordering::Relaxed) {
-                    let drained = {
+                    // Drain available PCM in large 8192-float chunks (~85ms) for smooth neural buffering
+                    let chunk: Vec<f32> = {
                         let mut q = rt_stage.stage_pcm_in.lock().unwrap();
                         if q.len() < hop_floats {
-                            false
+                            Vec::new()
                         } else {
-                            for s in in_blk.iter_mut() {
-                                *s = q.pop_front().unwrap_or(0.0);
+                            let take = q.len().min(16_384) & !1;
+                            let mut v = Vec::with_capacity(take);
+                            for _ in 0..take {
+                                if let Some(s) = q.pop_front() {
+                                    v.push(s);
+                                }
                             }
-                            true
+                            v
                         }
                     };
-                    if !drained {
-                        thread::sleep(Duration::from_millis(3));
+                    if chunk.is_empty() {
+                        thread::sleep(Duration::from_millis(5));
                         continue;
                     }
 
-                    let eng = stem_engine.get_or_insert_with(SonaireStemEngine::new);
-                    eng.process_stereo_hop(&in_blk, &mut out_v, &mut out_b);
-
-                    if let Ok(mut out_q) = rt_stage.stage_stems_out.lock() {
-                        // Keep live Stage separation ultra-snappy (< 100 ms buffer cap)
-                        while out_q.len() > 4_800 {
-                            out_q.pop_front();
+                    if neural_streamer.is_none() && !neural_attempted {
+                        neural_attempted = true;
+                        if let Ok(mp) = ensure_model_downloaded(MdxModelKind::Kara2, Some(&rt_stage.neural_status)) {
+                            if let Ok(eng) = SonaireNeuralStemEngine::load(MdxModelKind::Kara2, &mp) {
+                                if let Ok(mut st) = rt_stage.neural_status.write() {
+                                    st.provider = eng.provider_label.clone();
+                                    st.state = "ready".to_string();
+                                }
+                                neural_streamer = Some(LiveNeuralStemStreamer::new(eng));
+                                if let Ok(mut t) = rt_stage.stage_telemetry.write() {
+                                    t.neural_delay_secs = 6.2;
+                                }
+                            }
                         }
-                        for f in 0..STEM_HOP {
-                            let idx = f * 2;
-                            out_q.push_back((
-                                out_b[idx],
-                                out_b[idx + 1],
-                                out_v[idx],
-                                out_v[idx + 1],
-                            ));
+                    }
+
+                    if let Some(ref mut ns) = neural_streamer {
+                        neural_out.clear();
+                        if ns.push_48k_interleaved(&chunk, &mut neural_out).is_ok() && !neural_out.is_empty() {
+                            if let Ok(mut out_q) = rt_stage.stage_stems_out.lock() {
+                                while out_q.len() > 48_000 * 14 {
+                                    out_q.pop_front();
+                                }
+                                out_q.extend(neural_out.iter().copied());
+                            }
+                        }
+                    } else {
+                        // Offline fallback only when MDX-Net is unavailable
+                        let eng = fallback_engine.get_or_insert_with(SonaireStemEngine::new);
+                        for slice in chunk.chunks_exact(hop_floats) {
+                            in_blk.copy_from_slice(slice);
+                            eng.process_stereo_hop(&in_blk, &mut out_v, &mut out_b);
+                            if let Ok(mut out_q) = rt_stage.stage_stems_out.lock() {
+                                while out_q.len() > 16_000 {
+                                    out_q.pop_front();
+                                }
+                                for f in 0..STEM_HOP {
+                                    let idx = f * 2;
+                                    out_q.push_back((out_b[idx], out_b[idx + 1], out_v[idx], out_v[idx + 1]));
+                                }
+                            }
                         }
                     }
                 }
@@ -596,8 +657,8 @@ impl SoundcardRuntime {
 
     pub fn push_stage_pcm(&self, interleaved_stereo: &[f32]) {
         if let Ok(mut q) = self.stage_pcm_in.lock() {
-            // Cap raw input queue to 0.5s stereo so latency never drifts
-            while q.len() > 48_000 {
+            // Allow up to 8s stereo input queue so 5.92s MDX-Net chunks never drop samples!
+            while q.len() > 48_000 * 16 {
                 q.pop_front();
             }
             q.extend(interleaved_stereo.iter().copied());
@@ -605,6 +666,7 @@ impl SoundcardRuntime {
     }
 
     pub fn clear_stage_audio(&self) {
+        self.stage_preroll_open.store(false, Ordering::SeqCst);
         if let Ok(mut q) = self.stage_pcm_in.lock() {
             q.clear();
         }
@@ -894,6 +956,21 @@ impl SoundcardRuntime {
                                 AudioCommand::InstallKaraokeStems { vocals, backing } => {
                                     karaoke.install_stems(vocals, backing)
                                 }
+                                AudioCommand::InstallKaraokeStemChunk {
+                                    start_frame,
+                                    vocals_chunk,
+                                    backing_chunk,
+                                    progress,
+                                    auto_play_on_first,
+                                } => {
+                                    karaoke.install_stem_chunk(
+                                        start_frame,
+                                        &vocals_chunk,
+                                        &backing_chunk,
+                                        progress,
+                                        auto_play_on_first,
+                                    );
+                                }
                                 AudioCommand::KaraokePlay(play) => karaoke.playing = play,
                                 AudioCommand::KaraokeSeek(s) => karaoke.seek_secs(s),
                                 AudioCommand::StartEnrollCapture => {
@@ -996,18 +1073,25 @@ impl SoundcardRuntime {
                     let mut mon_peak_l = 0.0_f32;
                     let mut mon_peak_r = 0.0_f32;
 
-                    // Drain up to DIRECT_HOP live separated Stage frames in a single fast lock
+                    // Smooth anti-stutter jitter absorber on live separated Stage frames (100ms pre-roll!)
                     let mut stage_blk: [Option<(f32, f32, f32, f32)>; DIRECT_HOP] = [None; DIRECT_HOP];
                     let mut has_stage_audio = false;
                     if let Ok(mut sq) = rt_direct.stage_stems_out.try_lock() {
-                        if !sq.is_empty() {
+                        let open = rt_direct.stage_preroll_open.load(Ordering::Relaxed);
+                        if (!open && sq.len() >= 4_800) || (open && sq.len() >= DIRECT_HOP) {
+                            if !open {
+                                rt_direct.stage_preroll_open.store(true, Ordering::Relaxed);
+                            }
                             has_stage_audio = true;
                             for slot in &mut stage_blk {
                                 *slot = sq.pop_front();
                             }
+                        } else if open && sq.is_empty() {
+                            rt_direct.stage_preroll_open.store(false, Ordering::Relaxed);
                         }
                     }
                     let music_mon_gain = db_to_lin(p.monitor_volume_db);
+                    let karaoke_active = karaoke.playing || has_stage_audio;
 
                     for i in 0..DIRECT_HOP {
                         let x = (raw_blk[i] * in_gain).clamp(-1.0, 1.0);
@@ -1030,19 +1114,14 @@ impl SoundcardRuntime {
                         let _ = music_sync_tx.push(sml);
                         let _ = music_sync_tx.push(smr);
 
-                        if p.monitor_source == MonitorSource::DirectLowLatency || has_stage_audio {
-                            let voc_g = if p.monitor_source == MonitorSource::DirectLowLatency {
-                                mon_gain
-                            } else {
-                                0.0
-                            };
-                            let mus_g = if p.monitor_enabled || has_stage_audio {
+                        if p.monitor_source == MonitorSource::DirectLowLatency {
+                            let mus_g = if p.monitor_enabled || karaoke_active {
                                 music_mon_gain
                             } else {
                                 0.0
                             };
-                            let mix_l = vl * voc_g + ml * mus_g;
-                            let mix_r = vr * voc_g + mr * mus_g;
+                            let mix_l = vl * mon_gain + ml * mus_g;
+                            let mix_r = vr * mon_gain + mr * mus_g;
                             let (ol, or) = strip.limiter.process_stereo(mix_l, mix_r, p.limiter_ceiling_db);
                             mon_peak_l = mon_peak_l.max(ol.abs());
                             mon_peak_r = mon_peak_r.max(or.abs());
@@ -1072,9 +1151,15 @@ impl SoundcardRuntime {
                         if let Ok(mut ks) = rt_direct.karaoke_status.write() {
                             let prev_sep = ks.separating;
                             let prev_prog = ks.separate_progress;
+                            let lbl = rt_direct
+                                .stem_engine_label
+                                .read()
+                                .map(|s| s.clone())
+                                .unwrap_or_default();
                             *ks = karaoke.status();
                             ks.separating = prev_sep;
                             ks.separate_progress = prev_prog;
+                            ks.stem_engine_label = lbl;
                         }
                     }
                 }
@@ -1255,6 +1340,8 @@ impl SoundcardRuntime {
                     } else {
                         0.0
                     };
+                    // Karaoke music ALWAYS plays cleanly through headphones/speakers even when mic self-monitor is off!
+                    let music_mon_gain = db_to_lin(p.monitor_volume_db);
 
                     let (ai_pk, _) = block_peak_rms_db(&cleaned_48k);
                     let mut v_pk_l = 0.0_f32;
@@ -1284,8 +1371,8 @@ impl SoundcardRuntime {
 
                         if p.monitor_source == MonitorSource::PostAi {
                             let (pm_l, pm_r) = strip.limiter.process_stereo(
-                                (vl + sml) * mon_gain,
-                                (vr + smr) * mon_gain,
+                                vl * mon_gain + sml * music_mon_gain,
+                                vr * mon_gain + smr * music_mon_gain,
                                 p.limiter_ceiling_db,
                             );
                             let _ = mon_ai_tx.push(pm_l);
@@ -1346,41 +1433,149 @@ impl SoundcardRuntime {
         Ok(())
     }
 
-    /// Decode a karaoke audio file (MP3/WAV/FLAC/OGG) and optionally run SONAIRE Stem Engine in background!
+    /// Decode a karaoke audio file (MP3/WAV/FLAC/OGG/M4A) and run Studio MDX-Net progressive separation!
     pub fn load_karaoke_file(self: &Arc<Self>, path: &Path, auto_separate: bool) -> Result<String> {
-        let track = decode_audio_to_48k_stereo(path)?;
+        self.load_karaoke_file_with_meta(path, None, None, None, auto_separate, true)
+    }
+
+    pub fn load_karaoke_file_with_meta(
+        self: &Arc<Self>,
+        path: &Path,
+        title_override: Option<String>,
+        artist_override: Option<String>,
+        thumb_override: Option<String>,
+        auto_separate: bool,
+        auto_play_on_first: bool,
+    ) -> Result<String> {
+        let mut track = decode_audio_to_48k_stereo(path)?;
+        if let Some(t) = title_override {
+            if !t.trim().is_empty() {
+                track.name = t;
+            }
+        }
+        if let Some(a) = artist_override {
+            track.artist = a;
+        }
+        if let Some(th) = thumb_override {
+            track.thumbnail = th;
+        }
         let name = track.name.clone();
         let original_copy = if auto_separate {
             Some(track.original.clone())
         } else {
             None
         };
+        self.clear_stage_audio();
         self.push_direct_cmd(AudioCommand::LoadKaraokeTrack(track));
 
         if let Some(orig) = original_copy {
-            self.trigger_karaoke_separation_from_buf(orig);
+            self.trigger_karaoke_separation_from_buf(orig, auto_play_on_first);
+        } else if auto_play_on_first {
+            self.push_direct_cmd(AudioCommand::KaraokePlay(true));
         }
         Ok(name)
     }
 
-    pub fn trigger_karaoke_separation_from_buf(self: &Arc<Self>, orig_interleaved: Vec<f32>) {
+    pub fn trigger_karaoke_separation_from_buf(
+        self: &Arc<Self>,
+        orig_interleaved: Vec<f32>,
+        auto_play_on_first: bool,
+    ) {
+        // Cancel any previous in-flight track separation immediately
+        let new_cancel = Arc::new(AtomicBool::new(false));
+        {
+            let mut guard = self.sep_cancel.lock().unwrap();
+            guard.store(true, Ordering::SeqCst);
+            *guard = Arc::clone(&new_cancel);
+        }
+
         let rt = Arc::clone(self);
+        let prefer_hq = self.hq_sep_mode.load(Ordering::Relaxed);
         thread::spawn(move || {
             if let Ok(mut ks) = rt.karaoke_status.write() {
                 ks.separating = true;
                 ks.separate_progress = 0.02;
             }
-            let mut stem = SonaireStemEngine::new();
-            let (vocals, backing) = stem.separate_full_track(&orig_interleaved, |prog| {
-                if let Ok(mut ks) = rt.karaoke_status.write() {
-                    ks.separate_progress = prog;
+            let engine_label = separate_track_best_progressive(
+                &orig_interleaved,
+                prefer_hq,
+                Some(&rt.neural_status),
+                &new_cancel,
+                |prog, start_frame, voc_chunk, bak_chunk| {
+                    if new_cancel.load(Ordering::Relaxed) {
+                        return;
+                    }
+                    rt.push_direct_cmd(AudioCommand::InstallKaraokeStemChunk {
+                        start_frame,
+                        vocals_chunk: voc_chunk,
+                        backing_chunk: bak_chunk,
+                        progress: prog,
+                        auto_play_on_first,
+                    });
+                    if let Ok(mut ks) = rt.karaoke_status.write() {
+                        ks.separating = prog < 0.999;
+                        ks.separate_progress = prog;
+                        ks.has_stems = true;
+                    }
+                },
+            );
+            if !new_cancel.load(Ordering::Relaxed) {
+                if let Ok(mut l) = rt.stem_engine_label.write() {
+                    *l = engine_label;
                 }
-            });
-            rt.push_direct_cmd(AudioCommand::InstallKaraokeStems { vocals, backing });
-            if let Ok(mut ks) = rt.karaoke_status.write() {
-                ks.separating = false;
-                ks.separate_progress = 1.0;
-                ks.has_stems = true;
+                if let Ok(mut ks) = rt.karaoke_status.write() {
+                    ks.separating = false;
+                    ks.separate_progress = 1.0;
+                    ks.has_stems = true;
+                }
+            }
+        });
+    }
+
+    /// Cache path for downloaded authenticated YouTube M4A streams (re-plays instantly on second sing!).
+    pub fn youtube_cache_path(&self, video_id: &str) -> PathBuf {
+        let dir = std::env::var_os("LOCALAPPDATA")
+            .map(|p| PathBuf::from(p).join("SONAIRE by BenniX").join("karaoke_cache"))
+            .unwrap_or_else(|| self.root_dir.join("karaoke_cache"));
+        let _ = std::fs::create_dir_all(&dir);
+        dir.join(format!("yt_{}.m4a", video_id))
+    }
+
+    /// Download an authenticated `googlevideo.com` M4A stream captured from hidden WebView2,
+    /// stop hidden WebView2 immediately (0% Chromium CPU!), and run Studio MDX-Net progressive playback!
+    pub fn ingest_youtube_audio_url<F>(
+        self: &Arc<Self>,
+        video_id: String,
+        url: String,
+        user_agent: String,
+        on_stop_hidden: F,
+    ) where
+        F: FnOnce() + Send + 'static,
+    {
+        let rt = Arc::clone(self);
+        thread::spawn(move || {
+            let (expected_vid, title, artist, thumb) = rt
+                .active_yt_meta
+                .read()
+                .map(|m| m.clone())
+                .unwrap_or_default();
+            if !expected_vid.is_empty() && expected_vid != video_id {
+                return;
+            }
+            let dst = rt.youtube_cache_path(&video_id);
+            if !dst.is_file() {
+                if let Err(e) = crate::server::yt_search::download_stream_to_file(&url, &user_agent, &dst) {
+                    tracing::warn!("Direct M4A capture fallback to live neural stream: {}", e);
+                    return;
+                }
+            }
+            // Stop hidden YouTube <video> immediately so zero duplicate sound & 0% Chrome CPU!
+            on_stop_hidden();
+            let t_opt = if title.is_empty() { None } else { Some(title) };
+            let a_opt = if artist.is_empty() { None } else { Some(artist) };
+            let th_opt = if thumb.is_empty() { None } else { Some(thumb) };
+            if let Err(e) = rt.load_karaoke_file_with_meta(&dst, t_opt, a_opt, th_opt, true, true) {
+                tracing::error!("Failed decoding cached M4A {:?}: {}", dst, e);
             }
         });
     }

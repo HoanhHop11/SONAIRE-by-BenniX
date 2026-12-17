@@ -1,6 +1,6 @@
 [package]
 name = "sonaire"
-version = "3.0.1"
+version = "3.1.0"
 edition = "2024"
 authors = ["BenniX <bennix@acoustic-labs.local>"]
 license = "LicenseRef-Proprietary-All-Rights-Reserved"
@@ -19,8 +19,10 @@ name = "SONAIRE"
 path = "src/bin/desktop.rs"
 
 [dependencies]
-# SIMD-accelerated f32 Real FFT for SONAIRE Core 48 kHz STFT/ISTFT, Stem Engine & Anti-Feedback detector
+# SIMD-accelerated f32 Real FFT for SONAIRE Core 48 kHz STFT/ISTFT, MDX-Net STFT & Anti-Feedback detector
 realfft = "3.5"
+# MIT-licensed ONNX Runtime for Studio-Grade Neural Karaoke Separation (UVR MDX-Net · Multi-Thread AVX2/AVX-512 CPU, 2.07x RT!)
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "ndarray", "download-binaries", "copy-dylibs", "tls-native"] }
 # Lock-free SPSC ring buffers for glitch-free WASAPI audio callbacks
 rtrb = "0.3"
 # Native WASAPI low-latency audio I/O

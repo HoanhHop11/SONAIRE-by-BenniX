@@ -151,7 +151,28 @@ fn attach_webview2_network_adblock(stage_wv: &WebView, counter: Arc<AtomicU64>) 
 #[cfg(not(target_os = "windows"))]
 fn attach_webview2_network_adblock(_stage_wv: &WebView, _counter: Arc<AtomicU64>) {}
 
-fn handle_stage_ipc(soundcard: &Arc<SoundcardRuntime>, msg: &str) {
+fn handle_stage_ipc(
+    soundcard: &Arc<SoundcardRuntime>,
+    proxy: &tao::event_loop::EventLoopProxy<UserEvent>,
+    msg: &str,
+) {
+    if let Some(json_str) = msg.strip_prefix("AURL:") {
+        if let Ok(val) = serde_json::from_str::<serde_json::Value>(json_str) {
+            let vid = val.get("video_id").and_then(|v| v.as_str()).unwrap_or("").to_string();
+            let url = val.get("url").and_then(|v| v.as_str()).unwrap_or("").to_string();
+            let ua = val.get("ua").and_then(|v| v.as_str()).unwrap_or("").to_string();
+            if vid.len() == 11 && !url.is_empty() {
+                let p_stop = proxy.clone();
+                soundcard.ingest_youtube_audio_url(vid, url, ua, move || {
+                    let _ = p_stop.send_event(UserEvent::AppCmd(AppControlCmd::StageEval(
+                        "window.__SONAIRE_STOP_HIDDEN__ && window.__SONAIRE_STOP_HIDDEN__()".to_string(),
+                    )));
+                });
+            }
+        }
+        return;
+    }
+
     if let Some(b64) = msg.strip_prefix("PCM:") {
         if let Ok(bytes) = base64::engine::general_purpose::STANDARD.decode(b64) {
             let mut floats = Vec::with_capacity(bytes.len() / 2);
@@ -191,6 +212,9 @@ fn handle_stage_ipc(soundcard: &Arc<SoundcardRuntime>, msg: &str) {
                 if let Some(b) = val.get("drm_protected").and_then(|v| v.as_bool()) {
                     t.drm_protected = b;
                 }
+                if let Some(b) = val.get("logged_in").and_then(|v| v.as_bool()) {
+                    t.logged_in = b;
+                }
                 if let Some(n) = val.get("ads_blocked_script").and_then(|v| v.as_u64()) {
                     t.ads_blocked_script = n;
                 }
@@ -212,6 +236,7 @@ fn main() {
 
     let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
     let proxy_http = event_loop.create_proxy();
+    let proxy_ipc = event_loop.create_proxy();
     let proxy_tray = event_loop.create_proxy();
     let proxy_menu = event_loop.create_proxy();
 
@@ -307,7 +332,7 @@ fn main() {
         })
         .with_initialization_script(STAGE_ADBLOCK_AND_CAPTURE_JS)
         .with_ipc_handler(move |req| {
-            handle_stage_ipc(&sc_ipc, req.body());
+            handle_stage_ipc(&sc_ipc, &proxy_ipc, req.body());
         })
         .with_devtools(cfg!(debug_assertions))
         .build_as_child(&window)

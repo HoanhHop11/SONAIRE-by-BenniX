@@ -35,11 +35,13 @@ All Rights Reserved.
 
 4. THIRD-PARTY INTEROPERABILITY NOTICE
    SONAIRE by BenniX compiles against standard open-source Rust crates listed
-   in `soundcard/Cargo.toml` (governed by their respective upstream licenses)
-   and optionally interfaces with user-installed operating system virtual audio
-   cable drivers (such as VB-Audio Virtual Cable on Windows, BlackHole on
-   macOS, or PipeWire on Linux). No third-party proprietary binaries or
-   non-commercial AI model weights are bundled in this repository.
+   in `soundcard/Cargo.toml` (including MIT-licensed ONNX Runtime via `ort`
+   for optional Studio Neural Karaoke vocal separation, with MIT-licensed UVR
+   MDX-Net models downloaded on demand locally to the user's device upon first
+   Karaoke use) and optionally interfaces with user-installed operating system
+   virtual audio cable drivers (such as VB-Audio Virtual Cable on Windows,
+   BlackHole on macOS, or PipeWire on Linux). No third-party proprietary
+   binaries or non-commercial AI model weights are bundled in this repository.
 
 5. DISCLAIMER OF WARRANTY & LIMITATION OF LIABILITY
    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR

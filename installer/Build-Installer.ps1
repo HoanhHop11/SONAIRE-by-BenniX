@@ -1,4 +1,4 @@
-﻿# Stage ultra-light 100% Native Rust SONAIRE by BenniX v3.0.0 payload and compile Windows Setup .exe with Inno Setup 6
+﻿# Stage SONAIRE by BenniX v3.1.0 payload (Pure Rust Acoustic Core + MIT ONNX Runtime CPU) and compile Windows Setup .exe with Inno Setup 6
 # Copyright (c) 2026 BenniX Acoustic Labs. All Rights Reserved.
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
@@ -7,7 +7,7 @@ $root = Split-Path -Parent $PSScriptRoot
 $payload = Join-Path $root "dist\payload"
 $relDir = Join-Path $root "soundcard\target\release"
 
-Write-Host "=== 1. STAGING PURE BENNIX SONAIRE v3.0.0 PAYLOAD (ZERO EXTERNAL ML DLLS!) ===" -ForegroundColor Cyan
+Write-Host "=== 1. STAGING SONAIRE by BenniX v3.1.0 PAYLOAD ===" -ForegroundColor Cyan
 # Stop any OTA server running out of dist\payload so staging never hits a file lock
 Get-CimInstance Win32_Process -Filter "Name='sonaire-cli.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.ExecutablePath -like "$payload*" } | ForEach-Object {
     Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue
@@ -16,9 +16,12 @@ Start-Sleep -Milliseconds 250
 if (Test-Path $payload) { Remove-Item $payload -Recurse -Force }
 New-Item -ItemType Directory -Force -Path "$payload\drivers\vb-cable", "$payload\scripts" | Out-Null
 
-# Copy native Windows GUI app + CLI (100% self-contained Rust binaries!)
+# Copy native Windows GUI app + CLI + ONNX Runtime CPU DLL (MIT, for Studio MDX-Net Karaoke Separation)
 Copy-Item "$relDir\SONAIRE.exe" "$payload\" -Force
 Copy-Item "$relDir\sonaire-cli.exe" "$payload\" -Force
+Get-ChildItem "$relDir\onnxruntime*.dll" -ErrorAction SilentlyContinue | ForEach-Object {
+    Copy-Item $_.FullName "$payload\" -Force
+}
 
 # Optional: Copy VB-Cable driver helper pack if available locally (not required in Git repo)
 $vbSrc = Join-Path $root "drivers\vb-cable\extracted"
@@ -162,7 +165,7 @@ if ($isAdmin) {
 
 # Proprietary All Rights Reserved License Notice displayed in Setup Wizard
 @"
-SONAIRE by BenniX — Edition 3.0 (v3.0.1)
+SONAIRE by BenniX — Edition 3.1 (v3.1.0)
 PROPRIETARY SOFTWARE LICENSE — ALL RIGHTS RESERVED
 ==================================================
 Copyright (c) 2026 BenniX (BenniX Acoustic Labs). All Rights Reserved.
@@ -182,15 +185,15 @@ Copyright (c) 2026 BenniX (BenniX Acoustic Labs). All Rights Reserved.
    or its source code commercially or non-commercially without prior explicit
    written permission from BenniX.
 
-3. OPTIONAL SYSTEM VIRTUAL AUDIO INTEROP:
-   SONAIRE interfaces with standard OS virtual audio cable drivers
-   (VB-Audio Virtual Cable on Windows, BlackHole on macOS, PipeWire on Linux).
-   Any optional third-party virtual audio driver remains subject to its
-   respective author's terms.
+3. COMMERCIAL-SAFE MIT NEURAL KARAOKE & SYSTEM VIRTUAL AUDIO INTEROP:
+   Optional Studio Neural Karaoke separation uses ONNX Runtime and UVR MDX-Net
+   (MIT License, downloaded on demand locally on first Karaoke use). SONAIRE
+   also interfaces with standard OS virtual audio cable drivers (VB-Audio
+   Virtual Cable on Windows, BlackHole on macOS, PipeWire on Linux).
 "@ | Set-Content -Path "$payload\LICENSE_NOTICE.txt" -Encoding UTF8
 
 $payloadMB = ((Get-ChildItem $payload -Recurse -File | Measure-Object -Property Length -Sum).Sum / 1MB)
-Write-Host ("Payload staged cleanly: {0:N2} MB (20x lighter than legacy ML runtime!)" -f $payloadMB) -ForegroundColor Green
+Write-Host ("Payload staged cleanly: {0:N2} MB" -f $payloadMB) -ForegroundColor Green
 
 Write-Host "`n=== 2. COMPILING WINDOWS SETUP .EXE (INNO SETUP 6) ===" -ForegroundColor Cyan
 $iscc = @(
@@ -207,7 +210,7 @@ if (-not $iscc) {
 & $iscc "$root\installer\SONAIRE.iss"
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-$appVersion = "3.0.1"
+$appVersion = "3.1.0"
 $setupFileName = "SONAIRE-by-BenniX-Setup-$appVersion-x64.exe"
 $setupExe = Join-Path $root "dist\$setupFileName"
 if (Test-Path $setupExe) {
@@ -230,7 +233,7 @@ if (Test-Path $setupExe) {
         author          = "BenniX"
         channel         = "stable"
         version         = $appVersion
-        edition         = "Edition 3.0"
+        edition         = "Edition 3.1"
         released_at     = (Get-Date).ToString("yyyy-MM-ddTHH:mm:sszzz")
         filename        = $setupFileName
         download_url    = "https://$funnelHost/sonaire-updates/downloads/$setupFileName"
@@ -238,15 +241,16 @@ if (Test-Path $setupExe) {
         sha256          = $hash
         provenance_seal = "BENNIX-ACOUSTIC-LABS-ALL-RIGHTS-RESERVED"
         notes           = @(
-            "Sua triet de loi doi ten Micro Ao Windows (mo dung quyen KEY_SET_VALUE -> hien ngay 'SONAIRE Studio Mic (SONAIRE by BenniX)')",
-            "Gop toan bo cai dat driver & dinh danh Micro Ao thanh 1 lan xin quyen UAC duy nhat + tu dong doi ten khong can UAC khi mo app/OTA",
-            "100% loi am thanh thuan Rust SONAIRE Core 48 kHz (0.055 ms/hop, 10 ms do tre, 0% GPU, 10.4 MB)"
+            "Nang cap tach loi Studio Neural AI (UVR MDX-Net KARA-2 / HQ-3 · MIT License, 2.1x thoi gian thuc): tach sach giong & vang stereo, giu nguyen nhac cu!",
+            "Thiet ke lai San Khau Karaoke thuan SONAIRE Liquid Glass: tim nhac & hang doi truc tiep, an hoan toan giao dien YouTube/Spotify va chi mo cua so khi can dang nhap",
+            "Sua triet de 7 loi responsive & co giat man hinh (khoa header 1 dong, scrollbar-gutter co dinh, GPU scaleY meters & DOM diffing 4Hz)",
+            "Giu nguyen Micro Ao 'SONAIRE Studio Mic (SONAIRE by BenniX)' 0-UAC tu dong dinh danh"
         )
     }
     $manifestPath = Join-Path $root "dist\latest.json"
     [System.IO.File]::WriteAllText($manifestPath, ($manifest | ConvertTo-Json -Depth 4), [System.Text.UTF8Encoding]::new($false))
 
-    Write-Host "`nSUCCESS! SONAIRE by BenniX v3.0.0 Installer & OTA Manifest ready:" -ForegroundColor Green
+    Write-Host "`nSUCCESS! SONAIRE by BenniX v3.1.0 Installer & OTA Manifest ready:" -ForegroundColor Green
     Write-Host "  File     : $setupExe"
     Write-Host ("  Size     : {0:N2} MB" -f $sz)
     Write-Host "  SHA256   : $hash"

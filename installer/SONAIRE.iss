@@ -2,7 +2,7 @@
 ; Crafted & Signed by BenniX Acoustic Labs
 #define MyAppName "SONAIRE by BenniX"
 #define MyAppShort "SONAIRE"
-#define MyAppVersion "3.0.1"
+#define MyAppVersion "3.1.0"
 #define MyAppPublisher "BenniX Acoustic Labs"
 #define MyAppExeName "SONAIRE.exe"
 
@@ -10,7 +10,7 @@
 AppId={{50AA1E26-BE11-4CA0-B3AA-1C50AA1E2026}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
-AppVerName={#MyAppName} (Edition 3.0)
+AppVerName={#MyAppName} (Edition 3.1)
 AppPublisher={#MyAppPublisher}
 DefaultDirName={autopf}\{#MyAppName}
 DefaultGroupName={#MyAppName}

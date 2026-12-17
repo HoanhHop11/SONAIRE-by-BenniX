@@ -28,23 +28,30 @@ use crate::engine::resampler::StreamingResampler;
 pub struct KaraokeStatus {
     pub loaded: bool,
     pub track_name: String,
+    pub track_artist: String,
+    pub track_thumbnail: String,
     pub duration_secs: f32,
     pub position_secs: f32,
     pub playing: bool,
     pub has_stems: bool,
     pub separating: bool,
     pub separate_progress: f32,
+    pub stem_engine_label: String,
     pub stage_stream_active: bool,
     pub vocal_analysis: VocalAnalysis,
 }
 
 pub struct KaraokeTrack {
     pub name: String,
+    pub artist: String,
+    pub thumbnail: String,
     /// Interleaved 48 kHz stereo `[L0, R0, L1, R1, ...]`
     pub original: Vec<f32>,
-    /// Optional SONAIRE Stem Engine separated stems (same length as `original`)
+    /// Studio MDX-Net separated stems (pre-allocated to `original.len()` for progressive fill!)
     pub vocals: Option<Vec<f32>>,
     pub backing: Option<Vec<f32>>,
+    /// Number of 48 kHz stereo frames whose stems are finalized & ready for studio playback
+    pub stems_ready_frames: usize,
 }
 
 impl KaraokeTrack {
@@ -109,12 +116,52 @@ impl KaraokePlayer {
     pub fn install_stems(&mut self, vocals: Vec<f32>, backing: Vec<f32>) {
         if let Some(t) = self.track.as_mut() {
             if vocals.len() == t.original.len() && backing.len() == t.original.len() {
+                t.stems_ready_frames = t.frames();
                 t.vocals = Some(vocals);
                 t.backing = Some(backing);
             }
         }
         self.separating = false;
         self.separate_progress = 1.0;
+    }
+
+    /// Install a progressive 48 kHz stereo chunk from Studio MDX-Net so playback starts
+    /// immediately on Chunk 1 (~2.7s) while subsequent chunks finish 2x ahead of playhead!
+    pub fn install_stem_chunk(
+        &mut self,
+        start_frame: usize,
+        vocals_chunk: &[f32],
+        backing_chunk: &[f32],
+        progress: f32,
+        auto_play_on_first: bool,
+    ) {
+        if let Some(t) = self.track.as_mut() {
+            let total_len = t.original.len();
+            if t.vocals.is_none() {
+                t.vocals = Some(vec![0.0_f32; total_len]);
+                t.backing = Some(vec![0.0_f32; total_len]);
+                t.stems_ready_frames = 0;
+            }
+            let start_idx = start_frame * 2;
+            let copy_len = vocals_chunk
+                .len()
+                .min(backing_chunk.len())
+                .min(total_len.saturating_sub(start_idx));
+            if let (Some(voc), Some(bak)) = (t.vocals.as_mut(), t.backing.as_mut()) {
+                voc[start_idx..start_idx + copy_len].copy_from_slice(&vocals_chunk[..copy_len]);
+                bak[start_idx..start_idx + copy_len].copy_from_slice(&backing_chunk[..copy_len]);
+            }
+            let new_ready = (start_frame + copy_len / 2).min(t.frames());
+            let was_zero = t.stems_ready_frames == 0;
+            if new_ready > t.stems_ready_frames {
+                t.stems_ready_frames = new_ready;
+            }
+            self.separate_progress = progress.clamp(0.0, 1.0);
+            self.separating = progress < 0.999;
+            if was_zero && auto_play_on_first && t.stems_ready_frames > 0 {
+                self.playing = true;
+            }
+        }
     }
 
     pub fn seek_secs(&mut self, secs: f32) {
@@ -129,12 +176,15 @@ impl KaraokePlayer {
             Some(t) => KaraokeStatus {
                 loaded: true,
                 track_name: t.name.clone(),
+                track_artist: t.artist.clone(),
+                track_thumbnail: t.thumbnail.clone(),
                 duration_secs: t.frames() as f32 / self.sr,
                 position_secs: self.cursor as f32 / self.sr,
                 playing: self.playing,
-                has_stems: t.backing.is_some(),
+                has_stems: t.stems_ready_frames > 0,
                 separating: self.separating,
                 separate_progress: self.separate_progress,
+                stem_engine_label: String::new(),
                 stage_stream_active: self.stage_stream_active,
                 vocal_analysis: self.sculptor.last_analysis.clone(),
             },
@@ -200,21 +250,26 @@ impl KaraokePlayer {
                     let frames = t.frames();
                     if self.cursor < frames {
                         let i = self.cursor * 2;
-                        if let (Some(voc), Some(bak)) = (&t.vocals, &t.backing) {
-                            let (sl, sr) = self.sculptor.process_sample(
-                                bak[i],
-                                bak[i + 1],
-                                voc[i],
-                                voc[i + 1],
-                                filter_mode,
-                                vocal_guide,
-                                filter_sensitivity,
-                            );
-                            l = sl;
-                            r = sr;
-                        } else {
+                        if self.cursor < t.stems_ready_frames {
+                            if let (Some(voc), Some(bak)) = (&t.vocals, &t.backing) {
+                                let (sl, sr) = self.sculptor.process_sample(
+                                    bak[i],
+                                    bak[i + 1],
+                                    voc[i],
+                                    voc[i + 1],
+                                    filter_mode,
+                                    vocal_guide,
+                                    filter_sensitivity,
+                                );
+                                l = sl;
+                                r = sr;
+                            }
+                        } else if !self.separating {
                             l = t.original[i];
                             r = t.original[i + 1];
+                        } else {
+                            // Waiting briefly for next MDX-Net chunk ahead of seek cursor -> hold cleanly
+                            return ((0.0, 0.0), (0.0, 0.0));
                         }
                         self.cursor += 1;
                         if self.cursor >= frames {
@@ -342,8 +397,11 @@ pub fn decode_audio_to_48k_stereo(path: &Path) -> Result<KaraokeTrack> {
     let _ = channels;
     Ok(KaraokeTrack {
         name,
+        artist: String::new(),
+        thumbnail: String::new(),
         original: interleaved,
         vocals: None,
         backing: None,
+        stems_ready_frames: 0,
     })
 }
