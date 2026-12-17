@@ -45,18 +45,30 @@ pub struct KaraokeTrack {
     pub name: String,
     pub artist: String,
     pub thumbnail: String,
-    /// Interleaved 48 kHz stereo `[L0, R0, L1, R1, ...]`
+    /// Total 48 kHz stereo frames (preserved even after `original` is freed once stems complete!)
+    pub total_frames: usize,
+    /// Interleaved 48 kHz stereo `[L0, R0, L1, R1, ...]` (freed automatically once stems finish!)
     pub original: Vec<f32>,
-    /// Studio MDX-Net separated stems (pre-allocated to `original.len()` for progressive fill!)
-    pub vocals: Option<Vec<f32>>,
-    pub backing: Option<Vec<f32>>,
+    /// Studio MDX-Net separated stems stored compactly as 16-bit PCM (96 dB SNR, 2x less RAM than f32!)
+    pub vocals: Option<Vec<i16>>,
+    pub backing: Option<Vec<i16>>,
     /// Number of 48 kHz stereo frames whose stems are finalized & ready for studio playback
     pub stems_ready_frames: usize,
 }
 
+#[inline(always)]
+fn f32_to_i16(x: f32) -> i16 {
+    (x.clamp(-1.0, 1.0) * 32767.0) as i16
+}
+
+#[inline(always)]
+fn i16_to_f32(x: i16) -> f32 {
+    x as f32 * (1.0 / 32768.0)
+}
+
 impl KaraokeTrack {
     pub fn frames(&self) -> usize {
-        self.original.len() / 2
+        self.total_frames
     }
 }
 
@@ -115,10 +127,14 @@ impl KaraokePlayer {
 
     pub fn install_stems(&mut self, vocals: Vec<f32>, backing: Vec<f32>) {
         if let Some(t) = self.track.as_mut() {
-            if vocals.len() == t.original.len() && backing.len() == t.original.len() {
-                t.stems_ready_frames = t.frames();
-                t.vocals = Some(vocals);
-                t.backing = Some(backing);
+            let expected = t.total_frames * 2;
+            if vocals.len() == expected && backing.len() == expected {
+                t.stems_ready_frames = t.total_frames;
+                t.vocals = Some(vocals.into_iter().map(f32_to_i16).collect());
+                t.backing = Some(backing.into_iter().map(f32_to_i16).collect());
+                // Free original f32 PCM immediately (~110 MB saved per song!)
+                t.original.clear();
+                t.original.shrink_to_fit();
             }
         }
         self.separating = false;
@@ -136,10 +152,10 @@ impl KaraokePlayer {
         auto_play_on_first: bool,
     ) {
         if let Some(t) = self.track.as_mut() {
-            let total_len = t.original.len();
+            let total_len = t.total_frames * 2;
             if t.vocals.is_none() {
-                t.vocals = Some(vec![0.0_f32; total_len]);
-                t.backing = Some(vec![0.0_f32; total_len]);
+                t.vocals = Some(vec![0_i16; total_len]);
+                t.backing = Some(vec![0_i16; total_len]);
                 t.stems_ready_frames = 0;
             }
             let start_idx = start_frame * 2;
@@ -148,16 +164,23 @@ impl KaraokePlayer {
                 .min(backing_chunk.len())
                 .min(total_len.saturating_sub(start_idx));
             if let (Some(voc), Some(bak)) = (t.vocals.as_mut(), t.backing.as_mut()) {
-                voc[start_idx..start_idx + copy_len].copy_from_slice(&vocals_chunk[..copy_len]);
-                bak[start_idx..start_idx + copy_len].copy_from_slice(&backing_chunk[..copy_len]);
+                for k in 0..copy_len {
+                    voc[start_idx + k] = f32_to_i16(vocals_chunk[k]);
+                    bak[start_idx + k] = f32_to_i16(backing_chunk[k]);
+                }
             }
-            let new_ready = (start_frame + copy_len / 2).min(t.frames());
+            let new_ready = (start_frame + copy_len / 2).min(t.total_frames);
             let was_zero = t.stems_ready_frames == 0;
             if new_ready > t.stems_ready_frames {
                 t.stems_ready_frames = new_ready;
             }
             self.separate_progress = progress.clamp(0.0, 1.0);
             self.separating = progress < 0.999;
+            // Free redundant original f32 buffer as soon as all stems are finalized (~110 MB saved!)
+            if t.stems_ready_frames >= t.total_frames && !t.original.is_empty() {
+                t.original.clear();
+                t.original.shrink_to_fit();
+            }
             if was_zero && auto_play_on_first && t.stems_ready_frames > 0 {
                 self.playing = true;
             }
@@ -253,10 +276,10 @@ impl KaraokePlayer {
                         if self.cursor < t.stems_ready_frames {
                             if let (Some(voc), Some(bak)) = (&t.vocals, &t.backing) {
                                 let (sl, sr) = self.sculptor.process_sample(
-                                    bak[i],
-                                    bak[i + 1],
-                                    voc[i],
-                                    voc[i + 1],
+                                    i16_to_f32(bak[i]),
+                                    i16_to_f32(bak[i + 1]),
+                                    i16_to_f32(voc[i]),
+                                    i16_to_f32(voc[i + 1]),
                                     filter_mode,
                                     vocal_guide,
                                     filter_sensitivity,
@@ -264,7 +287,7 @@ impl KaraokePlayer {
                                 l = sl;
                                 r = sr;
                             }
-                        } else if !self.separating {
+                        } else if !self.separating && i + 1 < t.original.len() {
                             l = t.original[i];
                             r = t.original[i + 1];
                         } else {
@@ -399,6 +422,7 @@ pub fn decode_audio_to_48k_stereo(path: &Path) -> Result<KaraokeTrack> {
         name,
         artist: String::new(),
         thumbnail: String::new(),
+        total_frames: n,
         original: interleaved,
         vocals: None,
         backing: None,

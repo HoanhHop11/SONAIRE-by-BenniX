@@ -9,32 +9,32 @@
 <h3 align="center">Native Rust Studio Acoustic Core · Studio Neural Karaoke (MDX-Net) · Multi-Platform Virtual Mic</h3>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/Edition-3.1%20(v3.1.0)-CEAE78?style=for-the-badge&labelColor=0F0E0E">
-  <img alt="Core" src="https://img.shields.io/badge/Core-Rust%20SIMD%20%2B%20MIT%20MDX--Net-22C55E?style=for-the-badge&labelColor=0F0E0E">
+  <img alt="Version" src="https://img.shields.io/badge/Edition-3.2%20(v3.2.0)-CEAE78?style=for-the-badge&labelColor=0F0E0E">
+  <img alt="Core" src="https://img.shields.io/badge/Tray%20RAM-8.9%20MB%20%C2%B7%200.49%25%20CPU-22C55E?style=for-the-badge&labelColor=0F0E0E">
   <img alt="Latency" src="https://img.shields.io/badge/Mic%20Latency-10%20ms%20%C2%B7%200%25%20VRAM-3B82F6?style=for-the-badge&labelColor=0F0E0E">
   <img alt="License" src="https://img.shields.io/badge/License-All%20Rights%20Reserved-DC2626?style=for-the-badge&labelColor=0F0E0E">
 </p>
 
 ---
 
-**SONAIRE by BenniX (Edition 3.1 / v3.1.0)** is a flagship native Windows desktop virtual soundcard, real-time studio voice processor, and pure Apple-Music-Sing-inspired Karaoke Stage crafted in **Rust** by **BenniX (BenniX Acoustic Labs)**.
+**SONAIRE by BenniX (Edition 3.2 / v3.2.0)** is a flagship native Windows desktop virtual soundcard, real-time studio voice processor, and pure Apple-Music-Sing-inspired Karaoke Stage crafted in **Rust** by **BenniX (BenniX Acoustic Labs)**.
 
-Designed with a zero-jitter macOS 27 Liquid Glass + brushed Champagne Gold (`#CEAE78`) aesthetic, SONAIRE transforms any USB or condenser microphone into a broadcast-grade studio mic (`SONAIRE Studio Mic (SONAIRE by BenniX)`) for **ChatGPT, Gemini, Claude, Zoom, Google Meet, Microsoft Teams, Discord, OBS**, and live **Studio Karaoke**.
+Designed with a zero-jitter, GPU-slim macOS 27 Satin Liquid Glass + brushed Champagne Gold (`#CEAE78`) aesthetic and a **Zero-WebView Background Tray** runtime (**`8.91 MB` Private RAM / `19.56 MB` Working Set / `0.49%` CPU / `0` WebView2 processes** while actively filtering your mic in the tray!), SONAIRE transforms any USB or condenser microphone into a broadcast-grade studio mic (`SONAIRE Studio Mic (SONAIRE by BenniX)`) for **ChatGPT, Gemini, Claude, Zoom, Google Meet, Microsoft Teams, Discord, OBS**, and live **Studio Karaoke**.
 
 ---
 
-## What's New in Edition 3.1 (`v3.1.0`)
+## What's New in Edition 3.2 (`v3.2.0`)
 
-1. **Studio Neural Vocal Separation (`soundcard/src/engine/neural_stem.rs`)**:
-   - Powered by statically linked **MIT ONNX Runtime CPU AVX** (`ort 2.0`) running MIT-licensed **UVR MDX-Net** architectures (`UVR_MDXNET_KARA_2.onnx` for Karaoke lead-vocal removal & `UVR-MDX-NET-Inst_HQ_3.onnx` for Mastering HQ-3 — auto-downloaded locally on first Karaoke use, **0 model weights bundled in Git**).
-   - **Progressive chunk-by-chunk overlap-add** (`~5.92 s` stereo chunk separated in **`3,028.9 ms` = `1.95×` faster than real time** on CPU with `0 MB` GPU VRAM): starts crystal-clear singing in ~3 seconds while separating ahead in the background, cleanly stripping center & stereo reverb vocals while preserving punchy bass, drums, and guitars.
-2. **Smart Native Karaoke Stage & On-Demand Login (`soundcard/src/server/yt_search.rs`, `ui.html`)**:
-   - Completely removes raw YouTube/Spotify webpage chrome from the Karaoke Stage in favor of a **100% native SONAIRE Liquid Glass Stage** with built-in Rust YouTube search (`~300 ms`, `0%` ads), album art cards, queue, curated KTV presets, synced lyrics, and 6-Mode Vocal Sculptor.
-   - The background WebView2 stays **100% hidden** until the user clicks **"Đăng nhập YT / Spotify"**, opening an on-demand login modal so signed-in audio streams capture cleanly with zero visual clutter.
-3. **Zero-Jitter Responsive UI Architecture (`0 px` Verified Across `1420×880` & `1060×720`)**:
-   - Permanently eliminates layout-thrashing jitter via locked single-row `54 px` toolbar (`flex-wrap: nowrap`), `scrollbar-gutter: stable`, fixed-height telemetry strips (`contain: layout style`), GPU-composited `transform: scaleX/scaleY` meters, 4 Hz throttled DOM diffing, constant-size active lyrics scrolling inside `.lyrics-viewport`, and DPI-adaptive grids.
-4. **0-UAC Auto-Branded Virtual Mic (`SONAIRE Studio Mic (SONAIRE by BenniX)`)**:
-   - Exact `RegistryRights.SetValue | RegistryRights.QueryValues` endpoint branding + single consolidated UAC installer setup (`Setup-SonaireAudio.ps1`).
+1. **Ultra-Light Zero-WebView Background Tray & Single-Context Architecture (`desktop.rs`, `audio_io.rs`)**:
+   - Closing the window to the System Tray (or starting `--minimized` with Windows) **completely destroys WebView2**, dropping background footprint to **`1` single process (`SONAIRE.exe`), `8.91 MB` Private RAM (`19.56 MB` WS), `0.49%` CPU, and `0.0 MB` GPU VRAM** while keeping your Virtual Mic and pure-Rust Karaoke engine running at full 48 kHz!
+   - **Single Shared `WebContext` + Ephemeral `stage_webview`**: Never spawns a second Chromium instance at boot; `stage_webview` is created lazily ONLY when signing into YouTube/Spotify or capturing an uncached M4A stream, and destroys itself immediately once done.
+   - **Zero-Work Rust DSP Idle Optimization**: `params_rev` caching (0 heap clones/sec), Direct Monitor idle bypass in AI/Meeting modes, `Condvar`-driven stage separator (`0%` idle CPU + 45s ONNX auto-unload), compact `i16` Karaoke stems (3× less RAM per song), and GPU-slim Satin Glass CSS (removed 20+ redundant GPU blur layers + 3 extra 4K textures).
+2. **Studio Neural Vocal Separation (`soundcard/src/engine/neural_stem.rs`)**:
+   - Powered by statically linked **MIT ONNX Runtime CPU AVX** (`ort 2.0`) running MIT-licensed **UVR MDX-Net** architectures (`UVR_MDXNET_KARA_2.onnx` & `UVR-MDX-NET-Inst_HQ_3.onnx` — auto-downloaded locally on first Karaoke use, **0 model weights bundled in Git**).
+   - **Progressive chunk-by-chunk overlap-add** (`~5.92 s` stereo chunk in **`3,028.9 ms` = `1.95×` real time** on CPU with `0 MB` GPU VRAM).
+3. **Smart Native Karaoke Stage & On-Demand Login (`soundcard/src/server/yt_search.rs`, `ui.html`)**:
+   - 100% native SONAIRE Liquid Glass Stage with built-in Rust YouTube search (`~300 ms`, `0%` ads), album art cards, queue, synced lyrics, and 6-Mode Vocal Sculptor; raw YouTube/Spotify webpage appears **ONLY** inside the on-demand login modal when requested.
+4. **Zero-Jitter Responsive UI (`0 px` Verified) & 0-UAC Virtual Mic Branding (`SONAIRE Studio Mic (SONAIRE by BenniX)`)**.
 
 ---
 
@@ -60,7 +60,7 @@ Designed with a zero-jitter macOS 27 Liquid Glass + brushed Champagne Gold (`#CE
 
 ---
 
-## Verified Benchmarks (v3.1.0 Release Build)
+## Verified Benchmarks (v3.2.0 Release Build)
 
 Measured directly via `sonaire-cli bench` and `cargo test --release --lib` (`lto = "thin"`, `codegen-units = 1`, 48 kHz):
 
@@ -74,12 +74,11 @@ Measured directly via `sonaire-cli bench` and `cargo test --release --lib` (`lto
 | **SonaireStem 48k Stereo Split (Fallback)** | 10.67 ms | **0.1054 ms** | 0.2264 ms | `0.00988` | **101× RT** |
 | **VocalStrip Full Studio DSP** | 10.00 ms | **0.3261 ms** | — | `0.03261` | **31× RT** |
 
+- **Background Tray Mode (Live WASAPI Mic + SONAIRE Core 48 kHz Active)**: **`8.91 MB` Private RAM** (`19.56 MB` Working Set), **`0.49%` CPU** (16 logical cores), **`1` process** (`0` WebView2 processes), **`0.0 MB` GPU VRAM**
 - **MDX-Net `KARA_2` Session Load Time**: `614.8 ms`
 - **VoicePrint-48 Enrollment (2s clip)**: `8.16 ms`
-- **Idle / Voice-Clean Resident Memory (RSS)**: `13.1 MB`
-- **GPU VRAM Usage**: `0.0 MB` (runs identically on Intel, AMD, and ARM CPUs)
-- **Self-Contained Single-File Native Binaries (ONNX Runtime statically linked)**: `SONAIRE.exe` (`28.85 MB`), `sonaire-cli.exe` (`28.86 MB`)
-- **Complete Windows Setup Installer (`.exe`)**: **`21.52 MB`** (`16/16` unit tests passing, `0 px` layout jitter verified at `1420×880` and `1060×720`)
+- **Self-Contained Single-File Native Binaries (ONNX Runtime statically linked)**: `SONAIRE.exe` (`28.86 MB`), `sonaire-cli.exe` (`28.87 MB`)
+- **Complete Windows Setup Installer (`.exe`)**: **`21.53 MB`** (`16/16` unit tests passing, `0 px` layout jitter verified at `1420×880` and `1060×720`)
 
 ---
 

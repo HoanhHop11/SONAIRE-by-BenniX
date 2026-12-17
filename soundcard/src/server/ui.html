@@ -9,14 +9,14 @@
     --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
     --font-mono: "SF Mono", "Cascadia Mono", Consolas, monospace;
 
-    /* Apple macOS 27 Dark Studio — Liquid Glass over Cinematic Atmospheric Wallpapers */
+    /* Apple macOS 27 Dark Studio — Ultra-Light Satin Glass over Atmospheric Wallpapers */
     --bg-canvas: #0d0f14;
-    --surface: rgba(24, 26, 33, 0.66);
+    --surface: rgba(21, 23, 30, 0.84);
     --surface-solid: #1c1d22;
-    --surface-2: rgba(36, 39, 49, 0.72);
-    --well: rgba(12, 14, 19, 0.56);
-    --glass-bg: rgba(26, 28, 36, 0.64);
-    --glass-pill: rgba(46, 50, 62, 0.52);
+    --surface-2: rgba(34, 37, 47, 0.86);
+    --well: rgba(12, 14, 19, 0.66);
+    --glass-bg: rgba(24, 26, 34, 0.80);
+    --glass-pill: rgba(42, 46, 58, 0.78);
     --glass-border: rgba(255, 255, 255, 0.16);
     --glass-rim: inset 0 1px 0 rgba(255, 255, 255, 0.24), inset 0 -1px 0 rgba(0, 0, 0, 0.24);
     --card-rim: inset 0 1px 0 rgba(255, 255, 255, 0.14);
@@ -54,14 +54,14 @@
   }
 
   [data-theme="light"] {
-    /* Apple macOS 27 Light Studio — Frosted Silver Alabaster Liquid Glass over Atmosphere */
+    /* Apple macOS 27 Light Studio — Satin Silver Alabaster Glass over Atmosphere */
     --bg-canvas: #eef0f5;
-    --surface: rgba(255, 255, 255, 0.72);
+    --surface: rgba(255, 255, 255, 0.86);
     --surface-solid: #ffffff;
-    --surface-2: rgba(247, 248, 252, 0.80);
-    --well: rgba(235, 237, 244, 0.68);
-    --glass-bg: rgba(255, 255, 255, 0.72);
-    --glass-pill: rgba(232, 235, 243, 0.74);
+    --surface-2: rgba(247, 248, 252, 0.90);
+    --well: rgba(235, 237, 244, 0.78);
+    --glass-bg: rgba(255, 255, 255, 0.84);
+    --glass-pill: rgba(232, 235, 243, 0.84);
     --glass-border: rgba(255, 255, 255, 0.65);
     --glass-rim: inset 0 1px 0 rgba(255, 255, 255, 0.96), inset 0 -1px 0 rgba(0, 0, 0, 0.05);
     --card-rim: inset 0 1px 0 rgba(255, 255, 255, 0.88);
@@ -121,17 +121,13 @@
     background: var(--bg-canvas);
   }
   .atmos-layer {
-    position: absolute; inset: -24px;
+    position: absolute; inset: 0;
     background-size: cover; background-position: center center;
-    opacity: 0; transform: scale(1.055);
-    transition: opacity 0.95s cubic-bezier(0.22, 1, 0.36, 1),
-                transform 1.5s cubic-bezier(0.22, 1, 0.36, 1),
-                filter 0.5s ease;
-    will-change: opacity, transform;
+    opacity: 1;
+    transition: opacity 0.4s ease, filter 0.35s ease;
   }
-  .atmos-layer.active { opacity: 1; transform: scale(1.0); }
-  body[data-atmos="soft"] .atmos-layer { filter: blur(12px) saturate(1.1); }
-  body[data-atmos="solid"] .atmos-layer { opacity: 0 !important; }
+  body[data-atmos="soft"] .atmos-layer { filter: blur(8px) saturate(1.06); }
+  body[data-atmos="solid"] .atmos-layer { display: none !important; }
 
   .atmos-scrim {
     position: fixed; inset: 0; z-index: -2; pointer-events: none;
@@ -150,21 +146,17 @@
   }
   body[data-atmos="solid"] .voice-aura { display: none; }
 
-  /* Atmosphere Mood Badge Pill */
+  /* Atmosphere Mood Badge Pill (GPU-Slim Satin) */
   .mood-pill {
     display: inline-flex; align-items: center; gap: 6px;
     font-size: 11px; color: var(--text-2); font-weight: 500;
     background: var(--glass-pill); border: 1px solid var(--hairline);
-    backdrop-filter: blur(18px) saturate(160%);
-    -webkit-backdrop-filter: blur(18px) saturate(160%);
     padding: 4px 11px; border-radius: 999px;
   }
   .eyebrow-pill {
     display: inline-flex; align-items: center; gap: 6px;
     font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.65px;
     color: var(--text); background: var(--glass-pill); border: 1px solid var(--hairline);
-    backdrop-filter: blur(18px) saturate(160%);
-    -webkit-backdrop-filter: blur(18px) saturate(160%);
     padding: 4px 12px; border-radius: 999px;
   }
   .action-btn.danger {
@@ -190,8 +182,8 @@
     margin: 10px auto 0; padding: 8px 14px;
     display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: nowrap;
     background: var(--glass-bg);
-    backdrop-filter: blur(24px) saturate(180%);
-    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    backdrop-filter: blur(10px) saturate(135%);
+    -webkit-backdrop-filter: blur(10px) saturate(135%);
     border: 1px solid var(--glass-border);
     border-radius: 20px;
     box-shadow: var(--shadow-glass), inset 0 1px 0 rgba(255, 229, 175, 0.20);
@@ -235,9 +227,7 @@
     margin-top: 4px; padding: 10px 16px;
     border-radius: 16px; border: 1px solid var(--gold-line);
     background: var(--glass-bg);
-    backdrop-filter: blur(22px) saturate(170%);
-    -webkit-backdrop-filter: blur(22px) saturate(170%);
-    cursor: pointer; transition: all 0.22s ease;
+    cursor: pointer; transition: border-color 0.2s ease, transform 0.2s ease;
     box-shadow: inset 0 1px 0 rgba(255, 229, 175, 0.14);
   }
   .bennix-hallmark:hover {
@@ -345,8 +335,7 @@
 
   .stage-bar {
     display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: nowrap;
-    background: var(--glass-bg); backdrop-filter: blur(22px) saturate(180%);
-    -webkit-backdrop-filter: blur(22px) saturate(180%);
+    background: var(--glass-bg);
     border: 1px solid var(--gold-line); border-radius: 18px; padding: 9px 14px;
     box-shadow: var(--shadow-card); contain: layout style;
   }
@@ -497,8 +486,7 @@
   /* On-Demand Account Login Modal (WebView2 ONLY appears inside here when user clicks Login!) */
   .login-backdrop {
     position: fixed; inset: 0; z-index: 135;
-    background: rgba(6, 7, 10, 0.72);
-    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    background: rgba(6, 7, 10, 0.78);
     display: none; place-items: center; padding: 18px;
   }
   .login-backdrop.open { display: grid; }
@@ -552,15 +540,13 @@
      ========================================================= */
   .tour-backdrop {
     position: fixed; inset: 0; z-index: 140;
-    background: rgba(6, 7, 10, 0.72);
-    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    background: rgba(6, 7, 10, 0.78);
     display: none; place-items: center; padding: 18px;
   }
   .tour-backdrop.open { display: grid; animation: fadeIn 0.22s ease; }
   .tour-sheet {
     position: relative; width: min(760px, 100%); max-height: 92vh; overflow-y: auto;
-    background: var(--glass-bg);
-    backdrop-filter: blur(44px) saturate(210%); -webkit-backdrop-filter: blur(44px) saturate(210%);
+    background: var(--surface-solid);
     border: 1px solid var(--gold-line); border-radius: 28px; padding: 26px 28px 22px;
     box-shadow: 0 32px 96px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 229, 175, 0.32);
     display: flex; flex-direction: column; gap: 16px;
@@ -624,7 +610,6 @@
     display: none; max-width: 1440px; margin: 10px auto 0; padding: 11px 16px;
     border-radius: 18px; border: 1px solid var(--gold);
     background: linear-gradient(120deg, rgba(206, 174, 120, 0.20) 0%, var(--glass-bg) 55%, rgba(48, 209, 88, 0.12) 100%);
-    backdrop-filter: blur(30px) saturate(195%); -webkit-backdrop-filter: blur(30px) saturate(195%);
     box-shadow: 0 10px 32px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 229, 175, 0.34);
     align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
     animation: popIn 0.22s cubic-bezier(0.2, 0.9, 0.2, 1);
@@ -674,9 +659,7 @@
   /* Diagnostics Popover */
   .popover {
     position: absolute; top: 44px; right: 0; width: 332px; z-index: 80;
-    background: var(--glass-bg);
-    backdrop-filter: blur(36px) saturate(200%);
-    -webkit-backdrop-filter: blur(36px) saturate(200%);
+    background: var(--surface-solid);
     border: 1px solid var(--glass-border); border-radius: 18px; padding: 14px;
     box-shadow: var(--shadow-glass); display: none;
   }
@@ -691,11 +674,9 @@
   .shell { max-width: 1440px; margin: 14px auto 0; padding: 0 14px 32px; display: flex; flex-direction: column; gap: 14px; }
   body:not(.no-dock) .shell { padding-bottom: 136px; }
 
-  /* Common Surface Elements — True Frosted macOS 27 Liquid Glass Cards */
+  /* Common Surface Elements — GPU-Slim Satin Liquid Glass Cards (Zero D3D11 Blur Bloat!) */
   .card {
     background: var(--surface);
-    backdrop-filter: blur(20px) saturate(175%);
-    -webkit-backdrop-filter: blur(20px) saturate(175%);
     border: 1px solid var(--hairline); border-radius: 20px;
     padding: 16px 18px; box-shadow: var(--shadow-card);
     min-width: 0; contain: layout style;
@@ -726,11 +707,9 @@
   .activity-card {
     position: relative; text-align: left; font-family: inherit; color: var(--text);
     background: var(--surface);
-    backdrop-filter: blur(26px) saturate(185%);
-    -webkit-backdrop-filter: blur(26px) saturate(185%);
     border: 1.5px solid var(--hairline); border-radius: 20px;
     padding: 16px 16px 15px; cursor: pointer; overflow: hidden;
-    transition: all 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
     box-shadow: var(--shadow-card); display: flex; flex-direction: column; gap: 9px;
   }
   .activity-card::before {
@@ -961,8 +940,8 @@
     position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 60;
     width: min(1412px, calc(100vw - 24px));
     background: var(--glass-bg);
-    backdrop-filter: blur(36px) saturate(200%);
-    -webkit-backdrop-filter: blur(36px) saturate(200%);
+    backdrop-filter: blur(10px) saturate(135%);
+    -webkit-backdrop-filter: blur(10px) saturate(135%);
     border: 1px solid var(--glass-border);
     border-radius: 22px; padding: 10px 16px;
     box-shadow: var(--shadow-glass);
@@ -983,12 +962,9 @@
 </head>
 <body class="no-dock" data-atmos="vivid">
 
-<!-- CINEMATIC MODE-ADAPTIVE ATMOSPHERE WALLPAPER STAGE -->
+<!-- SINGLE-TEXTURE ULTRA-LIGHT ATMOSPHERE WALLPAPER STAGE (1 GPU Texture instead of 4!) -->
 <div class="atmos-stage" aria-hidden="true">
-  <div class="atmos-layer active" id="bg_ai_voice" style="background-image:url('/assets/bg/ai_voice.jpg')"></div>
-  <div class="atmos-layer" id="bg_meeting" style="background-image:url('/assets/bg/meeting.jpg')"></div>
-  <div class="atmos-layer" id="bg_karaoke_headphone" style="background-image:url('/assets/bg/karaoke_headphone.jpg')"></div>
-  <div class="atmos-layer" id="bg_karaoke_speaker" style="background-image:url('/assets/bg/karaoke_speaker.jpg')"></div>
+  <div class="atmos-layer" id="atmosBg" style="background-image:url('/assets/bg/ai_voice.jpg')"></div>
 </div>
 <div class="atmos-scrim" aria-hidden="true"></div>
 <div class="voice-aura" id="voiceAura" aria-hidden="true"></div>
@@ -1753,7 +1729,7 @@
     </div>
     <div class="hallmark-rule" aria-hidden="true"></div>
     <div class="hallmark-right">
-      <span id="hallmarkEdition">EDITION 3.1</span>
+      <span id="hallmarkEdition">EDITION 3.2</span>
       <span class="hallmark-seal" id="hallmarkSeal">BNX-VERIFIED</span>
     </div>
   </div>
@@ -1787,7 +1763,7 @@
     <div class="sig-ledger">
       <div class="sig-cell">
         <div class="sig-k">Phiên bản sản phẩm</div>
-        <div class="sig-v" id="sigVersion">SONAIRE · Edition 3.1</div>
+        <div class="sig-v" id="sigVersion">SONAIRE · Edition 3.2</div>
       </div>
       <div class="sig-cell">
         <div class="sig-k">Trạng thái xác thực</div>
@@ -1907,7 +1883,7 @@
           <div>• Tắt cửa sổ là mất tiếng; hay phải nghe quảng cáo YouTube khi hát.</div>
         </div>
         <div class="tour-cmp-box sonaire">
-          <strong style="color:var(--gold-hi);font-size:13px">SONAIRE by BenniX (Edition 3.1)</strong>
+          <strong style="color:var(--gold-hi);font-size:13px">SONAIRE by BenniX (Edition 3.2)</strong>
           <div><b>✓ Giữ nguyên nhạc tính 48 kHz:</b> Lõi MMSE-LSA + Dereverb + 4-Band EQ, De-Esser, Tube Warmth chuẩn phòng thu.</div>
           <div><b>✓ Siêu nhẹ mọi cấu hình:</b> &lt;1% CPU, <b>0% GPU VRAM</b>, chạy mượt trên mọi chip Intel/AMD/ARM với độ trễ <b>10 ms</b>.</div>
           <div><b>✓ Bảo mật 100% Offline:</b> Giọng nói xử lý nội bộ trên máy, tuyệt đối không gửi lên mây.</div>
@@ -2029,7 +2005,7 @@
 
     <div class="tour-footer">
       <button class="action-btn" id="btnTourPrev" onclick="stepTour(-1)" style="visibility:hidden">← Quay lại</button>
-      <span style="font-size:11px;color:var(--text-3)">SONAIRE by BenniX · Edition 3.1 · All Rights Reserved</span>
+      <span style="font-size:11px;color:var(--text-3)">SONAIRE by BenniX · Edition 3.2 · All Rights Reserved</span>
       <button class="action-btn gold" id="btnTourNext" onclick="stepTour(1)">Tiếp theo →</button>
     </div>
   </div>
@@ -2207,32 +2183,35 @@ function updateDockVisibility() {
 
 const ATMOS_SCENES = {
   ai_voice: {
-    layerId: 'bg_ai_voice',
+    bgUrl: "/assets/bg/ai_voice.jpg",
     mood: 'Không gian: Phòng AI Hoàng Hôn',
     aura: 'radial-gradient(760px 460px at 30% 42%, rgba(10, 132, 255, 0.36), rgba(94, 92, 230, 0.16) 45%, transparent 72%)',
   },
   meeting_discord: {
-    layerId: 'bg_meeting',
+    bgUrl: "/assets/bg/meeting.jpg",
     mood: 'Không gian: Phòng Họp Ánh Sáng Tự Nhiên',
     aura: 'radial-gradient(760px 460px at 32% 40%, rgba(125, 180, 255, 0.28), rgba(210, 224, 245, 0.12) 45%, transparent 72%)',
   },
   karaoke_ktv: {
-    layerId: 'bg_karaoke_headphone',
+    bgUrl: "/assets/bg/karaoke_headphone.jpg",
     mood: 'Không gian: Phòng Thu Đêm Đèn Điện Tử',
     aura: 'radial-gradient(760px 460px at 30% 45%, rgba(255, 159, 10, 0.34), rgba(191, 90, 242, 0.14) 48%, transparent 72%)',
   },
   karaoke_speaker: {
-    layerId: 'bg_karaoke_speaker',
+    bgUrl: "/assets/bg/karaoke_speaker.jpg",
     mood: 'Không gian: Sân Khấu Lounge Karaoke',
     aura: 'radial-gradient(780px 480px at 35% 40%, rgba(255, 179, 64, 0.38), rgba(10, 132, 255, 0.16) 48%, transparent 72%)',
   },
 };
 
+let currentAtmosBgUrl = '';
 function applyAtmosphereScene(actKey) {
   const cfg = ATMOS_SCENES[actKey] || ATMOS_SCENES.ai_voice;
-  document.querySelectorAll('.atmos-layer').forEach(el => {
-    el.classList.toggle('active', el.id === cfg.layerId);
-  });
+  const bg = document.getElementById('atmosBg');
+  if (bg && currentAtmosBgUrl !== cfg.bgUrl) {
+    currentAtmosBgUrl = cfg.bgUrl;
+    bg.style.backgroundImage = `url('${cfg.bgUrl}')`;
+  }
   const aura = document.getElementById('voiceAura');
   if (aura) aura.style.background = cfg.aura;
   const lbl = document.getElementById('atmosMoodLabel');
@@ -3058,9 +3037,9 @@ function renderProvenance(prov) {
   const seal = document.getElementById('hallmarkSeal');
   if (seal) seal.textContent = prov.seal_code || 'BNX-VERIFIED';
   const ed = document.getElementById('hallmarkEdition');
-  if (ed) ed.textContent = `${(prov.edition || 'EDITION 3.1').toUpperCase()} · v${prov.version || '3.1.0'}`;
+  if (ed) ed.textContent = `${(prov.edition || 'EDITION 3.2').toUpperCase()} · v${prov.version || '3.2.0'}`;
   const sv = document.getElementById('sigVersion');
-  if (sv) sv.textContent = `${prov.full_name || 'SONAIRE by BenniX'} (v${prov.version || '3.1.0'})`;
+  if (sv) sv.textContent = `${prov.full_name || 'SONAIRE by BenniX'} (v${prov.version || '3.2.0'})`;
   const sc = document.getElementById('sigSealCode');
   if (sc) sc.textContent = prov.seal_code || 'BNX-VERIFIED';
   const sp = document.getElementById('sigPublisher');
@@ -3616,11 +3595,21 @@ function drawEqCurve(pts) {
   }
 }
 
+let activeWs = null;
+let wsReconnectTimer = null;
 function connectWs() {
+  if (document.hidden) return;
+  if (activeWs && (activeWs.readyState === WebSocket.OPEN || activeWs.readyState === WebSocket.CONNECTING)) return;
   const proto = location.protocol === 'https:' ? 'wss' : 'ws';
   const ws = new WebSocket(`${proto}://${location.host}/ws`);
+  activeWs = ws;
   ws.onopen = () => { document.getElementById('wsLed').style.background = 'var(--green)'; };
-  ws.onclose = () => { document.getElementById('wsLed').style.background = 'var(--red)'; setTimeout(connectWs, 1500); };
+  ws.onclose = () => {
+    if (activeWs === ws) activeWs = null;
+    document.getElementById('wsLed').style.background = 'var(--red)';
+    clearTimeout(wsReconnectTimer);
+    if (!document.hidden) wsReconnectTimer = setTimeout(connectWs, 1500);
+  };
   ws.onmessage = ev => {
     const d = JSON.parse(ev.data), m = d.meters;
     if (d.params_rev && state.params_rev && d.params_rev !== state.params_rev) {
@@ -3836,6 +3825,16 @@ function connectWs() {
     }
   };
 }
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    clearTimeout(wsReconnectTimer);
+    if (activeWs) { try { activeWs.close(); } catch {} activeWs = null; }
+  } else {
+    connectWs();
+    syncFromServer();
+  }
+});
 
 init();
 </script>

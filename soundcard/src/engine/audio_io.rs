@@ -5,8 +5,8 @@
 
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, RwLock};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
+use std::sync::{Arc, Condvar, Mutex, RwLock};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -408,8 +408,10 @@ pub struct SoundcardRuntime {
     pub neural_status: Arc<RwLock<NeuralModelStatus>>,
     pub hq_sep_mode: Arc<AtomicBool>,
     pub active_yt_meta: Arc<RwLock<(String, String, String, String)>>, // (video_id, title, artist, thumb)
+    pub active_ws_clients: Arc<AtomicUsize>,
 
     stage_pcm_in: Arc<Mutex<VecDeque<f32>>>,
+    stage_pcm_cv: Arc<Condvar>,
     stage_stems_out: Arc<Mutex<VecDeque<(f32, f32, f32, f32)>>>,
     stage_preroll_open: Arc<AtomicBool>,
     sep_cancel: Arc<Mutex<Arc<AtomicBool>>>,
@@ -505,8 +507,11 @@ impl SoundcardRuntime {
             neural_status: Arc::new(RwLock::new(NeuralModelStatus::default())),
             hq_sep_mode: Arc::new(AtomicBool::new(false)),
             active_yt_meta: Arc::new(RwLock::new((String::new(), String::new(), String::new(), String::new()))),
-            stage_pcm_in: Arc::new(Mutex::new(VecDeque::with_capacity(48_000 * 4))),
-            stage_stems_out: Arc::new(Mutex::new(VecDeque::with_capacity(48_000 * 12))),
+            active_ws_clients: Arc::new(AtomicUsize::new(0)),
+            // Lazy 0-byte deques until live stage streaming actually begins!
+            stage_pcm_in: Arc::new(Mutex::new(VecDeque::new())),
+            stage_pcm_cv: Arc::new(Condvar::new()),
+            stage_stems_out: Arc::new(Mutex::new(VecDeque::new())),
             stage_preroll_open: Arc::new(AtomicBool::new(false)),
             sep_cancel: Arc::new(Mutex::new(Arc::new(AtomicBool::new(false)))),
             stem_engine_label: Arc::new(RwLock::new(String::new())),
@@ -517,29 +522,50 @@ impl SoundcardRuntime {
             active_session: Mutex::new(None),
         });
 
-        // Start background lightweight telemetry updater (CPU % & RAM MB every 800 ms)
+        // Start ultra-light background telemetry updater:
+        // ZERO OS process scans when UI is closed to tray (`active_ws_clients == 0`),
+        // and lean 2.5s refresh when console window is visible!
         let rt_sys = Arc::clone(&rt);
-        thread::spawn(move || {
-            let mut sys = System::new();
-            let pid = Pid::from_u32(std::process::id());
-            let n_cpus = sys.cpus().len().max(1) as f32;
-            while rt_sys.running.load(Ordering::Relaxed) {
-                sys.refresh_processes(ProcessesToUpdate::Some(&[pid]), true);
-                if let Some(p) = sys.process(pid) {
-                    let ram_mb = p.memory() as f32 / (1024.0 * 1024.0);
-                    let cpu_pct = p.cpu_usage() / n_cpus;
-                    if let Ok(mut m) = rt_sys.meters.write() {
-                        m.ram_mb = (ram_mb * 10.0).round() / 10.0;
-                        m.cpu_pct = (cpu_pct * 10.0).round() / 10.0;
-                        m.xruns = rt_sys.xruns.load(Ordering::Relaxed);
+        let _ = thread::Builder::new()
+            .name("sonaire-telemetry".into())
+            .spawn(move || {
+                let mut sys: Option<System> = None;
+                let pid = Pid::from_u32(std::process::id());
+                let n_cpus = thread::available_parallelism()
+                    .map(|n| n.get() as f32)
+                    .unwrap_or(1.0)
+                    .max(1.0);
+                while rt_sys.running.load(Ordering::Relaxed) {
+                    if rt_sys.active_ws_clients.load(Ordering::Relaxed) == 0 {
+                        // Drop System snapshot while in tray so zero handles/memory linger!
+                        sys = None;
+                        thread::sleep(Duration::from_millis(600));
+                        continue;
+                    }
+                    let s = sys.get_or_insert_with(System::new);
+                    s.refresh_processes(ProcessesToUpdate::Some(&[pid]), true);
+                    if let Some(p) = s.process(pid) {
+                        let ram_mb = p.memory() as f32 / (1024.0 * 1024.0);
+                        let cpu_pct = p.cpu_usage() / n_cpus;
+                        if let Ok(mut m) = rt_sys.meters.write() {
+                            m.ram_mb = (ram_mb * 10.0).round() / 10.0;
+                            m.cpu_pct = (cpu_pct * 10.0).round() / 10.0;
+                            m.xruns = rt_sys.xruns.load(Ordering::Relaxed);
+                        }
+                    }
+                    for _ in 0..5 {
+                        if !rt_sys.running.load(Ordering::Relaxed)
+                            || rt_sys.active_ws_clients.load(Ordering::Relaxed) == 0
+                        {
+                            break;
+                        }
+                        thread::sleep(Duration::from_millis(500));
                     }
                 }
-                thread::sleep(Duration::from_millis(800));
-            }
-        });
+            });
 
-        // Start lazy real-time Live Stage Studio Neural Separator worker (UVR_MDXNET_KARA_2 @ 2.07x RT!)
-        // Zero CPU/RAM until fallback hidden WebView2 streams live PCM!
+        // Event-driven Live Stage Studio Neural Separator worker (Condvar = 0.000% CPU & 0 wakeups when idle!)
+        // Also automatically releases ONNX Runtime session after 45s of silence to return ~180 MB RAM to OS!
         let rt_stage = Arc::clone(&rt);
         let _ = thread::Builder::new()
             .name("sonaire-stage-sep".into())
@@ -554,9 +580,24 @@ impl SoundcardRuntime {
                 let mut neural_out: Vec<(f32, f32, f32, f32)> = Vec::new();
 
                 while rt_stage.running.load(Ordering::Relaxed) {
-                    // Drain available PCM in large 8192-float chunks (~85ms) for smooth neural buffering
                     let chunk: Vec<f32> = {
                         let mut q = rt_stage.stage_pcm_in.lock().unwrap();
+                        if q.len() < hop_floats {
+                            let (guard, timeout) = rt_stage
+                                .stage_pcm_cv
+                                .wait_timeout(q, Duration::from_secs(45))
+                                .unwrap();
+                            q = guard;
+                            if timeout.timed_out() && q.is_empty() {
+                                // Release idle ONNX session & buffers back to the OS!
+                                neural_streamer = None;
+                                neural_attempted = false;
+                                fallback_engine = None;
+                                neural_out = Vec::new();
+                                q.shrink_to_fit();
+                                continue;
+                            }
+                        }
                         if q.len() < hop_floats {
                             Vec::new()
                         } else {
@@ -571,7 +612,6 @@ impl SoundcardRuntime {
                         }
                     };
                     if chunk.is_empty() {
-                        thread::sleep(Duration::from_millis(5));
                         continue;
                     }
 
@@ -662,6 +702,7 @@ impl SoundcardRuntime {
                 q.pop_front();
             }
             q.extend(interleaved_stereo.iter().copied());
+            self.stage_pcm_cv.notify_one();
         }
     }
 
@@ -669,9 +710,11 @@ impl SoundcardRuntime {
         self.stage_preroll_open.store(false, Ordering::SeqCst);
         if let Ok(mut q) = self.stage_pcm_in.lock() {
             q.clear();
+            q.shrink_to_fit();
         }
         if let Ok(mut q) = self.stage_stems_out.lock() {
             q.clear();
+            q.shrink_to_fit();
         }
     }
 
@@ -693,6 +736,7 @@ impl SoundcardRuntime {
 
     pub fn stop_audio(&self) {
         self.running.store(false, Ordering::SeqCst);
+        self.stage_pcm_cv.notify_all();
         if let Ok(mut guard) = self.active_session.lock() {
             *guard = None;
         }
@@ -939,19 +983,22 @@ impl SoundcardRuntime {
                 let mut enrolling = false;
                 let mut enroll_buf = Vec::<f32>::new();
                 let mut last_meter_push = Instant::now();
+                let mut local_params = rt_direct.params.read().unwrap().clone();
+                let mut local_rev = rt_direct.params_rev.load(Ordering::Relaxed);
+                strip.sync_filters(&local_params);
 
                 while !stop_direct.load(Ordering::Relaxed) {
-                    // Process UI commands
-                    {
-                        let cmds: Vec<AudioCommand> = rt_direct
-                            .cmd_tx_direct
-                            .lock()
-                            .map(|mut q| std::mem::take(&mut *q))
-                            .unwrap_or_default();
+                    // Process UI commands (avoid allocating Vec when empty)
+                    let cmds: Vec<AudioCommand> = rt_direct
+                        .cmd_tx_direct
+                        .lock()
+                        .map(|mut q| if q.is_empty() { Vec::new() } else { std::mem::take(&mut *q) })
+                        .unwrap_or_default();
+                    if !cmds.is_empty() {
                         for cmd in cmds {
                             match cmd {
                                 AudioCommand::ResetFx => strip.reset_fx(),
-                            AudioCommand::ClearFeedbackNotches => strip.clear_feedback_notches(),
+                                AudioCommand::ClearFeedbackNotches => strip.clear_feedback_notches(),
                                 AudioCommand::LoadKaraokeTrack(t) => karaoke.load_track(t),
                                 AudioCommand::InstallKaraokeStems { vocals, backing } => {
                                     karaoke.install_stems(vocals, backing)
@@ -986,10 +1033,78 @@ impl SoundcardRuntime {
                         }
                     }
 
+                    // Sync cached SoundcardParams ONLY when user actually changed a knob/preset! (0 clones/sec idle!)
+                    let cur_rev = rt_direct.params_rev.load(Ordering::Relaxed);
+                    if cur_rev != local_rev {
+                        if let Ok(p_guard) = rt_direct.params.read() {
+                            local_params = p_guard.clone();
+                            local_rev = cur_rev;
+                            strip.sync_filters(&local_params);
+                        }
+                    }
+                    let p = &local_params;
+
+                    // Peek if live stage audio is waiting
+                    let has_stage_ready = rt_direct
+                        .stage_stems_out
+                        .try_lock()
+                        .map(|sq| {
+                            let open = rt_direct.stage_preroll_open.load(Ordering::Relaxed);
+                            (!open && sq.len() >= 4_800) || (open && sq.len() >= DIRECT_HOP)
+                        })
+                        .unwrap_or(false);
+
+                    let direct_needed = (p.monitor_enabled && p.monitor_source == MonitorSource::DirectLowLatency)
+                        || karaoke.playing
+                        || has_stage_ready
+                        || enrolling;
+
+                    // ULTRA-LIGHT IDLE BYPASS (AI Voice / Meeting / Background Tray):
+                    // Skip ALL VocalStrip / Reverb / Echo / Karaoke DSP & sleep 6ms instead of 1ms spin!
+                    if !direct_needed {
+                        let avail = mic_direct_rx.slots();
+                        if avail < CLEAN_HOP {
+                            thread::sleep(Duration::from_millis(6));
+                            continue;
+                        }
+                        let mut pk = 0.0_f32;
+                        let mut sum_sq = 0.0_f32;
+                        let in_gain = if p.input_mute { 0.0 } else { db_to_lin(p.input_gain_db) };
+                        let ui_open = rt_direct.active_ws_clients.load(Ordering::Relaxed) > 0;
+                        let n_drain = avail.min(CLEAN_HOP * 2);
+                        for _ in 0..n_drain {
+                            let s = mic_direct_rx.pop().unwrap_or(0.0);
+                            if ui_open {
+                                let x = (s * in_gain).clamp(-1.0, 1.0);
+                                pk = pk.max(x.abs());
+                                sum_sq += x * x;
+                            }
+                        }
+                        if ui_open && last_meter_push.elapsed() >= Duration::from_millis(50) {
+                            last_meter_push = Instant::now();
+                            let rms = (sum_sq / (n_drain.max(1) as f32)).sqrt();
+                            if let Ok(mut m) = rt_direct.meters.write() {
+                                m.in_peak_db = crate::dsp::dynamics::lin_to_db(pk);
+                                m.in_rms_db = crate::dsp::dynamics::lin_to_db(rms);
+                                m.dsp_ms = 0.0;
+                            }
+                            if let Ok(mut ks) = rt_direct.karaoke_status.write() {
+                                let prev_sep = ks.separating;
+                                let prev_prog = ks.separate_progress;
+                                let lbl = rt_direct.stem_engine_label.read().map(|s| s.clone()).unwrap_or_default();
+                                *ks = karaoke.status();
+                                ks.separating = prev_sep;
+                                ks.separate_progress = prev_prog;
+                                ks.stem_engine_label = lbl;
+                            }
+                        }
+                        continue;
+                    }
+
                     if mic_direct_rx.slots() < DIRECT_HOP {
                         // Still drive karaoke playback if no mic input stream is open
-                        if !karaoke.playing {
-                            thread::sleep(Duration::from_millis(1));
+                        if !karaoke.playing && !has_stage_ready {
+                            thread::sleep(Duration::from_millis(2));
                             continue;
                         }
                         raw_blk.fill(0.0);
@@ -1002,9 +1117,6 @@ impl SoundcardRuntime {
                             *s = mic_direct_rx.pop().unwrap_or(0.0);
                         }
                     }
-
-                    let p = rt_direct.params.read().unwrap().clone();
-                    strip.sync_filters(&p);
 
                     let in_gain = if p.input_mute {
                         0.0
@@ -1132,7 +1244,9 @@ impl SoundcardRuntime {
 
                     let dsp_ms = t_dsp.elapsed().as_secs_f32() * 1000.0;
 
-                    if last_meter_push.elapsed() >= Duration::from_millis(33) {
+                    if last_meter_push.elapsed() >= Duration::from_millis(50)
+                        && rt_direct.active_ws_clients.load(Ordering::Relaxed) > 0
+                    {
                         last_meter_push = Instant::now();
                         let (in_pk, in_rms) = block_peak_rms_db(&in_scaled);
                         if let Ok(mut m) = rt_direct.meters.write() {
@@ -1180,14 +1294,26 @@ impl SoundcardRuntime {
                 let mut accum_48k: Vec<f32> = Vec::with_capacity(CLEAN_HOP * 4);
                 let mut cleaned_48k = [0.0_f32; CLEAN_HOP];
                 let mut silent_hops = 0_u32;
+                let mut local_params = rt_ai.params.read().unwrap().clone();
+                let mut local_rev = rt_ai.params_rev.load(Ordering::Relaxed);
+                let mut last_meter_push = Instant::now();
+                strip.sync_filters(&local_params);
 
                 while !stop_ai.load(Ordering::Relaxed) {
-                    let p = rt_ai.params.read().unwrap().clone();
+                    let needed_48k = CLEAN_HOP; // 480 samples = 10.0 ms ultra-low latency!
+                    while accum_48k.len() < needed_48k {
+                        if let Ok(s) = mic_ai_rx.pop() {
+                            accum_48k.push(s);
+                        } else {
+                            break;
+                        }
+                    }
 
+                    // Process pending commands promptly even while waiting for audio
                     let cmds: Vec<AudioCommand> = rt_ai
                         .cmd_tx_ai
                         .lock()
-                        .map(|mut q| std::mem::take(&mut *q))
+                        .map(|mut q| if q.is_empty() { Vec::new() } else { std::mem::take(&mut *q) })
                         .unwrap_or_default();
 
                     for cmd in cmds {
@@ -1232,6 +1358,25 @@ impl SoundcardRuntime {
                         }
                     }
 
+                    if accum_48k.len() < needed_48k {
+                        // Adaptive sleep cuts wakeups by 4x compared to 1ms spin!
+                        let rem = needed_48k - accum_48k.len();
+                        let sleep_ms = if rem > 240 { 4 } else { 2 };
+                        thread::sleep(Duration::from_millis(sleep_ms));
+                        continue;
+                    }
+
+                    // Sync cached SoundcardParams ONLY when params_rev changes! (0 heap clones/sec idle!)
+                    let cur_rev = rt_ai.params_rev.load(Ordering::Relaxed);
+                    if cur_rev != local_rev {
+                        if let Ok(p_guard) = rt_ai.params.read() {
+                            local_params = p_guard.clone();
+                            local_rev = cur_rev;
+                            strip.sync_filters(&local_params);
+                        }
+                    }
+                    let p = &local_params;
+
                     // Instant zero-stall profile switching on SONAIRE Core 48 kHz
                     if active_mode.as_ref() != Some(&p.ai_model) {
                         active_mode = Some(p.ai_model.clone());
@@ -1253,17 +1398,23 @@ impl SoundcardRuntime {
                         }
                     }
 
-                    let needed_48k = CLEAN_HOP; // 480 samples = 10.0 ms ultra-low latency!
-                    while accum_48k.len() < needed_48k {
-                        if let Ok(s) = mic_ai_rx.pop() {
-                            accum_48k.push(s);
-                        } else {
-                            break;
+                    // Zero-work mute fast path when mic is muted & no music/recording needed!
+                    if p.input_mute && !p.send_music_to_virtual_mic && recorder.is_none() && music_sync_rx.slots() == 0 {
+                        accum_48k.drain(..needed_48k);
+                        for _ in 0..needed_48k {
+                            let _ = vmic_tx.push(0.0);
+                            let _ = vmic_tx.push(0.0);
                         }
-                    }
-
-                    if accum_48k.len() < needed_48k {
-                        thread::sleep(Duration::from_millis(1));
+                        if last_meter_push.elapsed() >= Duration::from_millis(50)
+                            && rt_ai.active_ws_clients.load(Ordering::Relaxed) > 0
+                        {
+                            last_meter_push = Instant::now();
+                            if let Ok(mut m) = rt_ai.meters.write() {
+                                m.ai_peak_db = -96.0;
+                                m.vmic_peak_l_db = -96.0;
+                                m.vmic_peak_r_db = -96.0;
+                            }
+                        }
                         continue;
                     }
 
@@ -1329,7 +1480,6 @@ impl SoundcardRuntime {
                     accum_48k.drain(..needed_48k);
 
                     // Run Studio Vocal Strip on Post-AI clean vocal + mix Latency-Synced Karaoke Beat!
-                    strip.sync_filters(&p);
                     let vmic_gain = if p.virtual_mic_enabled {
                         db_to_lin(p.virtual_mic_volume_db)
                     } else {
@@ -1386,32 +1536,37 @@ impl SoundcardRuntime {
                         }
                     }
 
-                    // Update live telemetry meters
-                    let p95 = if recent_ms.is_empty() {
-                        0.0
-                    } else {
-                        let mut sorted: Vec<f32> = recent_ms.iter().copied().collect();
-                        sorted.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
-                        sorted[((sorted.len() as f32 * 0.95) as usize).min(sorted.len() - 1)]
-                    };
+                    // Update live telemetry meters ONLY at 20Hz when UI is open (0 lock/sort overhead in tray!)
+                    if last_meter_push.elapsed() >= Duration::from_millis(50)
+                        && (rt_ai.active_ws_clients.load(Ordering::Relaxed) > 0 || recorder.is_some())
+                    {
+                        last_meter_push = Instant::now();
+                        let p95 = if recent_ms.is_empty() {
+                            0.0
+                        } else {
+                            let mut sorted: Vec<f32> = recent_ms.iter().copied().collect();
+                            sorted.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+                            sorted[((sorted.len() as f32 * 0.95) as usize).min(sorted.len() - 1)]
+                        };
 
-                    if let Ok(mut m) = rt_ai.meters.write() {
-                        m.ai_peak_db = ai_pk;
-                        m.ai_infer_ms = (hop_ms * 100.0).round() / 100.0;
-                        m.ai_p95_ms = (p95 * 100.0).round() / 100.0;
-                        m.vmic_peak_l_db = crate::dsp::dynamics::lin_to_db(v_pk_l);
-                        m.vmic_peak_r_db = crate::dsp::dynamics::lin_to_db(v_pk_r);
-                        m.voice_lock_activity = vl_activity;
-                        if p.monitor_source == MonitorSource::PostAi {
-                            m.gate_open = strip.gate_open();
-                            m.comp_gr_db = strip.comp_gr_db();
-                            m.mon_peak_l_db = m.vmic_peak_l_db;
-                            m.mon_peak_r_db = m.vmic_peak_r_db;
-                            m.monitor_latency_ms = m.total_latency_ms;
-                        }
-                        if let Some((_, fw)) = &recorder {
-                            m.recording = true;
-                            m.recording_secs = *fw as f32 / ENGINE_SR as f32;
+                        if let Ok(mut m) = rt_ai.meters.write() {
+                            m.ai_peak_db = ai_pk;
+                            m.ai_infer_ms = (hop_ms * 100.0).round() / 100.0;
+                            m.ai_p95_ms = (p95 * 100.0).round() / 100.0;
+                            m.vmic_peak_l_db = crate::dsp::dynamics::lin_to_db(v_pk_l);
+                            m.vmic_peak_r_db = crate::dsp::dynamics::lin_to_db(v_pk_r);
+                            m.voice_lock_activity = vl_activity;
+                            if p.monitor_source == MonitorSource::PostAi {
+                                m.gate_open = strip.gate_open();
+                                m.comp_gr_db = strip.comp_gr_db();
+                                m.mon_peak_l_db = m.vmic_peak_l_db;
+                                m.mon_peak_r_db = m.vmic_peak_r_db;
+                                m.monitor_latency_ms = m.total_latency_ms;
+                            }
+                            if let Some((_, fw)) = &recorder {
+                                m.recording = true;
+                                m.recording_secs = *fw as f32 / ENGINE_SR as f32;
+                            }
                         }
                     }
                 }

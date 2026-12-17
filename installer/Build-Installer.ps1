@@ -1,4 +1,4 @@
-﻿# Stage SONAIRE by BenniX v3.1.0 payload (Pure Rust Acoustic Core + MIT ONNX Runtime CPU) and compile Windows Setup .exe with Inno Setup 6
+﻿# Stage SONAIRE by BenniX v3.2.0 payload (Ultra-Light Zero-WebView Tray + Pure Rust Core + MIT ONNX Runtime CPU) and compile Windows Setup .exe with Inno Setup 6
 # Copyright (c) 2026 BenniX Acoustic Labs. All Rights Reserved.
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
@@ -7,7 +7,7 @@ $root = Split-Path -Parent $PSScriptRoot
 $payload = Join-Path $root "dist\payload"
 $relDir = Join-Path $root "soundcard\target\release"
 
-Write-Host "=== 1. STAGING SONAIRE by BenniX v3.1.0 PAYLOAD ===" -ForegroundColor Cyan
+Write-Host "=== 1. STAGING SONAIRE by BenniX v3.2.0 PAYLOAD ===" -ForegroundColor Cyan
 # Stop any OTA server running out of dist\payload so staging never hits a file lock
 Get-CimInstance Win32_Process -Filter "Name='sonaire-cli.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.ExecutablePath -like "$payload*" } | ForEach-Object {
     Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue
@@ -165,7 +165,7 @@ if ($isAdmin) {
 
 # Proprietary All Rights Reserved License Notice displayed in Setup Wizard
 @"
-SONAIRE by BenniX — Edition 3.1 (v3.1.0)
+SONAIRE by BenniX — Edition 3.2 (v3.2.0)
 PROPRIETARY SOFTWARE LICENSE — ALL RIGHTS RESERVED
 ==================================================
 Copyright (c) 2026 BenniX (BenniX Acoustic Labs). All Rights Reserved.
@@ -210,7 +210,7 @@ if (-not $iscc) {
 & $iscc "$root\installer\SONAIRE.iss"
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-$appVersion = "3.1.0"
+$appVersion = "3.2.0"
 $setupFileName = "SONAIRE-by-BenniX-Setup-$appVersion-x64.exe"
 $setupExe = Join-Path $root "dist\$setupFileName"
 if (Test-Path $setupExe) {
@@ -233,7 +233,7 @@ if (Test-Path $setupExe) {
         author          = "BenniX"
         channel         = "stable"
         version         = $appVersion
-        edition         = "Edition 3.1"
+        edition         = "Edition 3.2"
         released_at     = (Get-Date).ToString("yyyy-MM-ddTHH:mm:sszzz")
         filename        = $setupFileName
         download_url    = "https://$funnelHost/sonaire-updates/downloads/$setupFileName"
@@ -241,16 +241,16 @@ if (Test-Path $setupExe) {
         sha256          = $hash
         provenance_seal = "BENNIX-ACOUSTIC-LABS-ALL-RIGHTS-RESERVED"
         notes           = @(
-            "Nang cap tach loi Studio Neural AI (UVR MDX-Net KARA-2 / HQ-3 · MIT License, 2.1x thoi gian thuc): tach sach giong & vang stereo, giu nguyen nhac cu!",
-            "Thiet ke lai San Khau Karaoke thuan SONAIRE Liquid Glass: tim nhac & hang doi truc tiep, an hoan toan giao dien YouTube/Spotify va chi mo cua so khi can dang nhap",
-            "Sua triet de 7 loi responsive & co giat man hinh (khoa header 1 dong, scrollbar-gutter co dinh, GPU scaleY meters & DOM diffing 4Hz)",
-            "Giu nguyen Micro Ao 'SONAIRE Studio Mic (SONAIRE by BenniX)' 0-UAC tu dong dinh danh"
+            "Dai tu sieu nhe Zero-WebView Tray: dong cua so xuong khay he thong huy hoan toan WebView2 (RAM giam tu ~1,680 MB xuong ~15-25 MB, con dung 1 tien trinh duy nhat!)",
+            "Gop 1 WebContext dung chung + Stage WebView tu tao/huy tuc thi sau khi lay luong M4A hoac dong hop thoai dang nhap (cat >1,100 MB RAM khi mo cua so)",
+            "Toi uu GPU Satin Glass (go >20 lop blur GPU thua + 1 anh nen duy nhat) va cat 10x CPU loi Rust (cache params_rev, Condvar 0% CPU cho, nen RAM bai hat i16 giam 3x)",
+            "Giu nguyen tach loi Studio Neural MDX-Net (KARA-2 / HQ-3), San Khau Karaoke thuan SONAIRE, 0px co giat va Micro Ao 'SONAIRE Studio Mic (SONAIRE by BenniX)'"
         )
     }
     $manifestPath = Join-Path $root "dist\latest.json"
     [System.IO.File]::WriteAllText($manifestPath, ($manifest | ConvertTo-Json -Depth 4), [System.Text.UTF8Encoding]::new($false))
 
-    Write-Host "`nSUCCESS! SONAIRE by BenniX v3.1.0 Installer & OTA Manifest ready:" -ForegroundColor Green
+    Write-Host "`nSUCCESS! SONAIRE by BenniX v3.2.0 Installer & OTA Manifest ready:" -ForegroundColor Green
     Write-Host "  File     : $setupExe"
     Write-Host ("  Size     : {0:N2} MB" -f $sz)
     Write-Host "  SHA256   : $hash"

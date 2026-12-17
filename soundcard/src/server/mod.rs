@@ -59,6 +59,7 @@ pub enum AppControlCmd {
     },
     StageSetCapture(bool),
     StageEval(String),
+    StageDestroy,
 }
 
 #[derive(Deserialize)]
@@ -496,12 +497,10 @@ async fn play_youtube_song(
     }
     st.rt.clear_stage_audio();
 
-    // Fast path: if this track's M4A was already cached locally, decode & run Studio MDX-Net immediately!
+    // Fast path: if this track's M4A was already cached locally, destroy any stage WebView & run pure Rust MDX-Net!
     let cached = st.rt.youtube_cache_path(&vid);
     if cached.is_file() {
-        st.emit(AppControlCmd::StageEval(
-            "window.__SONAIRE_STOP_HIDDEN__ && window.__SONAIRE_STOP_HIDDEN__()".to_string(),
-        ));
+        st.emit(AppControlCmd::StageDestroy);
         let rt_bg = Arc::clone(&st.rt);
         let t_opt = if title.is_empty() { None } else { Some(title.clone()) };
         let a_opt = if artist.is_empty() { None } else { Some(artist.clone()) };
@@ -564,13 +563,8 @@ async fn stage_login_modal(
     Json(req): Json<StageLoginReq>,
 ) -> impl IntoResponse {
     if !req.open {
-        st.emit(AppControlCmd::StageBounds {
-            visible: false,
-            x: 0.0,
-            y: 0.0,
-            width: 0.0,
-            height: 0.0,
-        });
+        // Immediately destroy ephemeral stage WebView when closing login modal (cookies stay saved on disk!)
+        st.emit(AppControlCmd::StageDestroy);
         return Json(serde_json::json!({ "ok": true, "open": false }));
     }
     let url = match req.platform.as_deref().unwrap_or("ytmusic") {
@@ -982,8 +976,17 @@ async fn ws_handler(
     ws.on_upgrade(move |socket| handle_ws(socket, rt))
 }
 
+struct WsClientGuard(Arc<SoundcardRuntime>);
+impl Drop for WsClientGuard {
+    fn drop(&mut self) {
+        self.0.active_ws_clients.fetch_sub(1, Ordering::Relaxed);
+    }
+}
+
 async fn handle_ws(mut socket: WebSocket, rt: Arc<SoundcardRuntime>) {
-    let mut tick = interval(Duration::from_millis(33)); // ~30 fps smooth studio meters
+    rt.active_ws_clients.fetch_add(1, Ordering::Relaxed);
+    let _guard = WsClientGuard(Arc::clone(&rt));
+    let mut tick = interval(Duration::from_millis(50)); // 20 fps crisp meters, 33% less CPU/GPU churn!
     loop {
         tokio::select! {
             _ = tick.tick() => {
