@@ -521,6 +521,6 @@ pub const STAGE_CINEMA_JS: &str = r#"
       logged_in: ytLoggedIn,
       ads_blocked_script: adsBlocked
     }));
-  }, 250);
+  }, 150);
 })();
 "#;

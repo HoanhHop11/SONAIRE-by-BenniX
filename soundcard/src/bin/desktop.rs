@@ -219,10 +219,12 @@ fn ensure_stage_webview<'a>(
 
         if let Ok(swv) = builder
             .with_url("about:blank")
-            .with_visible(false)
+            // Position OFF-SCREEN ACTIVE (-3200, -3200) with visible=true so Chromium NEVER throttles
+            // YouTube audio, clock telemetry, or Key/Tempo DSP when playing behind Apple Music Sing Lyrics!
+            .with_visible(true)
             .with_bounds(WryRect {
-                position: WryLogicalPosition::new(0.0, 0.0).into(),
-                size: WryLogicalSize::new(640.0, 360.0).into(),
+                position: WryLogicalPosition::new(-3200.0, -3200.0).into(),
+                size: WryLogicalSize::new(320.0, 180.0).into(),
             })
             .with_initialization_script(STAGE_CINEMA_JS)
             .with_ipc_handler(move |req| {
@@ -636,7 +638,13 @@ fn main() {
                             let _ = swv.set_visible(true);
                         }
                     } else if let Some(ref swv) = stage_webview {
-                        let _ = swv.set_visible(false);
+                        // Keep off-screen active (-3200, -3200) instead of set_visible(false) so YouTube
+                        // Karaoke audio & 150ms lyrics clock stay buttery smooth behind Apple Music Sing mode!
+                        let _ = swv.set_bounds(WryRect {
+                            position: WryLogicalPosition::new(-3200.0, -3200.0).into(),
+                            size: WryLogicalSize::new(320.0, 180.0).into(),
+                        });
+                        let _ = swv.set_visible(true);
                     }
                 }
                 AppControlCmd::StageEval(js) => {

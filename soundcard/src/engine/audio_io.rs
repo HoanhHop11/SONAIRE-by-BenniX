@@ -467,9 +467,18 @@ impl SoundcardRuntime {
         let default_mon = devs
             .outputs
             .iter()
-            .find(|d| d.is_default && !d.is_vb_cable)
-            .or_else(|| devs.outputs.iter().find(|d| d.name.to_lowercase().contains("headphone") && !d.is_vb_cable))
-            .or_else(|| devs.outputs.iter().find(|d| !d.is_vb_cable))
+            .find(|d| d.is_default && !is_any_virtual_cable_output_name(&d.name.to_lowercase()))
+            .or_else(|| {
+                devs.outputs.iter().find(|d| {
+                    let low = d.name.to_lowercase();
+                    low.contains("headphone") && !is_any_virtual_cable_output_name(&low)
+                })
+            })
+            .or_else(|| {
+                devs.outputs
+                    .iter()
+                    .find(|d| !is_any_virtual_cable_output_name(&d.name.to_lowercase()))
+            })
             .map(|d| d.name.clone());
 
         let routing = RoutingConfig {

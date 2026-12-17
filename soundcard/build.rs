@@ -10,8 +10,8 @@ fn main() {
         res.set("OriginalFilename", "SONAIRE.exe");
         res.set("Comments", "Authentic Build · 100% BenniX Native Rust Core · Crafted & Signed by BenniX");
         res.set("LegalCopyright", "© 2026 BenniX Acoustic Labs. All Rights Reserved.");
-        res.set("ProductVersion", "4.0.0.0");
-        res.set("FileVersion", "4.0.0.0");
+        res.set("ProductVersion", "4.1.0.0");
+        res.set("FileVersion", "4.1.0.0");
         if let Err(e) = res.compile() {
             println!("cargo:warning=winresource failed: {}", e);
         }

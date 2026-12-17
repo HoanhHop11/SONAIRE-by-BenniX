@@ -1,5 +1,6 @@
 //! Axum HTTP + 20fps WebSocket Soundcard & Instant Studio KTV Cinema Server (v4.0.0).
 
+pub mod lyrics;
 pub mod stage_bridge;
 pub mod yt_search;
 
@@ -86,6 +87,13 @@ struct KaraokeSearchQuery {
 }
 
 #[derive(Deserialize)]
+struct LyricsSearchQuery {
+    q: String,
+    raw_query: Option<String>,
+    duration: Option<f32>,
+}
+
+#[derive(Deserialize)]
 struct PlayYoutubeReq {
     video_id: String,
     title: Option<String>,
@@ -166,6 +174,7 @@ pub fn build_router_with_control(
         .route("/api/updater/install", post(updater_install))
         .route("/api/updater/config", post(updater_config))
         .route("/api/karaoke/search", get(search_karaoke_songs))
+        .route("/api/lyrics/search", get(search_lyrics_api))
         .route("/api/karaoke/play-youtube", post(play_youtube_song))
         .route("/api/karaoke/upload", post(upload_karaoke_media))
         .route("/api/karaoke/local-media", get(stream_local_media))
@@ -468,6 +477,26 @@ async fn search_karaoke_songs(Query(q): Query<KaraokeSearchQuery>) -> impl IntoR
             "error": e.to_string()
         })),
     }
+}
+
+async fn search_lyrics_api(Query(q): Query<LyricsSearchQuery>) -> impl IntoResponse {
+    let title = q.q;
+    let raw_q = q.raw_query;
+    let dur = q.duration.unwrap_or(0.0);
+    let resp = tokio::task::spawn_blocking(move || {
+        lyrics::search_synced_lyrics(&title, raw_q.as_deref(), dur)
+    })
+    .await
+    .unwrap_or_else(|_| lyrics::LyricsResponse {
+        ok: false,
+        synced: false,
+        track_name: String::new(),
+        artist_name: String::new(),
+        duration_secs: dur,
+        source: "Lỗi tìm lời".to_string(),
+        lines: Vec::new(),
+    });
+    Json(resp)
 }
 
 async fn play_youtube_song(
