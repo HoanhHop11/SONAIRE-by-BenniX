@@ -189,6 +189,11 @@ pub fn build_router_with_control(
         .route("/api/voicelock/clear", post(clear_voicelock))
         .route("/api/record/start", post(start_record))
         .route("/api/record/stop", post(stop_record))
+        .route("/api/recordings", get(list_recordings))
+        .route("/api/recordings/stream/{name}", get(stream_recording))
+        .route("/api/recordings/open-folder", post(open_recordings_folder))
+        .route("/api/recordings/rename", post(rename_recording))
+        .route("/api/recordings/delete", post(delete_recording))
         .route("/api/fx/reset", post(reset_fx))
         .route("/api/feedback/clear", post(clear_feedback_notches))
         .route("/ws", get(ws_handler))
@@ -1107,13 +1112,316 @@ async fn control_karaoke(
 
 async fn start_record(State(st): State<AppState>) -> impl IntoResponse {
     let p = st.rt.start_recording_now();
-    Json(serde_json::json!({ "ok": true, "path": p.display().to_string() }))
+    let fname = p
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or("")
+        .to_string();
+    Json(serde_json::json!({
+        "ok": true,
+        "path": p.display().to_string(),
+        "filename": fname,
+        "dir": st.rt.recordings_dir.display().to_string(),
+    }))
 }
 
 async fn stop_record(State(st): State<AppState>) -> impl IntoResponse {
     st.rt.push_ai_cmd(AudioCommand::StopRecording);
+    // Allow `sonaire-core-worker` (~10 ms hop) to flush & finalize WAV RIFF header cleanly before client plays it!
+    tokio::time::sleep(Duration::from_millis(120)).await;
     let last = st.rt.last_recording_path.read().unwrap().clone();
-    Json(serde_json::json!({ "ok": true, "path": last }))
+    let filename = last
+        .as_deref()
+        .and_then(|p| std::path::Path::new(p).file_name())
+        .and_then(|s| s.to_str())
+        .map(|s| s.to_string());
+    Json(serde_json::json!({
+        "ok": true,
+        "path": last,
+        "filename": filename,
+        "dir": st.rt.recordings_dir.display().to_string(),
+    }))
+}
+
+/// Strictly validate a recording filename to prevent path traversal (`..`, `/`, `\`, `:`).
+pub fn is_safe_recording_filename(name: &str) -> bool {
+    let trimmed = name.trim();
+    if trimmed.is_empty() || trimmed.len() > 180 {
+        return false;
+    }
+    if trimmed.contains("..")
+        || trimmed.contains('/')
+        || trimmed.contains('\\')
+        || trimmed.contains(':')
+        || trimmed.contains('\0')
+        || trimmed.starts_with('.')
+    {
+        return false;
+    }
+    trimmed.to_lowercase().ends_with(".wav")
+}
+
+#[derive(Deserialize)]
+struct OpenFolderReq {
+    filename: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct DeleteRecordingReq {
+    filename: String,
+}
+
+#[derive(Deserialize)]
+struct RenameRecordingReq {
+    old_name: String,
+    new_name: String,
+}
+
+#[derive(Deserialize)]
+struct StreamRecordingQuery {
+    download: Option<u8>,
+}
+
+#[derive(Serialize)]
+struct RecordingEntry {
+    filename: String,
+    size_bytes: u64,
+    duration_secs: f32,
+    modified_epoch: u64,
+    url: String,
+}
+
+async fn list_recordings(State(st): State<AppState>) -> impl IntoResponse {
+    let dir = st.rt.recordings_dir.clone();
+    let dir_str = dir.display().to_string();
+    let items = tokio::task::spawn_blocking(move || {
+        let mut list = Vec::<RecordingEntry>::new();
+        let Ok(entries) = std::fs::read_dir(&dir) else {
+            return list;
+        };
+        for ent in entries.flatten() {
+            let path = ent.path();
+            if !path.is_file() {
+                continue;
+            }
+            let Some(fname) = path.file_name().and_then(|s| s.to_str()) else {
+                continue;
+            };
+            if !is_safe_recording_filename(fname) {
+                continue;
+            }
+            let Ok(meta) = ent.metadata() else {
+                continue;
+            };
+            let size_bytes = meta.len();
+            // 48 kHz * 2 ch * 16-bit PCM = 192,000 bytes/sec (minus 44-byte WAV header)
+            let data_bytes = size_bytes.saturating_sub(44);
+            let duration_secs = ((data_bytes as f64 / 192_000.0) * 10.0).round() as f32 / 10.0;
+            let modified_epoch = meta
+                .modified()
+                .ok()
+                .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+                .map(|d| d.as_secs())
+                .unwrap_or(0);
+            list.push(RecordingEntry {
+                url: format!("/api/recordings/stream/{}", fname),
+                filename: fname.to_string(),
+                size_bytes,
+                duration_secs,
+                modified_epoch,
+            });
+        }
+        list.sort_by(|a, b| b.modified_epoch.cmp(&a.modified_epoch));
+        list
+    })
+    .await
+    .unwrap_or_default();
+
+    Json(serde_json::json!({
+        "ok": true,
+        "dir": dir_str,
+        "items": items,
+    }))
+}
+
+async fn stream_recording(
+    State(st): State<AppState>,
+    AxumPath(name): AxumPath<String>,
+    Query(q): Query<StreamRecordingQuery>,
+    headers: HeaderMap,
+) -> Response {
+    if !is_safe_recording_filename(&name) {
+        return StatusCode::BAD_REQUEST.into_response();
+    }
+    let path = st.rt.recordings_dir.join(&name);
+    let Ok(meta) = std::fs::metadata(&path) else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    let file_size = meta.len();
+    if file_size == 0 {
+        return StatusCode::NOT_FOUND.into_response();
+    }
+
+    let range_hdr = headers
+        .get(header::RANGE)
+        .and_then(|v| v.to_str().ok())
+        .map(|s| s.to_string());
+
+    let (start, end, is_partial) = if let Some(ref rh) = range_hdr {
+        if let Some(spec) = rh.strip_prefix("bytes=") {
+            let mut parts = spec.split('-');
+            let s = parts.next().and_then(|x| x.parse::<u64>().ok()).unwrap_or(0);
+            let e_req = parts.next().and_then(|x| x.parse::<u64>().ok());
+            let max_chunk = (s + 4 * 1024 * 1024 - 1).min(file_size - 1);
+            let e = e_req.map(|v| v.min(file_size - 1)).unwrap_or(max_chunk);
+            if s >= file_size || s > e {
+                return StatusCode::RANGE_NOT_SATISFIABLE.into_response();
+            }
+            (s, e, true)
+        } else {
+            (0, file_size - 1, false)
+        }
+    } else if q.download == Some(1) {
+        (0, file_size - 1, false)
+    } else {
+        let cap = (4 * 1024 * 1024 - 1).min(file_size - 1);
+        (0, cap, file_size > 4 * 1024 * 1024)
+    };
+
+    let len = (end - start + 1) as usize;
+    let p_read = path.clone();
+    let bytes = tokio::task::spawn_blocking(move || -> std::io::Result<Vec<u8>> {
+        let mut f = std::fs::File::open(&p_read)?;
+        f.seek(SeekFrom::Start(start))?;
+        let mut buf = vec![0u8; len];
+        let mut read_total = 0usize;
+        while read_total < len {
+            let n = f.read(&mut buf[read_total..])?;
+            if n == 0 {
+                break;
+            }
+            read_total += n;
+        }
+        buf.truncate(read_total);
+        Ok(buf)
+    })
+    .await;
+
+    let Ok(Ok(buf)) = bytes else {
+        return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+    };
+    let actual_end = start + buf.len().saturating_sub(1) as u64;
+
+    let mut builder = Response::builder()
+        .status(if is_partial { StatusCode::PARTIAL_CONTENT } else { StatusCode::OK })
+        .header(header::CONTENT_TYPE, "audio/wav")
+        .header(header::ACCEPT_RANGES, "bytes")
+        .header(header::CONTENT_LENGTH, buf.len())
+        .header(header::CACHE_CONTROL, "no-store");
+    if is_partial {
+        builder = builder.header(
+            header::CONTENT_RANGE,
+            format!("bytes {}-{}/{}", start, actual_end, file_size),
+        );
+    }
+    if q.download == Some(1) {
+        builder = builder.header(
+            header::CONTENT_DISPOSITION,
+            format!("attachment; filename=\"{}\"", name),
+        );
+    }
+    builder
+        .body(Body::from(buf))
+        .unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response())
+}
+
+async fn open_recordings_folder(
+    State(st): State<AppState>,
+    Json(req): Json<OpenFolderReq>,
+) -> impl IntoResponse {
+    let dir = st.rt.recordings_dir.clone();
+    let _ = std::fs::create_dir_all(&dir);
+    let select_file = req
+        .filename
+        .as_deref()
+        .filter(|n| is_safe_recording_filename(n))
+        .map(|n| dir.join(n))
+        .filter(|p| p.is_file());
+
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        let mut cmd = std::process::Command::new("explorer.exe");
+        if let Some(file_path) = select_file {
+            cmd.arg(format!("/select,{}", file_path.display()));
+        } else {
+            cmd.arg(&dir);
+        }
+        cmd.creation_flags(0x08000000);
+        let _ = cmd.spawn();
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let target = select_file.unwrap_or(dir.clone());
+        let _ = std::process::Command::new("open").arg(target).spawn();
+    }
+    #[cfg(target_os = "linux")]
+    {
+        let _ = std::process::Command::new("xdg-open").arg(&dir).spawn();
+    }
+
+    Json(serde_json::json!({
+        "ok": true,
+        "dir": dir.display().to_string(),
+    }))
+}
+
+async fn rename_recording(
+    State(st): State<AppState>,
+    Json(req): Json<RenameRecordingReq>,
+) -> impl IntoResponse {
+    if !is_safe_recording_filename(&req.old_name) {
+        return Json(serde_json::json!({ "ok": false, "error": "Tên file gốc không hợp lệ" }));
+    }
+    let mut clean_new = req
+        .new_name
+        .trim()
+        .replace(['\\', '/', ':', '*', '?', '"', '<', '>', '|'], "_");
+    if !clean_new.to_lowercase().ends_with(".wav") {
+        clean_new.push_str(".wav");
+    }
+    if !is_safe_recording_filename(&clean_new) {
+        return Json(serde_json::json!({ "ok": false, "error": "Tên file mới không hợp lệ" }));
+    }
+    let src = st.rt.recordings_dir.join(&req.old_name);
+    let dst = st.rt.recordings_dir.join(&clean_new);
+    if !src.is_file() {
+        return Json(serde_json::json!({ "ok": false, "error": "Không tìm thấy file thu âm" }));
+    }
+    if dst.exists() && src != dst {
+        return Json(serde_json::json!({ "ok": false, "error": "Đã tồn tại bản thu trùng tên" }));
+    }
+    match std::fs::rename(&src, &dst) {
+        Ok(()) => Json(serde_json::json!({ "ok": true, "filename": clean_new })),
+        Err(e) => Json(serde_json::json!({ "ok": false, "error": e.to_string() })),
+    }
+}
+
+async fn delete_recording(
+    State(st): State<AppState>,
+    Json(req): Json<DeleteRecordingReq>,
+) -> impl IntoResponse {
+    if !is_safe_recording_filename(&req.filename) {
+        return Json(serde_json::json!({ "ok": false, "error": "Tên file không hợp lệ" }));
+    }
+    let target = st.rt.recordings_dir.join(&req.filename);
+    if !target.is_file() {
+        return Json(serde_json::json!({ "ok": false, "error": "Không tìm thấy file" }));
+    }
+    match std::fs::remove_file(&target) {
+        Ok(()) => Json(serde_json::json!({ "ok": true })),
+        Err(e) => Json(serde_json::json!({ "ok": false, "error": e.to_string() })),
+    }
 }
 
 async fn reset_fx(State(st): State<AppState>) -> impl IntoResponse {
@@ -1195,5 +1503,18 @@ mod tests {
             "Embedded ui.html must pass BenniX provenance verification!"
         );
         assert!(prov.seal_code.starts_with("BNX-"));
+    }
+
+    #[test]
+    fn recording_filename_validator_blocks_path_traversal() {
+        assert!(is_safe_recording_filename("SONAIRE_by_BenniX_1797504179.wav"));
+        assert!(is_safe_recording_filename("Bai Thanh Ca Buon.WAV"));
+        assert!(!is_safe_recording_filename(""));
+        assert!(!is_safe_recording_filename("../secret.wav"));
+        assert!(!is_safe_recording_filename("sub/file.wav"));
+        assert!(!is_safe_recording_filename("sub\\file.wav"));
+        assert!(!is_safe_recording_filename("C:\\Users\\test.wav"));
+        assert!(!is_safe_recording_filename(".hidden.wav"));
+        assert!(!is_safe_recording_filename("payload.exe"));
     }
 }

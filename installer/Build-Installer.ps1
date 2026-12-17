@@ -1,4 +1,4 @@
-﻿# Stage ultra-light 100% Native Rust SONAIRE by BenniX v4.2.0 payload (Zero external ML runtime!) and compile Windows Setup .exe with Inno Setup 6
+﻿# Stage ultra-light 100% Native Rust SONAIRE by BenniX v4.3.0 payload (Zero external ML runtime!) and compile Windows Setup .exe with Inno Setup 6
 # Copyright (c) 2026 BenniX Acoustic Labs. All Rights Reserved.
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
@@ -7,7 +7,7 @@ $root = Split-Path -Parent $PSScriptRoot
 $payload = Join-Path $root "dist\payload"
 $relDir = Join-Path $root "soundcard\target\release"
 
-Write-Host "=== 1. STAGING PURE RUST SONAIRE by BenniX v4.2.0 PAYLOAD ===" -ForegroundColor Cyan
+Write-Host "=== 1. STAGING PURE RUST SONAIRE by BenniX v4.3.0 PAYLOAD ===" -ForegroundColor Cyan
 # Stop any OTA server running out of dist\payload so staging never hits a file lock
 Get-CimInstance Win32_Process -Filter "Name='sonaire-cli.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.ExecutablePath -like "$payload*" } | ForEach-Object {
     Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue
@@ -162,7 +162,7 @@ if ($isAdmin) {
 
 # Proprietary All Rights Reserved License Notice displayed in Setup Wizard
 @"
-SONAIRE by BenniX — Edition 4.2 (v4.2.0)
+SONAIRE by BenniX — Edition 4.3 (v4.3.0)
 PROPRIETARY SOFTWARE LICENSE — ALL RIGHTS RESERVED
 ==================================================
 Copyright (c) 2026 BenniX (BenniX Acoustic Labs). All Rights Reserved.
@@ -207,7 +207,7 @@ if (-not $iscc) {
 & $iscc "$root\installer\SONAIRE.iss"
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-$appVersion = "4.2.0"
+$appVersion = "4.3.0"
 $setupFileName = "SONAIRE-by-BenniX-Setup-$appVersion-x64.exe"
 $setupExe = Join-Path $root "dist\$setupFileName"
 if (Test-Path $setupExe) {
@@ -230,7 +230,7 @@ if (Test-Path $setupExe) {
         author          = "BenniX"
         channel         = "stable"
         version         = $appVersion
-        edition         = "Edition 4.2"
+        edition         = "Edition 4.3"
         released_at     = (Get-Date).ToString("yyyy-MM-ddTHH:mm:sszzz")
         filename        = $setupFileName
         download_url    = "https://$funnelHost/sonaire-updates/downloads/$setupFileName"
@@ -238,16 +238,15 @@ if (Test-Path $setupExe) {
         sha256          = $hash
         provenance_seal = "BENNIX-ACOUSTIC-LABS-ALL-RIGHTS-RESERVED"
         notes           = @(
-            "Edition 4.2 Ultra-Low-Latency WASAPI IAudioClient3 RAW + Zero-Hop Direct Monitor: giam 5x-10x do tre hat karaoke ra loa/tai nghe!",
-            "Dung thang IAudioClient3 RAW (vuot qua Dolby Atmos/APO +25-45ms) + chu ky phan cung nho nhat (2.67-5.33ms) + Pro Audio MMCSS, nhung giu Shared Mode de nhac YouTube van phat muot",
-            "Loai bo hoan toan luong trung gian, thread::sleep 15.6ms va bo dem kep - xu ly VocalStrip truc tiep trong callback phan cung voi tu cat troi khong click/pop",
-            "Hien thi do tre thuc te theo mili-giay ngay tren thanh Karaoke, tu uu tien loa/tai nghe co day va canh bao ro neu dang chon Bluetooth (~180ms)"
+            "Edition 4.3 Thu vien Ban thu 48 kHz tich hop: them nut 'Ban thu' ngay tren thanh cong cu voi trinh nghe lai truc tiep (HTTP 206 tua muot), doi ten, xoa va mo thang thu muc Explorer!",
+            "Hien thong bao luu ban thu ngay khi dung thu am voi 2 nut bam 1 cham: Nghe lai ngay va Mo thu muc",
+            "Giu tron loi WASAPI IAudioClient3 RAW Zero-Hop sieu nhay (2.67 ms), san khau Loi Apple Music Sing Musixmatch va bo loc Karaoke 0% quang cao"
         )
     }
     $manifestPath = Join-Path $root "dist\latest.json"
     [System.IO.File]::WriteAllText($manifestPath, ($manifest | ConvertTo-Json -Depth 4), [System.Text.UTF8Encoding]::new($false))
 
-    Write-Host "`nSUCCESS! SONAIRE by BenniX v4.2.0 Installer & OTA Manifest ready:" -ForegroundColor Green
+    Write-Host "`nSUCCESS! SONAIRE by BenniX v4.3.0 Installer & OTA Manifest ready:" -ForegroundColor Green
     Write-Host "  File     : $setupExe"
     Write-Host ("  Size     : {0:N2} MB" -f $sz)
     Write-Host "  SHA256   : $hash"
