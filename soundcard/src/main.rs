@@ -30,25 +30,39 @@ fn resolve_root_dir() -> PathBuf {
 }
 
 fn cmd_devices() {
-    println!("=== SONAIRE BY BENNIX — ACOUSTIC CORE ===");
-    println!("  [NATIVE] SONAIRE Core 48 kHz Rust SIMD (10.0 ms hop · 0% GPU · All Rights Reserved)");
+    println!("=== SONAIRE BY BENNIX v{} — ACOUSTIC CORE ===", env!("CARGO_PKG_VERSION"));
+    println!("  [NATIVE] SONAIRE Core 48 kHz Rust SIMD (10.0 ms hop · 0% GPU · WASAPI IAudioClient3 RAW)");
     let devs = enumerate_devices();
     println!("\n=== WASAPI INPUT MICROPHONES ===");
     for d in &devs.inputs {
+        let lat_tag = match (d.min_period_ms, d.raw_supported) {
+            (Some(ms), true) => format!(" [IAudioClient3 RAW · min {:.2} ms]", ms),
+            (Some(ms), false) => format!(" [IAudioClient3 · min {:.2} ms]", ms),
+            _ => String::new(),
+        };
         println!(
-            "  {} {}{}",
-            if d.is_usb_mic { "[USB MIC]" } else { "         " },
+            "  {} {}{}{}{}",
+            if d.is_usb_mic { "[USB MIC]" } else if d.is_bluetooth { "[BT  MIC]" } else { "         " },
             d.name,
-            if d.is_default { " (Default)" } else { "" }
+            if d.is_default { " (Default)" } else { "" },
+            if d.is_bluetooth { " [Bluetooth]" } else { "" },
+            lat_tag
         );
     }
     println!("\n=== WASAPI OUTPUT DEVICES ===");
     for d in &devs.outputs {
+        let lat_tag = match (d.min_period_ms, d.raw_supported) {
+            (Some(ms), true) => format!(" [IAudioClient3 RAW · min {:.2} ms]", ms),
+            (Some(ms), false) => format!(" [IAudioClient3 · min {:.2} ms]", ms),
+            _ => String::new(),
+        };
         println!(
-            "  {} {}{}",
-            if d.is_vb_cable { "[VIRTUAL ]" } else { "          " },
+            "  {} {}{}{}{}",
+            if d.is_vb_cable || d.name.to_lowercase().contains("sonaire") { "[VIRTUAL ]" } else if d.is_bluetooth { "[BT ~180m]" } else { "[WIRED   ]" },
             d.name,
-            if d.is_default { " (Default)" } else { "" }
+            if d.is_default { " (Default)" } else { "" },
+            if d.is_bluetooth { " [Bluetooth ~150-250ms]" } else { "" },
+            lat_tag
         );
     }
     println!("\nVirtual Cable Driver installed: {}", devs.vb_cable_installed);
