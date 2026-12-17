@@ -66,6 +66,16 @@ pub enum AppControlCmd {
 struct LyricsQuery {
     q: String,
     artist: Option<String>,
+    video_id: Option<String>,
+    duration: Option<f32>,
+}
+
+#[derive(Deserialize)]
+struct LyricsAutoSyncReq {
+    text: String,
+    title: Option<String>,
+    artist: Option<String>,
+    duration: Option<f32>,
 }
 
 #[derive(Deserialize)]
@@ -181,6 +191,7 @@ pub fn build_router_with_control(
         .route("/api/updater/install", post(updater_install))
         .route("/api/updater/config", post(updater_config))
         .route("/api/lyrics/search", get(search_lyrics))
+        .route("/api/lyrics/auto-sync", post(auto_sync_lyrics_api))
         .route("/api/karaoke/search", get(search_karaoke_songs))
         .route("/api/karaoke/play-youtube", post(play_youtube_song))
         .route("/api/karaoke/model/prepare", post(prepare_neural_model))
@@ -583,23 +594,60 @@ async fn stage_login_modal(
     Json(serde_json::json!({ "ok": true, "open": true, "url": url }))
 }
 
-async fn search_lyrics(Query(q): Query<LyricsQuery>) -> impl IntoResponse {
-    let query = q.q;
-    let artist = q.artist;
-    let resp = tokio::task::spawn_blocking(move || {
-        lyrics::search_synced_lyrics(&query, artist.as_deref())
-    })
-    .await
-    .unwrap_or_else(|_| lyrics::LyricsResponse {
-        ok: false,
-        synced: false,
-        track_name: String::new(),
-        artist_name: String::new(),
-        duration_secs: 0.0,
-        source: "error".to_string(),
-        lines: Vec::new(),
-        plain_lyrics: String::new(),
+async fn search_lyrics(
+    State(st): State<AppState>,
+    Query(q): Query<LyricsQuery>,
+) -> impl IntoResponse {
+    let vocal_phrases = st.rt.vocal_phrases.read().map(|v| v.clone()).unwrap_or_default();
+    let embedded_lyrics = st.rt.embedded_lyrics.read().map(|v| v.clone()).unwrap_or(None);
+    let fallback_dur = st
+        .rt
+        .karaoke_status
+        .read()
+        .ok()
+        .filter(|k| k.loaded && k.duration_secs > 10.0)
+        .map(|k| k.duration_secs);
+    let opts = lyrics::LyricsSearchOptions {
+        raw_query: q.q,
+        artist_hint: q.artist,
+        video_id: q.video_id,
+        duration_secs: q.duration.filter(|&d| d > 10.0).or(fallback_dur),
+        embedded_lyrics,
+        vocal_phrases,
+    };
+    let resp = tokio::task::spawn_blocking(move || lyrics::search_synced_lyrics_rich(&opts))
+        .await
+        .unwrap_or_else(|_| lyrics::LyricsResponse {
+            ok: false,
+            synced: false,
+            auto_synced: false,
+            track_name: String::new(),
+            artist_name: String::new(),
+            duration_secs: 0.0,
+            source: "error".to_string(),
+            lines: Vec::new(),
+            plain_lyrics: String::new(),
+        });
+    Json(resp)
+}
+
+async fn auto_sync_lyrics_api(
+    State(st): State<AppState>,
+    Json(req): Json<LyricsAutoSyncReq>,
+) -> impl IntoResponse {
+    let vocal_phrases = st.rt.vocal_phrases.read().map(|v| v.clone()).unwrap_or_default();
+    let dur = req.duration.filter(|&d| d > 10.0).unwrap_or_else(|| {
+        st.rt
+            .karaoke_status
+            .read()
+            .ok()
+            .filter(|k| k.loaded && k.duration_secs > 10.0)
+            .map(|k| k.duration_secs)
+            .unwrap_or(240.0)
     });
+    let title = req.title.unwrap_or_else(|| "Bài hát đang phát".to_string());
+    let artist = req.artist.unwrap_or_default();
+    let resp = lyrics::auto_sync_user_lyrics(&req.text, &title, &artist, dur, &vocal_phrases);
     Json(resp)
 }
 

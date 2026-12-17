@@ -409,6 +409,8 @@ pub struct SoundcardRuntime {
     pub hq_sep_mode: Arc<AtomicBool>,
     pub active_yt_meta: Arc<RwLock<(String, String, String, String)>>, // (video_id, title, artist, thumb)
     pub active_ws_clients: Arc<AtomicUsize>,
+    pub vocal_phrases: Arc<RwLock<Vec<(u64, u64)>>>,
+    pub embedded_lyrics: Arc<RwLock<Option<String>>>,
 
     stage_pcm_in: Arc<Mutex<VecDeque<f32>>>,
     stage_pcm_cv: Arc<Condvar>,
@@ -508,6 +510,8 @@ impl SoundcardRuntime {
             hq_sep_mode: Arc::new(AtomicBool::new(false)),
             active_yt_meta: Arc::new(RwLock::new((String::new(), String::new(), String::new(), String::new()))),
             active_ws_clients: Arc::new(AtomicUsize::new(0)),
+            vocal_phrases: Arc::new(RwLock::new(Vec::new())),
+            embedded_lyrics: Arc::new(RwLock::new(None)),
             // Lazy 0-byte deques until live stage streaming actually begins!
             stage_pcm_in: Arc::new(Mutex::new(VecDeque::new())),
             stage_pcm_cv: Arc::new(Condvar::new()),
@@ -1615,6 +1619,14 @@ impl SoundcardRuntime {
             track.thumbnail = th;
         }
         let name = track.name.clone();
+        if let Ok(mut el) = self.embedded_lyrics.write() {
+            *el = track.embedded_lyrics.clone();
+        }
+        // Quick initial phrase map (refined with pure MDX-Net isolated vocals once separation completes!)
+        let init_phrases = crate::server::lyrics::detect_vocal_phrases_48k(&track.original);
+        if let Ok(mut vp) = self.vocal_phrases.write() {
+            *vp = init_phrases;
+        }
         let original_copy = if auto_separate {
             Some(track.original.clone())
         } else {
@@ -1651,6 +1663,8 @@ impl SoundcardRuntime {
                 ks.separating = true;
                 ks.separate_progress = 0.02;
             }
+            let total_steps_50ms = (orig_interleaved.len() / 2) / 2_400;
+            let mut vocal_rms_50ms = vec![0.0_f32; total_steps_50ms];
             let engine_label = separate_track_best_progressive(
                 &orig_interleaved,
                 prefer_hq,
@@ -1659,6 +1673,22 @@ impl SoundcardRuntime {
                 |prog, start_frame, voc_chunk, bak_chunk| {
                     if new_cancel.load(Ordering::Relaxed) {
                         return;
+                    }
+                    // Capture 50 ms RMS directly from MDX-Net isolated vocals stem (~16 KB, <0.5 ms!)
+                    let n_frames = voc_chunk.len() / 2;
+                    let mut f = 0usize;
+                    while f + 2_400 <= n_frames {
+                        let step_idx = (start_frame + f) / 2_400;
+                        if step_idx < vocal_rms_50ms.len() {
+                            let mut sum_sq = 0.0_f32;
+                            for k in 0..2_400 {
+                                let base = (f + k) * 2;
+                                let m = 0.5 * (voc_chunk[base] + voc_chunk[base + 1]);
+                                sum_sq += m * m;
+                            }
+                            vocal_rms_50ms[step_idx] = (sum_sq / 2_400.0).sqrt();
+                        }
+                        f += 2_400;
                     }
                     rt.push_direct_cmd(AudioCommand::InstallKaraokeStemChunk {
                         start_frame,
@@ -1675,6 +1705,12 @@ impl SoundcardRuntime {
                 },
             );
             if !new_cancel.load(Ordering::Relaxed) {
+                let exact_phrases = crate::server::lyrics::detect_vocal_phrases_from_rms_50ms(&vocal_rms_50ms);
+                if !exact_phrases.is_empty() {
+                    if let Ok(mut vp) = rt.vocal_phrases.write() {
+                        *vp = exact_phrases;
+                    }
+                }
                 if let Ok(mut l) = rt.stem_engine_label.write() {
                     *l = engine_label;
                 }

@@ -9,7 +9,7 @@
 <h3 align="center">Native Rust Studio Acoustic Core · Studio Neural Karaoke (MDX-Net) · Multi-Platform Virtual Mic</h3>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/Edition-3.2%20(v3.2.0)-CEAE78?style=for-the-badge&labelColor=0F0E0E">
+  <img alt="Version" src="https://img.shields.io/badge/Edition-3.3%20(v3.3.0)-CEAE78?style=for-the-badge&labelColor=0F0E0E">
   <img alt="Core" src="https://img.shields.io/badge/Tray%20RAM-8.9%20MB%20%C2%B7%200.49%25%20CPU-22C55E?style=for-the-badge&labelColor=0F0E0E">
   <img alt="Latency" src="https://img.shields.io/badge/Mic%20Latency-10%20ms%20%C2%B7%200%25%20VRAM-3B82F6?style=for-the-badge&labelColor=0F0E0E">
   <img alt="License" src="https://img.shields.io/badge/License-All%20Rights%20Reserved-DC2626?style=for-the-badge&labelColor=0F0E0E">
@@ -17,15 +17,23 @@
 
 ---
 
-**SONAIRE by BenniX (Edition 3.2 / v3.2.0)** is a flagship native Windows desktop virtual soundcard, real-time studio voice processor, and pure Apple-Music-Sing-inspired Karaoke Stage crafted in **Rust** by **BenniX (BenniX Acoustic Labs)**.
+**SONAIRE by BenniX (Edition 3.3 / v3.3.0)** is a flagship native Windows desktop virtual soundcard, real-time studio voice processor, and pure Apple-Music-Sing-inspired Karaoke Stage crafted in **Rust** by **BenniX (BenniX Acoustic Labs)**.
 
 Designed with a zero-jitter, GPU-slim macOS 27 Satin Liquid Glass + brushed Champagne Gold (`#CEAE78`) aesthetic and a **Zero-WebView Background Tray** runtime (**`8.91 MB` Private RAM / `19.56 MB` Working Set / `0.49%` CPU / `0` WebView2 processes** while actively filtering your mic in the tray!), SONAIRE transforms any USB or condenser microphone into a broadcast-grade studio mic (`SONAIRE Studio Mic (SONAIRE by BenniX)`) for **ChatGPT, Gemini, Claude, Zoom, Google Meet, Microsoft Teams, Discord, OBS**, and live **Studio Karaoke**.
 
 ---
 
-## What's New in Edition 3.2 (`v3.2.0`)
+## What's New in Edition 3.3 (`v3.3.0`)
 
-1. **Ultra-Light Zero-WebView Background Tray & Single-Context Architecture (`desktop.rs`, `audio_io.rs`)**:
+1. **Never-Fail 6-Tier Multi-Source Synced Lyrics + Acoustic MDX-Net Auto-Sync (`soundcard/src/server/lyrics.rs`)**:
+   - **Cascading 6-Tier Open Sources** (never shows a dead-end "Not Found"):
+     1. **LRCLIB Multi-Strategy + Duration-Aware Scorer** (smart `Artist - Title` / collab `x / ft. / &` parser, reversed-order fallback, Vietnamese diacritic folding, and duration proximity scoring).
+     2. **NetEase Cloud Music Open Synced LRC** (`music.163.com` — broad V-Pop, K-Pop, C-Pop, J-Pop, US-UK `.lrc` coverage).
+     3. **Local Embedded Audio Tags** (`USLT` / `LYRICS` / `©lyr` read directly from MP3/FLAC/M4A via Symphonia).
+     4. **YouTube Music Official `MPLYt` Lyrics** (Musixmatch/LyricFind via Innertube `next -> browse`).
+     5. **YouTube MV / Lyric Video Description Lyric Extractor** + **`Lyrics.ovh`** international mirror.
+     6. **Pure-Rust Acoustic Vocal-Onset Auto-Sync Engine (`< 3 ms`)**: aligns ANY plain lyrics onto real singing phrases detected directly from the isolated **MDX-Net `vocals` stem** (skipping intro, guitar solos, and outro automatically), with a synced **SONAIRE Beat Guide** + 1-click **"Dán lời AI"** paste-to-sync for pure instrumentals & freestyles.
+2. **Ultra-Light Zero-WebView Background Tray & Single-Context Architecture (`desktop.rs`, `audio_io.rs`)**:
    - Closing the window to the System Tray (or starting `--minimized` with Windows) **completely destroys WebView2**, dropping background footprint to **`1` single process (`SONAIRE.exe`), `8.91 MB` Private RAM (`19.56 MB` WS), `0.49%` CPU, and `0.0 MB` GPU VRAM** while keeping your Virtual Mic and pure-Rust Karaoke engine running at full 48 kHz!
    - **Single Shared `WebContext` + Ephemeral `stage_webview`**: Never spawns a second Chromium instance at boot; `stage_webview` is created lazily ONLY when signing into YouTube/Spotify or capturing an uncached M4A stream, and destroys itself immediately once done.
    - **Zero-Work Rust DSP Idle Optimization**: `params_rev` caching (0 heap clones/sec), Direct Monitor idle bypass in AI/Meeting modes, `Condvar`-driven stage separator (`0%` idle CPU + 45s ONNX auto-unload), compact `i16` Karaoke stems (3× less RAM per song), and GPU-slim Satin Glass CSS (removed 20+ redundant GPU blur layers + 3 extra 4K textures).
@@ -78,7 +86,7 @@ Measured directly via `sonaire-cli bench` and `cargo test --release --lib` (`lto
 - **MDX-Net `KARA_2` Session Load Time**: `614.8 ms`
 - **VoicePrint-48 Enrollment (2s clip)**: `8.16 ms`
 - **Self-Contained Single-File Native Binaries (ONNX Runtime statically linked)**: `SONAIRE.exe` (`28.86 MB`), `sonaire-cli.exe` (`28.87 MB`)
-- **Complete Windows Setup Installer (`.exe`)**: **`21.53 MB`** (`16/16` unit tests passing, `0 px` layout jitter verified at `1420×880` and `1060×720`)
+- **Complete Windows Setup Installer (`.exe`)**: **`21.59 MB`** (`20/20` unit tests passing, `0 px` layout jitter verified at `1420×880` and `1060×720`)
 
 ---
 

@@ -54,6 +54,8 @@ pub struct KaraokeTrack {
     pub backing: Option<Vec<i16>>,
     /// Number of 48 kHz stereo frames whose stems are finalized & ready for studio playback
     pub stems_ready_frames: usize,
+    /// Optional embedded ID3 `USLT` / Vorbis `LYRICS` / MP4 `©lyr` text read directly from the file
+    pub embedded_lyrics: Option<String>,
 }
 
 #[inline(always)]
@@ -337,9 +339,35 @@ pub fn decode_audio_to_48k_stereo(path: &Path) -> Result<KaraokeTrack> {
         hint.with_extension(ext);
     }
 
-    let probed = symphonia::default::get_probe()
+    let mut probed = symphonia::default::get_probe()
         .format(&hint, mss, &FormatOptions::default(), &MetadataOptions::default())
         .context("Unsupported or corrupted audio format")?;
+
+    let extract_meta_lyrics = |rev: &symphonia::core::meta::MetadataRevision| -> Option<String> {
+        for tag in rev.tags() {
+            let is_lyr = matches!(tag.std_key, Some(symphonia::core::meta::StandardTagKey::Lyrics))
+                || tag.key.to_uppercase().contains("LYRIC")
+                || tag.key.to_uppercase().contains("USLT");
+            if is_lyr {
+                let val = tag.value.to_string();
+                if val.trim().len() >= 30 {
+                    return Some(val);
+                }
+            }
+        }
+        None
+    };
+    let mut embedded_lyrics: Option<String> = probed
+        .metadata
+        .get()
+        .and_then(|m| m.current().and_then(extract_meta_lyrics));
+    if embedded_lyrics.is_none() {
+        embedded_lyrics = probed
+            .format
+            .metadata()
+            .current()
+            .and_then(extract_meta_lyrics);
+    }
 
     let mut format = probed.format;
     let track = format
@@ -427,5 +455,6 @@ pub fn decode_audio_to_48k_stereo(path: &Path) -> Result<KaraokeTrack> {
         vocals: None,
         backing: None,
         stems_ready_frames: 0,
+        embedded_lyrics,
     })
 }

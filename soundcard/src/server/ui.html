@@ -1398,10 +1398,20 @@
             <button class="chip" style="padding:4px 9px;font-size:11px" onclick="toggleManualLyricsBox()" title="Tìm lại lời thủ công">Lời</button>
           </div>
 
-          <form id="manualLyricsForm" style="display:none;gap:6px;margin-top:8px" onsubmit="event.preventDefault();manualSearchLyrics()">
-            <input class="stage-input" id="lyricsManualInput" type="text" placeholder="Nhập tên bài hát ngắn gọn để tìm lời chuẩn xác..." style="padding:5px 11px;font-size:11.5px" />
-            <button class="action-btn" type="submit" style="padding:5px 13px;font-size:11.5px;border-radius:999px;white-space:nowrap">Tải lời</button>
-          </form>
+          <div id="manualLyricsForm" style="display:none;flex-direction:column;gap:6px;margin-top:8px">
+            <form style="display:flex;gap:6px" onsubmit="event.preventDefault();manualSearchLyrics()">
+              <input class="stage-input" id="lyricsManualInput" type="text" placeholder="Tìm lại lời theo tên bài hát / ca sĩ..." style="padding:5px 11px;font-size:11.5px" />
+              <button class="action-btn" type="submit" style="padding:5px 13px;font-size:11.5px;border-radius:999px;white-space:nowrap">Tìm lời</button>
+              <button class="chip" type="button" onclick="togglePasteLyricsBox()" style="padding:5px 10px;font-size:11px;white-space:nowrap">Dán lời AI</button>
+            </form>
+            <div id="pasteLyricsWrap" style="display:none;flex-direction:column;gap:5px">
+              <textarea id="lyricsPasteArea" rows="4" placeholder="Dán lời bài hát bất kỳ (text thường hoặc .lrc) — SONAIRE sẽ tự động khớp nhịp theo sóng giọng MDX-Net..." style="width:100%;padding:8px 10px;border-radius:11px;background:var(--well);color:var(--text);border:1px solid var(--hairline-strong);font-family:inherit;font-size:11.5px;resize:vertical;outline:none"></textarea>
+              <div style="display:flex;justify-content:flex-end;gap:6px">
+                <button class="chip" type="button" onclick="togglePasteLyricsBox()">Đóng</button>
+                <button class="action-btn gold" type="button" onclick="submitPasteAutoSync()" style="padding:5px 13px;font-size:11.5px;border-radius:999px">Tự đồng bộ theo sóng giọng AI</button>
+              </div>
+            </div>
+          </div>
 
           <div class="lyrics-viewport" id="lyricsViewport">
             <div class="lyrics-empty">
@@ -1729,7 +1739,7 @@
     </div>
     <div class="hallmark-rule" aria-hidden="true"></div>
     <div class="hallmark-right">
-      <span id="hallmarkEdition">EDITION 3.2</span>
+      <span id="hallmarkEdition">EDITION 3.3</span>
       <span class="hallmark-seal" id="hallmarkSeal">BNX-VERIFIED</span>
     </div>
   </div>
@@ -1763,7 +1773,7 @@
     <div class="sig-ledger">
       <div class="sig-cell">
         <div class="sig-k">Phiên bản sản phẩm</div>
-        <div class="sig-v" id="sigVersion">SONAIRE · Edition 3.2</div>
+        <div class="sig-v" id="sigVersion">SONAIRE · Edition 3.3</div>
       </div>
       <div class="sig-cell">
         <div class="sig-k">Trạng thái xác thực</div>
@@ -1883,7 +1893,7 @@
           <div>• Tắt cửa sổ là mất tiếng; hay phải nghe quảng cáo YouTube khi hát.</div>
         </div>
         <div class="tour-cmp-box sonaire">
-          <strong style="color:var(--gold-hi);font-size:13px">SONAIRE by BenniX (Edition 3.2)</strong>
+          <strong style="color:var(--gold-hi);font-size:13px">SONAIRE by BenniX (Edition 3.3)</strong>
           <div><b>✓ Giữ nguyên nhạc tính 48 kHz:</b> Lõi MMSE-LSA + Dereverb + 4-Band EQ, De-Esser, Tube Warmth chuẩn phòng thu.</div>
           <div><b>✓ Siêu nhẹ mọi cấu hình:</b> &lt;1% CPU, <b>0% GPU VRAM</b>, chạy mượt trên mọi chip Intel/AMD/ARM với độ trễ <b>10 ms</b>.</div>
           <div><b>✓ Bảo mật 100% Offline:</b> Giọng nói xử lý nội bộ trên máy, tuyệt đối không gửi lên mây.</div>
@@ -2005,7 +2015,7 @@
 
     <div class="tour-footer">
       <button class="action-btn" id="btnTourPrev" onclick="stepTour(-1)" style="visibility:hidden">← Quay lại</button>
-      <span style="font-size:11px;color:var(--text-3)">SONAIRE by BenniX · Edition 3.2 · All Rights Reserved</span>
+      <span style="font-size:11px;color:var(--text-3)">SONAIRE by BenniX · Edition 3.3 · All Rights Reserved</span>
       <button class="action-btn gold" id="btnTourNext" onclick="stepTour(1)">Tiếp theo →</button>
     </div>
   </div>
@@ -2738,7 +2748,7 @@ async function playNativeYoutubeTrack(item) {
   setText('lyricsTrackTitle', item.title);
   setText('lyricsTrackArtist', item.artist || 'Đang chuẩn bị tách lời MDX-Net...');
   setText('stageSepProgressTxt', 'Đang tải & tách lời Studio MDX-Net (~3 giây)...');
-  fetchLyricsForSong(item.title, item.artist || '');
+  fetchLyricsForSong(item.title, item.artist || '', item.video_id || '', item.duration_secs || 0);
 
   const r = await fetch('/api/karaoke/play-youtube', {
     method: 'POST',
@@ -2760,6 +2770,35 @@ async function playNativeYoutubeTrack(item) {
 function toggleManualLyricsBox() {
   const f = document.getElementById('manualLyricsForm');
   if (f) f.style.display = f.style.display === 'flex' ? 'none' : 'flex';
+}
+
+function togglePasteLyricsBox() {
+  const w = document.getElementById('pasteLyricsWrap');
+  if (w) w.style.display = w.style.display === 'flex' ? 'none' : 'flex';
+}
+
+async function submitPasteAutoSync() {
+  const ta = document.getElementById('lyricsPasteArea');
+  const text = (ta ? ta.value : '').trim();
+  if (!text) return;
+  const title = document.getElementById('lyricsTrackTitle')?.textContent || 'Bài hát đang phát';
+  const artist = document.getElementById('lyricsTrackArtist')?.textContent || '';
+  const dur = (state.karaoke && state.karaoke.duration_secs > 10)
+    ? state.karaoke.duration_secs
+    : (state.activeSong?.duration_secs || state.stage?.duration || 240);
+  try {
+    const r = await fetch('/api/lyrics/auto-sync', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, title, artist, duration: dur }),
+    });
+    const d = await r.json();
+    if (d.ok && d.lines && d.lines.length) {
+      applyLyricsResponse(d, title, artist);
+      togglePasteLyricsBox();
+      toast('Đã tự đồng bộ lời bài hát theo sóng giọng AI!');
+    }
+  } catch (_) {}
 }
 
 function toggleLyricsFocus() {
@@ -2876,41 +2915,72 @@ function nudgeLyricsOffset(delta) {
 function manualSearchLyrics() {
   const q = (document.getElementById('lyricsManualInput').value || '').trim();
   if (!q) return;
-  fetchLyricsForSong(q, '');
+  lyricsData.queryKey = '';
+  const vid = state.activeSong?.video_id || '';
+  const dur = (state.karaoke && state.karaoke.duration_secs > 10)
+    ? state.karaoke.duration_secs
+    : (state.activeSong?.duration_secs || state.stage?.duration || 0);
+  fetchLyricsForSong(q, '', vid, dur);
 }
 
-async function fetchLyricsForSong(title, artist) {
-  const key = `${title}||${artist}`.trim();
+function applyLyricsResponse(d, fallbackTitle, fallbackArtist) {
+  lyricsData.lines = d.lines || [];
+  lyricsData.synced = !!d.synced;
+  lyricsData.autoSynced = !!d.auto_synced;
+  lyricsData.plainLyrics = d.plain_lyrics || '';
+  lyricsData.vocalRealigned = false;
+  lyricsData.activeIdx = -1;
+  document.getElementById('lyricsTrackTitle').textContent = d.track_name || fallbackTitle;
+  document.getElementById('lyricsTrackArtist').textContent = d.artist_name || fallbackArtist || 'SONAIRE Multi-Source Lyrics';
+  const srcB = document.getElementById('lyricsSourceBadge');
+  if (srcB) {
+    srcB.className = d.auto_synced ? 'badge blue' : 'badge green';
+    srcB.textContent = (d.auto_synced ? '✦ ' : '● ') + (d.source || 'Lời chạy thật');
+  }
+  renderLyricsList();
+}
+
+async function fetchLyricsForSong(title, artist, videoId = '', durationSecs = 0) {
+  const key = `${title}||${artist}||${videoId}`.trim();
   if (!title || key === lyricsData.queryKey) return;
   lyricsData.queryKey = key;
   lyricsData.activeIdx = -1;
   document.getElementById('lyricsTrackTitle').textContent = title;
-  document.getElementById('lyricsTrackArtist').textContent = artist || 'Đang tìm lời karaoke chạy thật...';
+  document.getElementById('lyricsTrackArtist').textContent = artist || 'Đang dò 6 nguồn lời đồng bộ...';
   const srcB = document.getElementById('lyricsSourceBadge');
-  srcB.className = 'badge blue'; srcB.textContent = 'Đang tìm lời...';
+  srcB.className = 'badge blue'; srcB.textContent = 'Đang tìm lời 6 nguồn...';
   try {
     const params = new URLSearchParams({ q: title });
     if (artist) params.set('artist', artist);
+    if (videoId) params.set('video_id', videoId);
+    if (durationSecs > 10) params.set('duration', String(Math.round(durationSecs)));
     const r = await fetch(`/api/lyrics/search?${params.toString()}`);
     const d = await r.json();
     if (d.ok && d.lines && d.lines.length) {
-      lyricsData.lines = d.lines;
-      lyricsData.synced = !!d.synced;
-      document.getElementById('lyricsTrackTitle').textContent = d.track_name || title;
-      document.getElementById('lyricsTrackArtist').textContent = d.artist_name || artist || 'SONAIRE Lyrics';
-      srcB.className = d.synced ? 'badge green' : 'badge amber';
-      srcB.textContent = d.synced ? '● Lời chạy thật (Synced)' : 'Lời tĩnh (Chưa có mốc giờ)';
-      renderLyricsList();
-    } else {
-      lyricsData.lines = [];
-      srcB.className = 'badge amber'; srcB.textContent = 'Chưa thấy lời';
-      document.getElementById('lyricsViewport').innerHTML = `
-        <div class="lyrics-empty">Chưa tìm thấy lời tự động cho <b>${esc(title)}</b>.<br/>Bạn có thể nhập tên bài hát ngắn gọn hơn ở ô trên rồi bấm <b>Tải lời</b>.</div>
-      `;
+      applyLyricsResponse(d, title, artist);
     }
   } catch (_) {
-    srcB.className = 'badge red'; srcB.textContent = 'Lỗi tải lời';
+    srcB.className = 'badge amber'; srcB.textContent = '✦ Sẵn sàng dán lời AI';
   }
+}
+
+async function realignAutoSyncedToVocalStem(dur) {
+  if (!lyricsData.autoSynced || !lyricsData.plainLyrics || lyricsData.vocalRealigned) return;
+  lyricsData.vocalRealigned = true;
+  try {
+    const title = document.getElementById('lyricsTrackTitle')?.textContent || '';
+    const artist = document.getElementById('lyricsTrackArtist')?.textContent || '';
+    const r = await fetch('/api/lyrics/auto-sync', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: lyricsData.plainLyrics, title, artist, duration: dur }),
+    });
+    const d = await r.json();
+    if (d.ok && d.lines && d.lines.length) {
+      applyLyricsResponse(d, title, artist);
+      lyricsData.vocalRealigned = true;
+    }
+  } catch (_) {}
 }
 
 function renderLyricsList() {
@@ -3037,9 +3107,9 @@ function renderProvenance(prov) {
   const seal = document.getElementById('hallmarkSeal');
   if (seal) seal.textContent = prov.seal_code || 'BNX-VERIFIED';
   const ed = document.getElementById('hallmarkEdition');
-  if (ed) ed.textContent = `${(prov.edition || 'EDITION 3.2').toUpperCase()} · v${prov.version || '3.2.0'}`;
+  if (ed) ed.textContent = `${(prov.edition || 'EDITION 3.3').toUpperCase()} · v${prov.version || '3.3.0'}`;
   const sv = document.getElementById('sigVersion');
-  if (sv) sv.textContent = `${prov.full_name || 'SONAIRE by BenniX'} (v${prov.version || '3.2.0'})`;
+  if (sv) sv.textContent = `${prov.full_name || 'SONAIRE by BenniX'} (v${prov.version || '3.3.0'})`;
   const sc = document.getElementById('sigSealCode');
   if (sc) sc.textContent = prov.seal_code || 'BNX-VERIFIED';
   const sp = document.getElementById('sigPublisher');
@@ -3738,7 +3808,7 @@ function connectWs() {
       }
       // If fallback hidden WebView2 is driving playback (local KaraokePlayer not loaded)
       if ((!state.karaoke || !state.karaoke.loaded) && d.stage.title) {
-        fetchLyricsForSong(d.stage.title, d.stage.artist || '');
+        fetchLyricsForSong(d.stage.title, d.stage.artist || '', state.activeSong?.video_id || '', d.stage.duration || 0);
         const adjTime = Math.max(0, (d.stage.current_time || 0) - (d.stage.neural_delay_secs || 0));
         updateLiveLyricSweep(adjTime);
         if (doTextTick) {
@@ -3761,6 +3831,7 @@ function connectWs() {
     if (d.karaoke) {
       const prevPlaying = state.karaoke.playing;
       const prevLoaded = state.karaoke.loaded;
+      const prevSep = state.karaoke.separating;
       state.karaoke = d.karaoke;
 
       if (d.karaoke.loaded) {
@@ -3769,7 +3840,11 @@ function connectWs() {
           const art = document.getElementById('npArtImg');
           if (art && art.getAttribute('src') !== d.karaoke.track_thumbnail) art.src = d.karaoke.track_thumbnail;
         }
-        fetchLyricsForSong(cleanTitle, d.karaoke.track_artist || '');
+        const vid = (state.activeSong && state.activeSong.title === d.karaoke.track_name) ? (state.activeSong.video_id || '') : '';
+        fetchLyricsForSong(cleanTitle, d.karaoke.track_artist || '', vid, d.karaoke.duration_secs || 0);
+        if (prevSep && !d.karaoke.separating && d.karaoke.has_stems) {
+          realignAutoSyncedToVocalStem(d.karaoke.duration_secs || 0);
+        }
         updateLiveLyricSweep(d.karaoke.position_secs || 0);
 
         const frac = d.karaoke.duration_secs > 0 ? Math.min(1, d.karaoke.position_secs / d.karaoke.duration_secs) : 0;

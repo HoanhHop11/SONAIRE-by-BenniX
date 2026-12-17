@@ -59,7 +59,7 @@ fn cmd_bench() -> Result<()> {
     let pid = Pid::from_u32(std::process::id());
     let sr = CORE_SR as f32;
 
-    println!("=== SONAIRE BY BENNIX v3.2.0 — NATIVE RUST CORE BENCHMARK ===");
+    println!("=== SONAIRE BY BENNIX v3.3.0 — NATIVE RUST CORE BENCHMARK ===");
 
     // Prepare realistic 48 kHz voice + noise test signal (1000 hops = 10 seconds)
     let hops = 1000usize;
