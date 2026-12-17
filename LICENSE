@@ -1,0 +1,53 @@
+PROPRIETARY SOFTWARE LICENSE — ALL RIGHTS RESERVED
+
+Copyright (c) 2026 BenniX (BenniX Acoustic Labs) — https://github.com/HoanhHop11
+All Rights Reserved.
+
+1. EXCLUSIVE OWNERSHIP
+   This software, source code, documentation, acoustic DSP algorithms
+   (including SONAIRE Core 48 kHz, BenniX VoicePrint-48, SONAIRE Stem Engine,
+   Vocal Sculptor, Vang So Anti-Feedback DSP, Studio Vocal Strip, Ad-Blocked
+   Karaoke Stage, Tailscale Funnel OTA Updater, and cryptographic provenance
+   mechanisms), visual interfaces, installer scripts, and all SONAIRE and
+   BenniX brand assets, logos, icons, and trademarks (collectively, the
+   "Software") are the sole and exclusive intellectual property of BenniX
+   (BenniX Acoustic Labs).
+
+2. NO LICENSE GRANTED (SOURCE-AVAILABLE VIEWING ONLY)
+   Public visibility of this repository is provided solely for portfolio
+   inspection, technical verification, and personal review. No license,
+   express or implied, by estoppel or otherwise, is granted under any
+   copyright, patent, trademark, or trade secret right.
+
+3. STRICTLY PROHIBITED USES
+   Without the prior explicit written permission of BenniX, you may NOT:
+   (a) Copy, reproduce, clone for distribution, mirror, or redistribute the
+       Software or any portion thereof in source or binary form;
+   (b) Modify, adapt, translate, fork for publication, or create derivative
+       works based upon the Software;
+   (c) Sell, rent, lease, sublicense, commercialize, bundle, or offer the
+       Software (or any service powered by it) for commercial or non-commercial
+       redistribution;
+   (d) Remove, obscure, tamper with, or alter any copyright notice, BenniX
+       authorship signature, cryptographic provenance seal, or trademark;
+   (e) Use the Software, source code, or brand assets to train, fine-tune, or
+       distill machine learning or generative AI models.
+
+4. THIRD-PARTY INTEROPERABILITY NOTICE
+   SONAIRE by BenniX compiles against standard open-source Rust crates listed
+   in `soundcard/Cargo.toml` (governed by their respective upstream licenses)
+   and optionally interfaces with user-installed operating system virtual audio
+   cable drivers (such as VB-Audio Virtual Cable on Windows, BlackHole on
+   macOS, or PipeWire on Linux). No third-party proprietary binaries or
+   non-commercial AI model weights are bundled in this repository.
+
+5. DISCLAIMER OF WARRANTY & LIMITATION OF LIABILITY
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL
+   BENNIX OR BENNIX ACOUSTIC LABS BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER
+   LIABILITY ARISING FROM OR IN CONNECTION WITH THE SOFTWARE.
+
+6. COMMERCIAL LICENSING & PERMISSIONS
+   For commercial licensing, OEM partnerships, or authorized usage inquiries,
+   contact BenniX directly via https://github.com/HoanhHop11.

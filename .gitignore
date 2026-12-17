@@ -1,0 +1,38 @@
+# Rust build artifacts
+target/
+soundcard/target/
+**/*.rs.bk
+*.pdb
+
+# Installer outputs & staged binaries
+dist/
+*.exe
+*.msi
+*.dll
+*.sys
+*.cat
+*.onnx
+
+# Local drivers, benchmarks & audio captures
+drivers/
+bench/
+models/
+recordings/
+karaoke_cache/
+*.wav
+*.mp3
+*.flac
+*.ogg
+*.m4a
+
+# Secrets & environment
+.env
+.env.*
+*.key
+*.pem
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

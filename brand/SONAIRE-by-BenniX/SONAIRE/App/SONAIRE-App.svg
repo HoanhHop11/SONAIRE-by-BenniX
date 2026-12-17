@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img">
+<title>SONAIRE</title>
+<defs>
+ <linearGradient id="champagne" gradientUnits="userSpaceOnUse" x1="27" y1="104" x2="391" y2="325">
+  <stop stop-color="#C99E60"/><stop offset=".21" stop-color="#E1BB80"/><stop offset=".426" stop-color="#FFE5AF"/><stop offset=".567" stop-color="#F3D39C"/><stop offset=".81" stop-color="#C49B61"/><stop offset="1" stop-color="#D9B67F"/>
+ </linearGradient>
+</defs>
+<rect width="512" height="512" rx="0" fill="#0F0E0E"/>
+<g id="sound-wave" fill="url(#champagne)" transform="translate(71 71) scale(0.841)">
+  <path d="M2.055 190A220 220 0 0 1 370.899 59.908L307.404 123.404l9.192 9.192L380.092 69.101A220 220 0 0 1 439.816 211C412 228 385 238 352 238C268 238 208 139 113 139C71 139 35 158 2.055 190Z"/>
+  <path d="M2.055 250C28 234 56 224 86 224C168 224 227 322 318 322C356 322 392 306 431.941 279A220 220 0 0 1 2.055 250Z"/>
+</g>
+</svg>

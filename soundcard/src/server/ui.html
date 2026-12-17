@@ -1,0 +1,3434 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SONAIRE by BenniX</title>
+<style>
+  :root {
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+    --font-mono: "SF Mono", "Cascadia Mono", Consolas, monospace;
+
+    /* Apple macOS 27 Dark Studio — Liquid Glass over Cinematic Atmospheric Wallpapers */
+    --bg-canvas: #0d0f14;
+    --surface: rgba(24, 26, 33, 0.66);
+    --surface-solid: #1c1d22;
+    --surface-2: rgba(36, 39, 49, 0.72);
+    --well: rgba(12, 14, 19, 0.56);
+    --glass-bg: rgba(26, 28, 36, 0.64);
+    --glass-pill: rgba(46, 50, 62, 0.52);
+    --glass-border: rgba(255, 255, 255, 0.16);
+    --glass-rim: inset 0 1px 0 rgba(255, 255, 255, 0.24), inset 0 -1px 0 rgba(0, 0, 0, 0.24);
+    --card-rim: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    --hairline: rgba(255, 255, 255, 0.11);
+    --hairline-strong: rgba(255, 255, 255, 0.20);
+    --shadow-card: 0 12px 34px rgba(0, 0, 0, 0.42), var(--card-rim);
+    --shadow-glass: 0 16px 44px rgba(0, 0, 0, 0.50), var(--glass-rim);
+    --scrim-bg: linear-gradient(180deg, rgba(10, 12, 18, 0.40) 0%, rgba(10, 12, 18, 0.56) 55%, rgba(8, 10, 15, 0.74) 100%);
+    --scrim-soft: linear-gradient(180deg, rgba(10, 12, 18, 0.68) 0%, rgba(10, 12, 18, 0.78) 100%);
+
+    --text: #f5f5f7;
+    --text-2: #a1a1aa;
+    --text-3: #6e7078;
+
+    --blue: #0a84ff;
+    --blue-soft: rgba(10, 132, 255, 0.16);
+    --green: #30d158;
+    --green-soft: rgba(48, 209, 88, 0.15);
+    --amber: #ff9f0a;
+    --amber-soft: rgba(255, 159, 10, 0.16);
+    --red: #ff453a;
+    --red-soft: rgba(255, 69, 58, 0.16);
+    --purple: #bf5af2;
+    --purple-soft: rgba(191, 90, 242, 0.16);
+
+    /* Official SONAIRE by BenniX Champagne Gold Luxury Accents */
+    --gold: #ceae78;
+    --gold-hi: #ffe5af;
+    --gold-deep: #986b32;
+    --gold-soft: rgba(206, 174, 120, 0.14);
+    --gold-line: rgba(206, 174, 120, 0.30);
+
+    --knob-cap: linear-gradient(180deg, #32343c 0%, #1d1e24 100%);
+    --knob-track: rgba(255, 255, 255, 0.11);
+  }
+
+  [data-theme="light"] {
+    /* Apple macOS 27 Light Studio — Frosted Silver Alabaster Liquid Glass over Atmosphere */
+    --bg-canvas: #eef0f5;
+    --surface: rgba(255, 255, 255, 0.72);
+    --surface-solid: #ffffff;
+    --surface-2: rgba(247, 248, 252, 0.80);
+    --well: rgba(235, 237, 244, 0.68);
+    --glass-bg: rgba(255, 255, 255, 0.72);
+    --glass-pill: rgba(232, 235, 243, 0.74);
+    --glass-border: rgba(255, 255, 255, 0.65);
+    --glass-rim: inset 0 1px 0 rgba(255, 255, 255, 0.96), inset 0 -1px 0 rgba(0, 0, 0, 0.05);
+    --card-rim: inset 0 1px 0 rgba(255, 255, 255, 0.88);
+    --hairline: rgba(0, 0, 0, 0.085);
+    --hairline-strong: rgba(0, 0, 0, 0.15);
+    --shadow-card: 0 8px 28px rgba(15, 23, 42, 0.08), var(--card-rim);
+    --shadow-glass: 0 14px 36px rgba(15, 23, 42, 0.12), var(--glass-rim);
+    --scrim-bg: linear-gradient(180deg, rgba(242, 244, 249, 0.56) 0%, rgba(244, 245, 250, 0.68) 60%, rgba(240, 242, 248, 0.78) 100%);
+    --scrim-soft: linear-gradient(180deg, rgba(244, 245, 250, 0.80) 0%, rgba(244, 245, 250, 0.88) 100%);
+
+    --text: #1d1d1f;
+    --text-2: #58585e;
+    --text-3: #86868b;
+
+    --blue: #007aff;
+    --blue-soft: rgba(0, 122, 255, 0.12);
+    --green: #248a3d;
+    --green-soft: rgba(52, 199, 89, 0.15);
+    --amber: #c96a00;
+    --amber-soft: rgba(255, 149, 0, 0.14);
+    --red: #d70015;
+    --red-soft: rgba(255, 59, 48, 0.13);
+    --purple: #8944ab;
+    --purple-soft: rgba(175, 82, 222, 0.13);
+
+    /* Official SONAIRE by BenniX Warm Bronze Accents on Light Surface */
+    --gold: #815c31;
+    --gold-hi: #986b32;
+    --gold-deep: #5d3f1d;
+    --gold-soft: rgba(152, 107, 50, 0.11);
+    --gold-line: rgba(129, 92, 49, 0.25);
+
+    --knob-cap: linear-gradient(180deg, #ffffff 0%, #e5e5ea 100%);
+    --knob-track: rgba(0, 0, 0, 0.10);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-font-smoothing: antialiased; }
+  body {
+    min-height: 100vh;
+    background-color: var(--bg-canvas);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.45;
+    overflow-x: hidden;
+  }
+
+  /* =========================================================
+     APPLE macOS 27 CINEMATIC ATMOSPHERE WALLPAPER ENGINE
+     ========================================================= */
+  .atmos-stage {
+    position: fixed; inset: 0; z-index: -3; overflow: hidden; pointer-events: none;
+    background: var(--bg-canvas);
+  }
+  .atmos-layer {
+    position: absolute; inset: -24px;
+    background-size: cover; background-position: center center;
+    opacity: 0; transform: scale(1.055);
+    transition: opacity 0.95s cubic-bezier(0.22, 1, 0.36, 1),
+                transform 1.5s cubic-bezier(0.22, 1, 0.36, 1),
+                filter 0.5s ease;
+    will-change: opacity, transform;
+  }
+  .atmos-layer.active { opacity: 1; transform: scale(1.0); }
+  body[data-atmos="soft"] .atmos-layer { filter: blur(12px) saturate(1.1); }
+  body[data-atmos="solid"] .atmos-layer { opacity: 0 !important; }
+
+  .atmos-scrim {
+    position: fixed; inset: 0; z-index: -2; pointer-events: none;
+    background: var(--scrim-bg);
+    transition: background 0.5s ease;
+  }
+  body[data-atmos="soft"] .atmos-scrim { background: var(--scrim-soft); }
+  body[data-atmos="solid"] .atmos-scrim { background: var(--bg-canvas); }
+
+  /* Subtle Voice-Reactive Ambient Light Bloom */
+  .voice-aura {
+    position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    opacity: 0.12;
+    transition: opacity 0.12s linear, background 0.9s ease;
+    background: radial-gradient(760px 440px at 30% 42%, rgba(10, 132, 255, 0.32), transparent 68%);
+  }
+  body[data-atmos="solid"] .voice-aura { display: none; }
+
+  /* Atmosphere Mood Badge Pill */
+  .mood-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11px; color: var(--text-2); font-weight: 500;
+    background: var(--glass-pill); border: 1px solid var(--hairline);
+    backdrop-filter: blur(18px) saturate(160%);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    padding: 4px 11px; border-radius: 999px;
+  }
+  .eyebrow-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.65px;
+    color: var(--text); background: var(--glass-pill); border: 1px solid var(--hairline);
+    backdrop-filter: blur(18px) saturate(160%);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    padding: 4px 12px; border-radius: 999px;
+  }
+  .action-btn.danger {
+    background: var(--red-soft); color: var(--red); border-color: rgba(255, 69, 58, 0.34);
+  }
+  .action-btn.danger:hover { background: var(--red); color: #fff; border-color: transparent; }
+  .pop-divider { height: 1px; background: var(--hairline); margin: 10px 0; }
+  .pop-tray-box {
+    background: var(--well); border: 1px solid var(--hairline);
+    border-radius: 12px; padding: 10px 11px; display: flex; flex-direction: column; gap: 8px;
+  }
+
+  /* SF Symbols Optical Sizing */
+  .sf { width: 16px; height: 16px; display: inline-block; vertical-align: -0.18em; flex-shrink: 0; }
+  .sf-sm { width: 14px; height: 14px; }
+  .sf-lg { width: 22px; height: 22px; }
+  .sf-xl { width: 26px; height: 26px; }
+
+  /* Floating macOS 27 Liquid Glass Header — Champagne Rim Edition */
+  .glass-toolbar {
+    position: sticky; top: 10px; z-index: 50;
+    max-width: 1440px; margin: 10px auto 0; padding: 8px 14px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    background: var(--glass-bg);
+    backdrop-filter: blur(32px) saturate(190%);
+    -webkit-backdrop-filter: blur(32px) saturate(190%);
+    border: 1px solid var(--glass-border);
+    border-radius: 20px;
+    box-shadow: var(--shadow-glass), inset 0 1px 0 rgba(255, 229, 175, 0.20);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-lockup-btn {
+    border: none; background: transparent; padding: 2px 4px; border-radius: 10px;
+    cursor: pointer; display: inline-flex; align-items: center;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+  }
+  .brand-lockup-btn:hover { opacity: 0.9; transform: translateY(-0.5px); }
+  .brand-logo-svg { height: 32px; width: auto; object-fit: contain; }
+  .brand-logo-dark { display: block; }
+  .brand-logo-light { display: none; }
+  [data-theme="light"] .brand-logo-dark { display: none !important; }
+  [data-theme="light"] .brand-logo-light { display: block !important; }
+  .brand-sep { width: 1px; height: 22px; background: linear-gradient(180deg, transparent, var(--gold-line), transparent); flex-shrink: 0; }
+  .brand-sub { font-size: 11.5px; color: var(--text-2); display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); display: inline-block; flex-shrink: 0; }
+
+  /* Subtle Architectural Anti-Theft Stage Watermark (Woven Gently Behind Liquid Glass) */
+  .bennix-stage-seal {
+    position: fixed; right: 20px; bottom: 18px; z-index: -1; pointer-events: none; user-select: none;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
+    opacity: 0.065; transition: opacity 0.4s ease;
+  }
+  [data-theme="light"] .bennix-stage-seal { opacity: 0.05; }
+  .bennix-stage-seal img { width: 172px; height: 172px; display: block; filter: grayscale(10%); }
+  .bennix-stage-seal span {
+    font-size: 9.5px; font-weight: 600; letter-spacing: 0.34em; text-transform: uppercase;
+    color: var(--gold); padding-right: 4px;
+  }
+
+  /* Engraved Luxury Hardware Hallmark Plate (Bottom of Console) */
+  .bennix-hallmark {
+    width: 100%; display: flex; align-items: center; gap: 14px;
+    margin-top: 4px; padding: 10px 16px;
+    border-radius: 16px; border: 1px solid var(--gold-line);
+    background: var(--glass-bg);
+    backdrop-filter: blur(22px) saturate(170%);
+    -webkit-backdrop-filter: blur(22px) saturate(170%);
+    cursor: pointer; transition: all 0.22s ease;
+    box-shadow: inset 0 1px 0 rgba(255, 229, 175, 0.14);
+  }
+  .bennix-hallmark:hover {
+    border-color: var(--gold);
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 229, 175, 0.28);
+    transform: translateY(-1px);
+  }
+  .hallmark-left {
+    display: inline-flex; align-items: center; gap: 9px;
+    font-size: 10.5px; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase;
+    color: var(--gold); white-space: nowrap;
+  }
+  .hallmark-left img { width: 16px; height: 16px; display: block; }
+  .hallmark-rule {
+    flex: 1; height: 1px; min-width: 24px;
+    background: linear-gradient(90deg, transparent, var(--gold-line), transparent);
+  }
+  .hallmark-right {
+    display: inline-flex; align-items: center; gap: 9px;
+    font-size: 10.5px; font-weight: 500; letter-spacing: 0.10em; text-transform: uppercase;
+    color: var(--text-2); white-space: nowrap;
+  }
+  .hallmark-seal {
+    font-family: var(--font-mono); font-size: 10.5px; font-weight: 600; letter-spacing: 0.08em;
+    color: var(--gold-hi); background: var(--gold-soft); border: 1px solid var(--gold-line);
+    padding: 2px 8px; border-radius: 999px; font-variant-numeric: tabular-nums;
+  }
+  [data-theme="light"] .hallmark-seal { color: var(--gold); }
+  .rack-engraving {
+    font-size: 9.5px; font-weight: 600; letter-spacing: 0.20em; text-transform: uppercase;
+    color: var(--gold); border: 1px solid var(--gold-line); background: var(--gold-soft);
+    padding: 2px 8px; border-radius: 999px; cursor: pointer;
+  }
+
+  /* Luxury BenniX Authenticity & Signature Modal */
+  .sig-backdrop {
+    position: fixed; inset: 0; z-index: 120;
+    background: rgba(6, 7, 10, 0.62);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    display: none; place-items: center; padding: 20px;
+  }
+  .sig-backdrop.open { display: grid; animation: fadeIn 0.2s ease; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .sig-sheet {
+    position: relative; width: min(500px, 100%);
+    background: var(--glass-bg);
+    backdrop-filter: blur(42px) saturate(210%);
+    -webkit-backdrop-filter: blur(42px) saturate(210%);
+    border: 1px solid var(--gold-line); border-radius: 26px; padding: 26px 26px 22px;
+    box-shadow: 0 28px 80px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 229, 175, 0.30);
+    text-align: center; overflow: hidden;
+  }
+  .sig-sheet::before {
+    content: ""; position: absolute; top: -80px; left: 50%; transform: translateX(-50%);
+    width: 340px; height: 220px; pointer-events: none;
+    background: radial-gradient(ellipse, rgba(206, 174, 120, 0.22) 0%, transparent 70%);
+  }
+  .sig-close {
+    position: absolute; top: 16px; right: 16px; width: 30px; height: 30px;
+    border-radius: 50%; border: 1px solid var(--hairline-strong); background: var(--glass-pill);
+    color: var(--text-2); cursor: pointer; display: grid; place-items: center; font-size: 16px; line-height: 1;
+  }
+  .sig-close:hover { color: var(--text); background: var(--surface-2); }
+  .sig-stacked-logo { height: 112px; width: auto; margin: 6px auto 12px; position: relative; z-index: 1; }
+  .sig-autograph-wrap {
+    margin: 6px auto 14px; padding: 10px 18px 8px;
+    border-top: 1px solid var(--gold-line); border-bottom: 1px solid var(--gold-line);
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+  }
+  .sig-autograph-svg { width: 196px; height: 54px; overflow: visible; }
+  .sig-autograph-path {
+    stroke-dasharray: 520; stroke-dashoffset: 0;
+  }
+  .sig-backdrop.open .sig-autograph-path {
+    animation: writeSig 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  @keyframes writeSig { from { stroke-dashoffset: 520; } to { stroke-dashoffset: 0; } }
+  .sig-autograph-caption {
+    font-size: 9.5px; font-weight: 600; letter-spacing: 0.26em; text-transform: uppercase; color: var(--gold);
+  }
+  .sig-ledger {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; text-align: left; margin-top: 12px;
+  }
+  .sig-cell {
+    background: var(--well); border: 1px solid var(--hairline); border-radius: 12px; padding: 9px 11px;
+  }
+  .sig-cell.full { grid-column: 1 / -1; }
+  .sig-k { font-size: 9.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-3); }
+  .sig-v { font-size: 12px; font-weight: 600; color: var(--text); margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .sig-v.mono { font-family: var(--font-mono); font-size: 11px; color: var(--gold-hi); word-break: break-all; }
+  [data-theme="light"] .sig-v.mono { color: var(--gold); }
+  .sig-credit {
+    font-size: 10.5px; color: var(--text-3); line-height: 1.5; margin-top: 14px;
+  }
+
+  /* =========================================================
+     DEDICATED KARAOKE STAGE (YOUTUBE / SPOTIFY + SYNCED LYRICS + AI SCULPTOR)
+     ========================================================= */
+  .seg-btn.gold-tab.active {
+    background: linear-gradient(180deg, rgba(206, 174, 120, 0.28), rgba(152, 107, 50, 0.22));
+    color: var(--gold-hi);
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 229, 175, 0.35);
+  }
+  [data-theme="light"] .seg-btn.gold-tab.active { color: var(--gold-deep); }
+
+  .stage-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    background: var(--glass-bg); backdrop-filter: blur(28px) saturate(185%);
+    -webkit-backdrop-filter: blur(28px) saturate(185%);
+    border: 1px solid var(--gold-line); border-radius: 18px; padding: 10px 14px;
+    box-shadow: var(--shadow-card);
+  }
+  .stage-sources { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .src-pill {
+    border: 1px solid var(--hairline-strong); background: var(--well); color: var(--text-2);
+    padding: 6px 13px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    cursor: pointer; font-family: inherit; transition: 0.16s; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .src-pill:hover { color: var(--text); border-color: var(--gold-line); }
+  .src-pill.active { background: var(--gold-soft); color: var(--gold-hi); border-color: var(--gold); }
+  [data-theme="light"] .src-pill.active { color: var(--gold-deep); }
+
+  .stage-search-wrap {
+    display: flex; align-items: center; gap: 6px; flex: 1; min-width: 220px; max-width: 390px;
+  }
+  .stage-input {
+    width: 100%; padding: 7px 12px; border-radius: 999px; font-family: inherit; font-size: 12px;
+    background: var(--well); color: var(--text); border: 1px solid var(--hairline-strong); outline: none;
+  }
+  .stage-input:focus { border-color: var(--gold); }
+
+  .stage-grid {
+    display: grid; grid-template-columns: 1.18fr 1fr; gap: 14px; align-items: stretch;
+    min-height: 590px;
+  }
+  .stage-grid.lyrics-focus { grid-template-columns: 0.52fr 1.48fr; }
+  @media (max-width: 1060px) { .stage-grid, .stage-grid.lyrics-focus { grid-template-columns: 1fr; } }
+
+  .stage-media-card {
+    display: flex; flex-direction: column; overflow: hidden; padding: 0;
+    border-color: var(--gold-line); min-height: 580px;
+  }
+  .stage-media-hd {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 10px 14px; border-bottom: 1px solid var(--hairline); background: var(--well);
+  }
+  .stage-webview-host {
+    position: relative; flex: 1; min-height: 510px;
+    background: radial-gradient(circle at 50% 35%, rgba(206, 174, 120, 0.12), rgba(10, 11, 14, 0.92));
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 24px; text-align: center; gap: 12px;
+  }
+  .stage-spotify-banner {
+    display: none; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding: 9px 14px; background: rgba(206, 174, 120, 0.14); border-top: 1px solid var(--gold-line);
+    font-size: 11.5px; color: var(--text);
+  }
+
+  /* Apple Music Sing × SONAIRE Champagne Live Synced Lyrics Stage */
+  .stage-right-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .lyrics-card {
+    flex: 1; display: flex; flex-direction: column; min-height: 330px; max-height: 410px;
+    border-color: var(--gold-line); overflow: hidden;
+  }
+  .lyrics-hd {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    padding-bottom: 10px; border-bottom: 1px solid var(--hairline);
+  }
+  .lyrics-song-meta { min-width: 0; }
+  .lyrics-song-title { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 310px; }
+  .lyrics-song-artist { font-size: 11.5px; color: var(--gold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 310px; }
+  .lyrics-viewport {
+    flex: 1; overflow-y: auto; padding: 24px 12px 60px; scroll-behavior: smooth;
+    display: flex; flex-direction: column; gap: 14px;
+    mask-image: linear-gradient(180deg, transparent 0%, #000 14%, #000 84%, transparent 100%);
+    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 14%, #000 84%, transparent 100%);
+    scrollbar-width: thin;
+    scrollbar-color: rgba(206, 174, 120, 0.35) transparent;
+  }
+  .lyrics-viewport::-webkit-scrollbar,
+  .tour-sheet::-webkit-scrollbar { width: 6px; }
+  .lyrics-viewport::-webkit-scrollbar-track,
+  .tour-sheet::-webkit-scrollbar-track { background: transparent; }
+  .lyrics-viewport::-webkit-scrollbar-thumb,
+  .tour-sheet::-webkit-scrollbar-thumb { background: rgba(206, 174, 120, 0.32); border-radius: 999px; }
+  .lyrics-viewport::-webkit-scrollbar-thumb:hover,
+  .tour-sheet::-webkit-scrollbar-thumb:hover { background: rgba(206, 174, 120, 0.56); }
+  .lyric-line {
+    font-size: 18px; font-weight: 600; line-height: 1.4; letter-spacing: -0.25px;
+    color: var(--text-3); opacity: 0.55; cursor: pointer;
+    transform-origin: left center; transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+    padding: 2px 6px; border-radius: 8px;
+  }
+  .lyric-line:hover { opacity: 0.85; background: var(--well); }
+  .lyric-line.past { opacity: 0.36; color: var(--text-2); }
+  .lyric-line.active {
+    opacity: 1; transform: scale(1.06); font-size: 21px; font-weight: 700;
+    background: linear-gradient(90deg, var(--gold-hi) var(--sweep, 0%), var(--text-2) var(--sweep, 0%));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    text-shadow: 0 0 28px rgba(206, 174, 120, 0.22);
+  }
+  [data-theme="light"] .lyric-line.active {
+    background: linear-gradient(90deg, var(--gold-deep) var(--sweep, 0%), rgba(29,29,31,0.35) var(--sweep, 0%));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .lyrics-empty {
+    margin: auto; text-align: center; color: var(--text-2); font-size: 12.5px; max-width: 340px; line-height: 1.55;
+  }
+
+  /* 6-Mode Real-Time AI Vocal Sculptor Grid */
+  .sculpt-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin: 8px 0 10px;
+  }
+  @media (max-width: 640px) { .sculpt-grid { grid-template-columns: repeat(2, 1fr); } }
+  .sculpt-btn {
+    border: 1px solid var(--hairline-strong); background: var(--well); color: var(--text-2);
+    border-radius: 13px; padding: 9px 8px; text-align: left; cursor: pointer; font-family: inherit;
+    transition: all 0.18s ease; display: flex; flex-direction: column; gap: 2px;
+  }
+  .sculpt-btn:hover { border-color: var(--gold-line); color: var(--text); transform: translateY(-1px); }
+  .sculpt-btn.active {
+    background: var(--gold-soft); border-color: var(--gold); color: var(--text);
+    box-shadow: 0 0 0 2px rgba(206, 174, 120, 0.18);
+  }
+  .sculpt-btn strong { font-size: 12px; color: inherit; }
+  .sculpt-btn span { font-size: 10.5px; color: var(--text-3); }
+  .sculpt-btn.active strong { color: var(--gold-hi); }
+  [data-theme="light"] .sculpt-btn.active strong { color: var(--gold-deep); }
+
+  .radar-strip {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    background: var(--well); border: 1px solid var(--hairline); border-radius: 11px; padding: 7px 11px;
+    font-size: 11.5px; color: var(--text-2);
+  }
+  .radar-meter { width: 76px; height: 6px; border-radius: 999px; background: var(--knob-track); overflow: hidden; }
+  .radar-meter-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--gold), var(--green)); transition: width 0.08s linear; }
+
+  /* =========================================================
+     INTERACTIVE FIRST-RUN ONBOARDING & MARKETING TOUR (APPLE KEYNOTE STYLE)
+     ========================================================= */
+  .tour-backdrop {
+    position: fixed; inset: 0; z-index: 140;
+    background: rgba(6, 7, 10, 0.72);
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    display: none; place-items: center; padding: 18px;
+  }
+  .tour-backdrop.open { display: grid; animation: fadeIn 0.22s ease; }
+  .tour-sheet {
+    position: relative; width: min(760px, 100%); max-height: 92vh; overflow-y: auto;
+    background: var(--glass-bg);
+    backdrop-filter: blur(44px) saturate(210%); -webkit-backdrop-filter: blur(44px) saturate(210%);
+    border: 1px solid var(--gold-line); border-radius: 28px; padding: 26px 28px 22px;
+    box-shadow: 0 32px 96px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 229, 175, 0.32);
+    display: flex; flex-direction: column; gap: 16px;
+  }
+  .tour-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .tour-dots { display: flex; align-items: center; gap: 7px; }
+  .tour-dot {
+    width: 8px; height: 8px; border-radius: 999px; background: var(--knob-track);
+    cursor: pointer; transition: all 0.22s ease; border: none;
+  }
+  .tour-dot.active { width: 28px; background: linear-gradient(90deg, var(--gold), var(--gold-hi)); }
+  .tour-slide { display: none; flex-direction: column; gap: 14px; animation: fadeIn 0.22s ease; }
+  .tour-slide.active { display: flex; }
+  .tour-hero-h1 {
+    font-size: 25px; font-weight: 700; letter-spacing: -0.5px; line-height: 1.24;
+    background: linear-gradient(120deg, var(--text) 20%, var(--gold-hi) 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  [data-theme="light"] .tour-hero-h1 {
+    background: linear-gradient(120deg, #161413 20%, var(--gold-deep) 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .tour-sub { font-size: 13.5px; color: var(--text-2); line-height: 1.55; }
+  .tour-cards-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  @media (max-width: 680px) { .tour-cards-3 { grid-template-columns: 1fr; } }
+  .tour-feature {
+    background: var(--well); border: 1px solid var(--hairline); border-radius: 16px; padding: 14px;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .tour-feature strong { font-size: 13px; color: var(--text); }
+  .tour-feature p { font-size: 11.5px; color: var(--text-2); line-height: 1.45; }
+  .tour-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 640px) { .tour-compare { grid-template-columns: 1fr; } }
+  .tour-cmp-box {
+    background: var(--well); border: 1px solid var(--hairline); border-radius: 16px; padding: 14px 16px;
+    display: flex; flex-direction: column; gap: 8px; font-size: 12px; color: var(--text-2);
+  }
+  .tour-cmp-box.sonaire { border-color: var(--gold); background: var(--gold-soft); color: var(--text); }
+  .tour-check-box {
+    background: var(--well); border: 1px solid var(--hairline-strong); border-radius: 16px; padding: 14px 16px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .tour-meter-bar { height: 12px; border-radius: 999px; background: var(--knob-track); overflow: hidden; }
+  .tour-meter-fill {
+    height: 100%; width: 4%; border-radius: 999px;
+    background: linear-gradient(90deg, #C99E60, #FFE5AF, #30d158); transition: width 0.05s linear;
+  }
+  .tour-footer {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding-top: 10px; border-top: 1px solid var(--hairline);
+  }
+  .action-btn.gold {
+    background: linear-gradient(135deg, #C99E60 0%, #E5C38A 55%, #B88B4A 100%);
+    color: #161413; font-weight: 700; border-color: transparent;
+    box-shadow: 0 4px 16px rgba(206, 174, 120, 0.35);
+  }
+  .action-btn.gold:hover { filter: brightness(1.06); transform: translateY(-1px); }
+
+  /* Apple-Style Champagne-Gold OTA Auto-Update Banner */
+  .ota-banner {
+    display: none; max-width: 1440px; margin: 10px auto 0; padding: 11px 16px;
+    border-radius: 18px; border: 1px solid var(--gold);
+    background: linear-gradient(120deg, rgba(206, 174, 120, 0.20) 0%, var(--glass-bg) 55%, rgba(48, 209, 88, 0.12) 100%);
+    backdrop-filter: blur(30px) saturate(195%); -webkit-backdrop-filter: blur(30px) saturate(195%);
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 229, 175, 0.34);
+    align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+    animation: popIn 0.22s cubic-bezier(0.2, 0.9, 0.2, 1);
+  }
+  .ota-banner.show { display: flex; }
+  .ota-prog-wrap { width: 220px; height: 6px; border-radius: 999px; background: var(--knob-track); overflow: hidden; margin-top: 5px; display: none; }
+  .ota-prog-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #C99E60, #FFE5AF, #30d158); transition: width 0.16s linear; }
+  .upd-dot {
+    display: none; width: 7px; height: 7px; border-radius: 50%;
+    background: var(--gold-hi); box-shadow: 0 0 8px var(--gold-hi);
+  }
+  .upd-dot.show { display: inline-block; }
+
+  /* Segmented Control (Simple vs Pro Studio) */
+  .seg-control {
+    display: inline-flex; padding: 3px; gap: 2px;
+    background: var(--glass-pill);
+    border: 1px solid var(--hairline);
+    border-radius: 999px;
+  }
+  .seg-btn {
+    border: none; background: transparent; color: var(--text-2);
+    padding: 6px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 500;
+    cursor: pointer; transition: all 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+    display: inline-flex; align-items: center; gap: 6px; font-family: inherit;
+  }
+  .seg-btn:hover { color: var(--text); }
+  .seg-btn.active {
+    background: var(--surface); color: var(--text); font-weight: 600;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.16), inset 0 1px 0 rgba(255,255,255,0.18);
+  }
+
+  .toolbar-right { display: flex; align-items: center; gap: 8px; position: relative; }
+  .glass-btn {
+    border: 1px solid var(--hairline-strong); background: var(--glass-pill); color: var(--text);
+    padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 500;
+    cursor: pointer; transition: all 0.15s ease; display: inline-flex; align-items: center; gap: 6px;
+    font-family: inherit;
+  }
+  .glass-btn:hover { background: var(--surface-2); transform: translateY(-0.5px); }
+  .glass-btn.health { font-family: var(--font-mono); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .glass-btn.rec { border-color: rgba(255, 69, 58, 0.36); color: var(--red); background: var(--red-soft); font-weight: 600; }
+  .glass-btn.rec.active { background: var(--red); color: #fff; border-color: transparent; box-shadow: 0 0 16px rgba(255, 69, 58, 0.45); animation: recPulse 1.3s infinite; }
+  .glass-btn.icon-only { width: 32px; height: 32px; padding: 0; justify-content: center; }
+  @keyframes recPulse { 0%,100%{opacity:1} 50%{opacity:0.78} }
+
+  /* Diagnostics Popover */
+  .popover {
+    position: absolute; top: 44px; right: 0; width: 332px; z-index: 80;
+    background: var(--glass-bg);
+    backdrop-filter: blur(36px) saturate(200%);
+    -webkit-backdrop-filter: blur(36px) saturate(200%);
+    border: 1px solid var(--glass-border); border-radius: 18px; padding: 14px;
+    box-shadow: var(--shadow-glass); display: none;
+  }
+  .popover.open { display: block; animation: popIn 0.16s cubic-bezier(0.2, 0.9, 0.2, 1); }
+  @keyframes popIn { from { opacity: 0; transform: translateY(-6px) scale(0.98); } to { opacity: 1; transform: none; } }
+  .pop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .stat-tile { background: var(--well); border: 1px solid var(--hairline); border-radius: 11px; padding: 8px 10px; }
+  .stat-k { font-size: 10px; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.4px; }
+  .stat-v { font-family: var(--font-mono); font-size: 13.5px; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+  /* Main Container */
+  .shell { max-width: 1440px; margin: 14px auto 0; padding: 0 14px 32px; display: flex; flex-direction: column; gap: 14px; }
+  body:not(.no-dock) .shell { padding-bottom: 136px; }
+
+  /* Common Surface Elements — True Frosted macOS 27 Liquid Glass Cards */
+  .card {
+    background: var(--surface);
+    backdrop-filter: blur(28px) saturate(185%);
+    -webkit-backdrop-filter: blur(28px) saturate(185%);
+    border: 1px solid var(--hairline); border-radius: 20px;
+    padding: 16px 18px; box-shadow: var(--shadow-card);
+  }
+  .card.compact { border-radius: 18px; padding: 14px 15px; }
+  .card.accent-speaker { border-color: rgba(255, 159, 10, 0.45); box-shadow: 0 0 0 1px rgba(255, 159, 10, 0.15), var(--shadow-card); }
+  .card-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+  .card-title { font-size: 13.5px; font-weight: 600; letter-spacing: -0.15px; display: flex; align-items: center; gap: 8px; }
+  .section-eyebrow { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.7px; color: var(--text-3); margin-bottom: 8px; }
+
+  .badge {
+    font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px;
+    display: inline-flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums;
+  }
+  .badge.green { background: var(--green-soft); color: var(--green); }
+  .badge.amber { background: var(--amber-soft); color: var(--amber); }
+  .badge.blue { background: var(--blue-soft); color: var(--blue); }
+  .badge.red { background: var(--red-soft); color: var(--red); }
+  .badge.purple { background: var(--purple-soft); color: var(--purple); }
+
+  /* =========================================================
+     SIMPLE SMART MODE (For non-technical users: AI, Meetings, Karaoke)
+     ========================================================= */
+  .activity-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  @media (max-width: 1050px) { .activity-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 580px) { .activity-grid { grid-template-columns: 1fr; } }
+
+  .activity-card {
+    position: relative; text-align: left; font-family: inherit; color: var(--text);
+    background: var(--surface);
+    backdrop-filter: blur(26px) saturate(185%);
+    -webkit-backdrop-filter: blur(26px) saturate(185%);
+    border: 1.5px solid var(--hairline); border-radius: 20px;
+    padding: 16px 16px 15px; cursor: pointer; overflow: hidden;
+    transition: all 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+    box-shadow: var(--shadow-card); display: flex; flex-direction: column; gap: 9px;
+  }
+  .activity-card::before {
+    content: ""; position: absolute; inset: 0; z-index: 0;
+    background-size: cover; background-position: center;
+    opacity: 0.16; transition: opacity 0.35s ease, transform 0.55s ease;
+    pointer-events: none;
+  }
+  .activity-card:hover::before { opacity: 0.28; transform: scale(1.04); }
+  .activity-card.active::before { opacity: 0.34; transform: scale(1.02); }
+  .activity-card > * { position: relative; z-index: 1; }
+  #act_ai_voice::before { background-image: url('/assets/bg/ai_voice.jpg'); }
+  #act_meeting_discord::before { background-image: url('/assets/bg/meeting.jpg'); }
+  #act_karaoke_ktv::before { background-image: url('/assets/bg/karaoke_headphone.jpg'); }
+  #act_karaoke_speaker::before { background-image: url('/assets/bg/karaoke_speaker.jpg'); }
+  [data-theme="light"] .activity-card::before { opacity: 0.14; }
+  [data-theme="light"] .activity-card.active::before { opacity: 0.22; }
+  .activity-card:hover { transform: translateY(-2px); border-color: var(--hairline-strong); }
+  .activity-card.active { border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-soft), var(--shadow-card); }
+  .activity-card.active.amber { border-color: var(--amber); box-shadow: 0 0 0 3px var(--amber-soft), var(--shadow-card); }
+  .activity-card.active.purple { border-color: var(--purple); box-shadow: 0 0 0 3px var(--purple-soft), var(--shadow-card); }
+  .activity-card.active.green { border-color: var(--green); box-shadow: 0 0 0 3px var(--green-soft), var(--shadow-card); }
+
+  .act-icon {
+    width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center;
+    background: var(--blue-soft); color: var(--blue);
+  }
+  .act-icon.purple { background: var(--purple-soft); color: var(--purple); }
+  .act-icon.green { background: var(--green-soft); color: var(--green); }
+  .act-icon.amber { background: var(--amber-soft); color: var(--amber); }
+
+  .act-title { font-size: 15px; font-weight: 600; letter-spacing: -0.2px; }
+  .act-desc { font-size: 12px; color: var(--text-2); line-height: 1.42; }
+  .act-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: auto; padding-top: 4px; }
+  .act-tag { font-size: 10.5px; color: var(--text-3); background: var(--well); border: 1px solid var(--hairline); border-radius: 6px; padding: 2px 7px; }
+  .act-check { position: absolute; top: 14px; right: 14px; opacity: 0; transition: 0.15s; color: var(--blue); }
+  .activity-card.active .act-check { opacity: 1; }
+  .activity-card.active.amber .act-check { color: var(--amber); }
+  .activity-card.active.purple .act-check { color: var(--purple); }
+  .activity-card.active.green .act-check { color: var(--green); }
+
+  .simple-deck { display: grid; grid-template-columns: 1.15fr 1fr; gap: 14px; align-items: start; }
+  @media (max-width: 980px) { .simple-deck { grid-template-columns: 1fr; } }
+
+  /* Apple Siri-Style Live Voice Visualizer */
+  .voice-stage {
+    background: var(--well); border: 1px solid var(--hairline); border-radius: 16px;
+    padding: 14px 16px; margin-bottom: 14px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  }
+  #voiceVizCanvas { width: 220px; height: 46px; display: block; flex-shrink: 0; }
+  .voice-meta { flex: 1; min-width: 0; }
+  .voice-meta-title { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 7px; }
+  .voice-meta-sub { font-size: 12px; color: var(--text-2); margin-top: 2px; }
+
+  .big-control {
+    background: var(--well); border: 1px solid var(--hairline); border-radius: 14px;
+    padding: 12px 14px; margin-bottom: 10px;
+  }
+  .big-control:last-child { margin-bottom: 0; }
+  .big-ctrl-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; }
+  .big-ctrl-lbl { font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 7px; }
+  .big-ctrl-val { font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--blue); }
+  .big-ctrl-ends { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--text-3); margin-top: 4px; }
+
+  /* Platform Guide Tabs */
+  .app-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .app-tab {
+    border: 1px solid var(--hairline); background: var(--well); color: var(--text-2);
+    padding: 5px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 500;
+    cursor: pointer; font-family: inherit; transition: 0.15s;
+  }
+  .app-tab:hover { color: var(--text); }
+  .app-tab.active { background: var(--blue); border-color: transparent; color: #fff; font-weight: 600; }
+
+  .guide-box {
+    background: var(--well); border: 1px solid var(--hairline); border-radius: 14px;
+    padding: 13px 14px; font-size: 12.5px; line-height: 1.55;
+  }
+  .guide-step { display: flex; gap: 9px; margin-bottom: 8px; }
+  .guide-step:last-child { margin-bottom: 0; }
+  .step-num {
+    width: 20px; height: 20px; border-radius: 50%; background: var(--blue-soft); color: var(--blue);
+    font-size: 11px; font-weight: 700; display: grid; place-items: center; flex-shrink: 0; margin-top: 1px;
+  }
+  .guide-box code {
+    background: var(--surface-2); border: 1px solid var(--hairline); padding: 1px 6px;
+    border-radius: 5px; font-family: var(--font-mono); font-size: 11.5px; color: var(--text);
+  }
+
+  /* =========================================================
+     SHARED FORM CONTROLS, KNOBS, PRO CONSOLE
+     ========================================================= */
+  .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .field label { font-size: 11.5px; font-weight: 600; color: var(--text-2); display: flex; align-items: center; gap: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card-title { font-size: 13.5px; font-weight: 600; letter-spacing: -0.15px; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .apple-sw { white-space: nowrap; }
+  select {
+    width: 100%; padding: 8px 10px; border-radius: 10px; font-family: inherit; font-size: 12.5px;
+    background: var(--well); color: var(--text); border: 1px solid var(--hairline-strong);
+    outline: none; cursor: pointer; text-overflow: ellipsis; white-space: nowrap; overflow: hidden;
+  }
+  select:focus { border-color: var(--blue); }
+
+  .apple-sw { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 12px; color: var(--text-2); user-select: none; }
+  .apple-sw input { display: none; }
+  .apple-track {
+    width: 36px; height: 20px; border-radius: 999px; background: var(--knob-track);
+    position: relative; transition: background 0.18s ease; flex-shrink: 0;
+  }
+  .apple-track::after {
+    content: ""; width: 16px; height: 16px; border-radius: 50%; background: #fff;
+    position: absolute; top: 2px; left: 2px; transition: transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.32);
+  }
+  .apple-sw input:checked + .apple-track { background: var(--green); }
+  .apple-sw.blue input:checked + .apple-track { background: var(--blue); }
+  .apple-sw.amber input:checked + .apple-track { background: var(--amber); }
+  .apple-sw input:checked + .apple-track::after { transform: translateX(16px); }
+
+  input[type=range] {
+    -webkit-appearance: none; width: 100%; height: 6px; border-radius: 999px;
+    background: var(--knob-track); outline: none;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 17px; height: 17px; border-radius: 50%;
+    background: #ffffff; border: 0.5px solid rgba(0,0,0,0.22);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.34); cursor: pointer; transition: transform 0.1s;
+  }
+  input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.1); }
+
+  .action-btn {
+    border: 1px solid var(--hairline-strong); background: var(--surface-2); color: var(--text);
+    padding: 8px 13px; border-radius: 11px; font-size: 12.5px; font-weight: 500;
+    cursor: pointer; font-family: inherit; transition: 0.15s;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .action-btn:hover { border-color: var(--blue); }
+  .action-btn.primary { background: var(--blue); border-color: transparent; color: #fff; font-weight: 600; }
+  .action-btn.amber { background: var(--amber); border-color: transparent; color: #fff; font-weight: 600; }
+  .action-btn.green { background: var(--green); border-color: transparent; color: #fff; font-weight: 600; }
+  .chip {
+    border: 1px solid var(--hairline); background: var(--well); color: var(--text-2);
+    padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 500;
+    cursor: pointer; transition: 0.15s; font-family: inherit;
+  }
+  .chip:hover { color: var(--text); border-color: var(--hairline-strong); }
+  .chip.active { background: var(--blue); border-color: transparent; color: #fff; font-weight: 600; }
+
+  /* Pro Console Grid */
+  .pro-routing { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 10px; align-items: end; }
+  .console-grid { display: grid; grid-template-columns: 1.05fr 1.18fr 1.12fr 0.92fr; gap: 12px; align-items: start; }
+  @media (max-width: 1220px) { .console-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 740px) { .console-grid { grid-template-columns: 1fr; } .pro-routing { grid-template-columns: 1fr; } }
+  .col { display: flex; flex-direction: column; gap: 12px; }
+
+  .knobs-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+  .knobs-row.two { grid-template-columns: repeat(2, 1fr); }
+  .knobs-row.four { grid-template-columns: repeat(4, 1fr); }
+  .knob-unit {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    background: var(--well); border: 1px solid var(--hairline); border-radius: 13px;
+    padding: 8px 4px 7px; user-select: none;
+  }
+  .knob-dial { width: 52px; height: 52px; position: relative; cursor: ns-resize; touch-action: none; }
+  .knob-dial svg { width: 52px; height: 52px; overflow: visible; }
+  .knob-cap {
+    position: absolute; inset: 9px; border-radius: 50%; background: var(--knob-cap);
+    border: 1px solid var(--hairline-strong);
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    pointer-events: none;
+  }
+  .knob-pointer {
+    position: absolute; left: 50%; top: 5px; width: 2.5px; height: 10px; margin-left: -1.25px;
+    border-radius: 2px; background: var(--text); transform-origin: 50% 12px;
+  }
+  .knob-name { font-size: 10.5px; color: var(--text-2); font-weight: 500; text-align: center; }
+  .knob-val { font-family: var(--font-mono); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  .slider-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+  .slider-row:last-child { margin-bottom: 0; }
+  .slider-hd { display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
+  .slider-hd span:first-child { color: var(--text-2); }
+  .slider-hd .val { font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  .eq-wrap { position: relative; background: var(--well); border: 1px solid var(--hairline); border-radius: 14px; overflow: hidden; margin-bottom: 12px; }
+  #eqCanvas { width: 100%; height: 142px; display: block; cursor: crosshair; }
+  .eq-hint { position: absolute; top: 7px; right: 10px; font-size: 10px; color: var(--text-3); pointer-events: none; }
+
+  .gr-bar { height: 7px; background: var(--well); border-radius: 999px; overflow: hidden; border: 1px solid var(--hairline); margin: 4px 0 10px; }
+  .gr-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--amber), var(--red)); border-radius: 999px; transition: width 0.04s linear; }
+
+  .notch-tray {
+    display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+    background: var(--well); border: 1px solid var(--hairline); border-radius: 11px;
+    padding: 7px 10px; margin-top: 8px; min-height: 34px; font-size: 11.5px; color: var(--text-2);
+  }
+  .notch-pill {
+    background: var(--red-soft); color: var(--red); border: 1px solid rgba(255,69,58,0.3);
+    padding: 2px 8px; border-radius: 999px; font-family: var(--font-mono); font-size: 11px; font-weight: 600;
+  }
+
+  .meter-bay {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+    background: var(--well); border: 1px solid var(--hairline); border-radius: 15px;
+    padding: 12px 10px; margin-bottom: 12px;
+  }
+  .m-col { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .m-track { width: 16px; height: 150px; border-radius: 999px; background: rgba(128,128,140,0.14); overflow: hidden; display: flex; flex-direction: column-reverse; }
+  .m-fill { width: 100%; height: 0%; border-radius: 999px; background: linear-gradient(0deg, #30d158 0%, #30d158 65%, #ff9f0a 84%, #ff453a 100%); transition: height 0.04s linear; }
+  .m-db { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+  .m-lbl { font-size: 10px; font-weight: 600; color: var(--text-3); }
+
+  .sub-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: var(--well); padding: 3px; border-radius: 11px; border: 1px solid var(--hairline); margin-bottom: 12px; }
+  .sub-seg button { border: none; background: transparent; color: var(--text-2); padding: 6px 8px; border-radius: 8px; font-size: 11.5px; font-weight: 500; cursor: pointer; font-family: inherit; transition: 0.15s; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+  .sub-seg button.active { background: var(--surface-2); color: var(--text); font-weight: 600; box-shadow: 0 2px 6px rgba(0,0,0,0.2); }
+
+  .status-line { background: var(--well); border: 1px solid var(--hairline); border-radius: 10px; padding: 7px 10px; font-size: 11.5px; color: var(--text-2); margin-top: 8px; }
+
+  /* Floating Bottom Liquid Glass Karaoke Dock */
+  .karaoke-dock {
+    position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 60;
+    width: min(1412px, calc(100vw - 24px));
+    background: var(--glass-bg);
+    backdrop-filter: blur(36px) saturate(200%);
+    -webkit-backdrop-filter: blur(36px) saturate(200%);
+    border: 1px solid var(--glass-border);
+    border-radius: 22px; padding: 10px 16px;
+    box-shadow: var(--shadow-glass);
+    display: grid; grid-template-columns: auto 1.3fr 1.4fr auto; gap: 14px; align-items: center;
+  }
+  .karaoke-dock.hidden { display: none; }
+  @media (max-width: 980px) { .karaoke-dock { grid-template-columns: 1fr; position: static; transform: none; margin: 12px auto; } body { padding-bottom: 20px; } }
+  .dock-play {
+    width: 40px; height: 40px; border-radius: 50%; border: none;
+    background: linear-gradient(180deg, #ff9f0a 0%, #e07c00 100%); color: #fff;
+    cursor: pointer; display: grid; place-items: center;
+    box-shadow: 0 4px 14px rgba(255, 159, 10, 0.38);
+  }
+  .dock-prog { height: 5px; background: var(--knob-track); border-radius: 999px; cursor: pointer; overflow: hidden; margin: 5px 0 3px; }
+  .dock-prog-fill { height: 100%; width: 0%; background: var(--amber); border-radius: 999px; }
+  .dock-ctrls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+</style>
+</head>
+<body class="no-dock" data-atmos="vivid">
+
+<!-- CINEMATIC MODE-ADAPTIVE ATMOSPHERE WALLPAPER STAGE -->
+<div class="atmos-stage" aria-hidden="true">
+  <div class="atmos-layer active" id="bg_ai_voice" style="background-image:url('/assets/bg/ai_voice.jpg')"></div>
+  <div class="atmos-layer" id="bg_meeting" style="background-image:url('/assets/bg/meeting.jpg')"></div>
+  <div class="atmos-layer" id="bg_karaoke_headphone" style="background-image:url('/assets/bg/karaoke_headphone.jpg')"></div>
+  <div class="atmos-layer" id="bg_karaoke_speaker" style="background-image:url('/assets/bg/karaoke_speaker.jpg')"></div>
+</div>
+<div class="atmos-scrim" aria-hidden="true"></div>
+<div class="voice-aura" id="voiceAura" aria-hidden="true"></div>
+<div class="bennix-stage-seal" aria-hidden="true">
+  <img src="/assets/brand/symbol-champagne.svg" alt="" />
+  <span>SONAIRE · BY BENNIX</span>
+</div>
+
+<!-- FLOATING APPLE macOS 27 LIQUID GLASS TOOLBAR -->
+<header class="glass-toolbar">
+  <div class="brand">
+    <button class="brand-lockup-btn" onclick="openSignatureModal()" title="SONAIRE by BenniX — Xem chữ ký xác thực chính hãng">
+      <img class="brand-logo-svg brand-logo-dark" src="/assets/brand/logo-horizontal-dark.svg" alt="SONAIRE by BenniX" />
+      <img class="brand-logo-svg brand-logo-light" src="/assets/brand/logo-horizontal-light.svg" alt="SONAIRE by BenniX" />
+    </button>
+    <span class="brand-sep" aria-hidden="true"></span>
+    <div class="brand-sub"><span class="live-dot" id="wsLed"></span><span id="headerSubtitle">Đang kết nối thiết bị âm thanh...</span></div>
+  </div>
+
+  <!-- Apple Progressive Disclosure Switch: Simple · Dedicated Karaoke Stage · Pro Soundcard -->
+  <nav class="seg-control" aria-label="Chế độ giao diện">
+    <button class="seg-btn active" id="tabSimple" onclick="setViewMode('simple')">
+      <span data-sf="sparkles"></span> Đơn giản
+    </button>
+    <button class="seg-btn gold-tab" id="tabKaraoke" onclick="setViewMode('karaoke')">
+      <span data-sf="musicNote"></span> Karaoke Stage
+    </button>
+    <button class="seg-btn" id="tabPro" onclick="setViewMode('pro')">
+      <span data-sf="sliders"></span> Phòng thu Pro
+    </button>
+  </nav>
+
+  <div class="toolbar-right">
+    <button class="glass-btn" id="btnTour" onclick="openTour(0)" title="Mở Tour hướng dẫn thiết lập &amp; khám phá SONAIRE">
+      <span data-sf="compass" class="sf-sm"></span> Hướng dẫn
+    </button>
+    <button class="glass-btn" id="btnAtmos" onclick="cycleAtmosphere()" title="Chuyển cường độ bầu không khí: Sống động · Dịu nhẹ · Tối giản">
+      <span data-sf="photo" class="sf-sm"></span> <span id="atmosTxt">Sống động</span>
+    </button>
+    <button class="glass-btn health" id="btnHealth" onclick="toggleDiag()" title="Thông số hiệu năng &amp; cập nhật OTA">
+      <span style="color:var(--green)">●</span> <span id="tHealthShort">Sẵn sàng</span><span class="upd-dot" id="headerUpdDot" title="Có bản cập nhật mới"></span>
+    </button>
+    <button class="glass-btn rec" id="btnRec" onclick="toggleRecord()">
+      <span data-sf="recordCircle"></span> <span id="recBtnTxt">Thu âm</span>
+    </button>
+    <button class="glass-btn icon-only" id="btnHideTray" onclick="hideToTray()" title="Thu gọn chạy ngầm xuống khay hệ thống (Micro AI vẫn hoạt động)" style="display:none">
+      <span data-sf="tray"></span>
+    </button>
+    <button class="glass-btn icon-only" id="btnTheme" onclick="toggleTheme()" title="Chuyển Giao diện Sáng / Tối">
+      <span data-sf="sun" id="themeIcon"></span>
+    </button>
+
+    <!-- Diagnostics & Background System Popover -->
+    <div class="popover" id="diagPopover">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <strong style="font-size:12.5px">Hệ thống &amp; Chạy ngầm</strong>
+        <button class="chip" style="padding:3px 9px;font-size:11px" onclick="resetFx()">Reset FX</button>
+      </div>
+      <div class="pop-grid">
+        <div class="stat-tile"><div class="stat-k">SONAIRE AI</div><div class="stat-v" id="tAiMs" style="color:var(--green)">0.00 ms</div></div>
+        <div class="stat-tile"><div class="stat-k">DSP Soundcard</div><div class="stat-v" id="tDspMs" style="color:var(--blue)">0.00 ms</div></div>
+        <div class="stat-tile"><div class="stat-k">Độ trễ Monitor</div><div class="stat-v" id="tMonMs">11.5 ms</div></div>
+        <div class="stat-tile"><div class="stat-k">CPU · RAM</div><div class="stat-v"><span id="tCpu">0</span>% · <span id="tRam">0</span>MB</div></div>
+      </div>
+      <div class="status-line" style="display:flex;justify-content:space-between;margin-top:8px">
+        <span id="activeModelLabel" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:210px">SONAIRE Core 48k</span>
+        <span>Xruns: <b id="tXruns">0</b></span>
+      </div>
+      <div class="status-line" id="recInfoShort" style="margin-top:6px">Bản thu lưu tại Music\SONAIRE by BenniX</div>
+      <button class="action-btn" style="width:100%;margin-top:8px;border-color:var(--gold-line);color:var(--gold)" onclick="document.getElementById('diagPopover').classList.remove('open');openSignatureModal()">
+        <span data-sf="shieldCheck" class="sf-sm"></span> Chứng nhận chính hãng BenniX
+      </button>
+
+      <div class="pop-divider"></div>
+      <div class="pop-tray-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+          <span style="font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px"><span data-sf="refresh" class="sf-sm"></span> Cập nhật tự động OTA</span>
+          <span class="badge blue" id="popUpdBadge">v3.0.0</span>
+        </div>
+        <div style="font-size:11px;color:var(--text-2);line-height:1.4" id="popUpdMsg">Tự kiểm tra qua Tailscale Funnel</div>
+        <div style="display:flex;gap:6px">
+          <button class="action-btn" style="flex:1;padding:6px 9px;font-size:11.5px" id="btnCheckOta" onclick="checkOtaUpdate()">Kiểm tra ngay</button>
+          <button class="action-btn gold" style="flex:1;padding:6px 9px;font-size:11.5px;display:none" id="btnPopInstallOta" onclick="installOtaUpdate()">Cập nhật ngay</button>
+        </div>
+        <div style="display:flex;gap:5px;margin-top:2px">
+          <input class="stage-input" id="otaFeedInput" type="text" placeholder="https://.../latest.json" style="padding:4px 9px;font-size:10.5px;border-radius:8px" />
+          <button class="chip" style="padding:3px 9px;font-size:10.5px;white-space:nowrap" onclick="saveOtaFeed()">Lưu</button>
+        </div>
+      </div>
+
+      <div class="pop-divider"></div>
+      <div class="pop-tray-box" id="trayControlBox">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px"><span data-sf="tray" class="sf-sm"></span> Chạy ngầm khay hệ thống</span>
+          <span class="badge green" id="trayStatusBadge">Đang bật</span>
+        </div>
+        <div style="font-size:11px;color:var(--text-2);line-height:1.4">
+          Đóng cửa sổ (nút X) sẽ tự thu gọn xuống khay hệ thống (góc phải taskbar) để Micro AI luôn chạy ngầm ổn định.
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding-top:2px">
+          <span style="font-size:11.5px;color:var(--text)">Khởi chạy ngầm cùng Windows</span>
+          <label class="apple-sw"><input type="checkbox" id="chkAutostart" onchange="toggleAutostart(this.checked)"><span class="apple-track"></span></label>
+        </div>
+        <div id="desktopActionRow" style="display:none;gap:7px;margin-top:2px">
+          <button class="action-btn" style="flex:1" onclick="hideToTray()"><span data-sf="tray" class="sf-sm"></span> Thu gọn ngay</button>
+          <button class="action-btn danger" style="flex:1" onclick="quitApp()"><span data-sf="power" class="sf-sm"></span> Thoát hẳn</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- FLOATING APPLE-STYLE CHAMPAGNE OTA AUTO-UPDATE BANNER (TAILSCALE FUNNEL) -->
+<div class="ota-banner" id="otaBanner" role="status">
+  <div style="display:flex;align-items:center;gap:12px;min-width:0;flex:1">
+    <img src="/assets/brand/symbol-champagne.svg" alt="" style="width:28px;height:28px;flex-shrink:0" />
+    <div style="min-width:0">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <strong style="font-size:13px;color:var(--text)" id="otaBannerTitle">Có bản cập nhật SONAIRE mới!</strong>
+        <span class="badge amber" id="otaBannerVer">v3.0.0 → v3.1.0</span>
+        <span class="badge green">SHA-256 Verified · Tailscale Funnel</span>
+      </div>
+      <div style="font-size:11.5px;color:var(--text-2);margin-top:2px" id="otaBannerDesc">Tải tự động, xác thực chữ ký BenniX và tự nâng cấp không cần gõ lệnh.</div>
+      <div class="ota-prog-wrap" id="otaProgWrap"><div class="ota-prog-fill" id="otaProgFill"></div></div>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+    <button class="action-btn gold" id="btnBannerInstall" onclick="installOtaUpdate()">
+      <span data-sf="sparkles" class="sf-sm"></span> Cập nhật &amp; Khởi chạy lại
+    </button>
+    <button class="chip" id="btnBannerDismiss" onclick="dismissOtaBanner()">Để sau</button>
+  </div>
+</div>
+
+<main class="shell">
+
+  <!-- ==================================================================
+       VIEW 1: SIMPLE SMART MODE (Zero Jargon — Built for Everyone)
+       ================================================================== -->
+  <section id="viewSimple" style="display:flex;flex-direction:column;gap:14px">
+
+    <!-- Step 1: Intent Cards -->
+    <div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px">
+        <div class="eyebrow-pill">1. Chọn không gian &amp; nhu cầu của bạn</div>
+        <span class="mood-pill" id="atmosMoodLabel"><span data-sf="photo" class="sf-sm"></span> Không gian: Phòng AI Hoàng Hôn</span>
+      </div>
+      <div class="activity-grid">
+        <button class="activity-card active purple" id="act_ai_voice" onclick="selectActivity('ai_voice')">
+          <span class="act-check" data-sf="checkCircle"></span>
+          <div class="act-icon purple"><span data-sf="sparkles" class="sf-lg"></span></div>
+          <div class="act-title">Nói chuyện với AI</div>
+          <div class="act-desc">Lọc sạch tuyệt đối tiếng ồn và giọng người bên cạnh để AI nghe chuẩn từng từ, không bị ngắt lời nhầm.</div>
+          <div class="act-tags"><span class="act-tag">ChatGPT</span><span class="act-tag">Gemini</span><span class="act-tag">Claude</span><span class="act-tag">Dictation</span></div>
+        </button>
+
+        <button class="activity-card" id="act_meeting_discord" onclick="selectActivity('meeting_discord')">
+          <span class="act-check" data-sf="checkCircle"></span>
+          <div class="act-icon"><span data-sf="video" class="sf-lg"></span></div>
+          <div class="act-title">Họp Online &amp; Gọi Thoại</div>
+          <div class="act-desc">Giọng nói rõ nét, trầm ấm tự nhiên và chặn tiếng quạt, bàn phím hay người nói chuyện trong phòng.</div>
+          <div class="act-tags"><span class="act-tag">Zoom</span><span class="act-tag">Meet</span><span class="act-tag">Teams</span><span class="act-tag">Discord</span></div>
+        </button>
+
+        <button class="activity-card green" id="act_karaoke_ktv" onclick="selectActivity('karaoke_ktv')">
+          <span class="act-check" data-sf="checkCircle"></span>
+          <div class="act-icon green"><span data-sf="headphones" class="sf-lg"></span></div>
+          <div class="act-title">Hát Karaoke Tai Nghe</div>
+          <div class="act-desc">Độ trễ siêu thấp dưới 12 ms không vấp nhịp, đầy đủ vang Reverb phòng hát, Echo và AI tách lời bài hát.</div>
+          <div class="act-tags"><span class="act-tag">KTV</span><span class="act-tag">Bolero</span><span class="act-tag">Ballad</span><span class="act-tag">Thu WAV</span></div>
+        </button>
+
+        <button class="activity-card amber" id="act_karaoke_speaker" onclick="selectActivity('karaoke_speaker')">
+          <span class="act-check" data-sf="checkCircle"></span>
+          <div class="act-icon amber"><span data-sf="speakerWave" class="sf-lg"></span></div>
+          <div class="act-title">Hát Karaoke Loa Ngoài</div>
+          <div class="act-desc">Phát giọng trực tiếp ra loa của bạn kèm bộ Chống Hú Vang Số tự động cắt rít cho micro condenser nhạy.</div>
+          <div class="act-tags"><span class="act-tag">Chống hú +4.5Hz</span><span class="act-tag">4-Notch tự động</span></div>
+        </button>
+      </div>
+    </div>
+
+    <!-- Step 2: Two-Column Smart Control & Cross-Platform Connection -->
+    <div class="simple-deck">
+
+      <!-- LEFT: Live Voice Check + 3 Plain-Language Controls + Context Smart Tile -->
+      <div class="card">
+        <div class="card-hd">
+          <div class="card-title"><span data-sf="waveform"></span> 2. Tinh chỉnh nhanh giọng nói</div>
+          <button class="glass-btn" id="btnQuickListen" onclick="toggleQuickListen()" title="Bật/tắt nghe thử giọng bạn qua tai nghe hoặc loa">
+            <span data-sf="headphones" class="sf-sm"></span> <span id="quickListenTxt">Nghe thử giọng tôi</span>
+          </button>
+        </div>
+
+        <!-- Siri-Style Reactive Voice Waveform -->
+        <div class="voice-stage">
+          <canvas id="voiceVizCanvas" width="220" height="46"></canvas>
+          <div class="voice-meta">
+            <div class="voice-meta-title">
+              <span id="voiceStateBadge" class="badge green">Sẵn sàng</span>
+              <span id="voiceStateHeadline" style="font-size:13px">Micro đã kết nối</span>
+            </div>
+            <div class="voice-meta-sub" id="voiceStateDesc">Hãy nói thử vào micro rời của bạn để thấy sóng âm chuyển động.</div>
+          </div>
+        </div>
+
+        <!-- 3 Human-Language Sliders -->
+        <div class="big-control">
+          <div class="big-ctrl-top">
+            <span class="big-ctrl-lbl"><span data-sf="mic" class="sf-sm"></span> Độ lớn Micro</span>
+            <span class="big-ctrl-val" id="s_gain_val">+4.0 dB</span>
+          </div>
+          <input type="range" id="s_gain" min="-6" max="20" step="0.5" oninput="onSimpleGain(this.value)">
+          <div class="big-ctrl-ends"><span>Nhỏ nhẹ</span><span>Chuẩn</span><span>Rất to</span></div>
+        </div>
+
+        <!-- Slider 2 adapts cleanly: Noise/Voice Isolation for AI/Meeting vs Reverb/Echo for Karaoke -->
+        <div class="big-control" id="s_block_ai_clean">
+          <div class="big-ctrl-top">
+            <span class="big-ctrl-lbl"><span data-sf="sparkles" class="sf-sm"></span> Lọc tiếng ồn &amp; giọng người bên cạnh</span>
+            <span class="big-ctrl-val" id="s_clean_val">100%</span>
+          </div>
+          <input type="range" id="s_clean" min="0" max="100" step="5" oninput="onSimpleClean(this.value)">
+          <div class="big-ctrl-ends"><span>Tắt lọc (Âm gốc)</span><span>Cân bằng</span><span>Siêu sạch (Khuyên dùng)</span></div>
+        </div>
+
+        <div class="big-control" id="s_block_karaoke_fx" style="display:none">
+          <div class="big-ctrl-top">
+            <span class="big-ctrl-lbl"><span data-sf="musicNote" class="sf-sm"></span> Độ vang Karaoke (Reverb &amp; Echo)</span>
+            <span class="big-ctrl-val" id="s_fx_val" style="color:var(--amber)">Vừa (KTV)</span>
+          </div>
+          <input type="range" id="s_fx" min="0" max="100" step="2" oninput="onSimpleKaraokeFx(this.value)">
+          <div class="big-ctrl-ends"><span>Giọng mộc</span><span>Nhạc trẻ KTV</span><span>Bolero vang sâu</span></div>
+        </div>
+
+        <div class="big-control">
+          <div class="big-ctrl-top">
+            <span class="big-ctrl-lbl"><span data-sf="dial" class="sf-sm"></span> Màu giọng nói</span>
+            <span class="big-ctrl-val" id="s_tone_val">Cân bằng rõ nét</span>
+          </div>
+          <input type="range" id="s_tone" min="-100" max="100" step="5" value="20" oninput="onSimpleTone(this.value)" ondblclick="this.value=20;onSimpleTone(20)">
+          <div class="big-ctrl-ends"><span>Trầm ấm (Radio)</span><span>Tự nhiên</span><span>Trong sáng (Bay giọng)</span></div>
+        </div>
+
+        <!-- Context-Smart Helper Panel: Voice Lock (AI/Meeting) OR Anti-Feedback Shield (Speaker) OR Karaoke Styles -->
+        <div id="simpleSmartTile" style="margin-top:12px">
+          <!-- Voice Lock Card (AI & Meeting) -->
+          <div id="tileVoiceLock" class="big-control" style="border-color:rgba(10,132,255,0.28);background:var(--blue-soft)">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+              <div>
+                <div style="font-weight:600;font-size:13px;display:flex;align-items:center;gap:6px">
+                  <span data-sf="lock" class="sf-sm"></span> Khóa chỉ giữ riêng giọng của bạn (Voice Lock)
+                </div>
+                <div style="font-size:11.5px;color:var(--text-2);margin-top:2px" id="simpleEnrollStatus">Ngồi quán cafe hay nhà đông người? Ghi 4 giây giọng bạn để AI bỏ qua mọi giọng nói khác.</div>
+              </div>
+              <div style="display:flex;gap:6px">
+                <button class="action-btn primary" onclick="enrollVoice()"><span data-sf="mic" class="sf-sm"></span> Ghi 4s giọng tôi</button>
+                <button class="action-btn" onclick="clearVoice()">Tắt khóa</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Anti-Feedback Card (Speaker Karaoke) -->
+          <div id="tileSpeakerShield" class="big-control" style="display:none;border-color:rgba(255,159,10,0.4);background:var(--amber-soft)">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+              <div>
+                <div style="font-weight:600;font-size:13px;display:flex;align-items:center;gap:6px">
+                  <span data-sf="shieldCheck" class="sf-sm"></span> Chống Hú Vang Số đang bảo vệ loa ngoài
+                </div>
+                <div style="font-size:11.5px;color:var(--text-2);margin-top:2px" id="simpleFeedbackText">Tự động dịch tần +4.5 Hz và cắt đỉnh rít trong 64 ms. Đặt micro quay lưng về phía loa để đạt hiệu quả cao nhất.</div>
+              </div>
+              <button class="action-btn" onclick="clearFeedbackNotches()">Xả bộ lọc hú</button>
+            </div>
+          </div>
+
+          <!-- Karaoke Style Sub-Chips (Headphone Karaoke) -->
+          <div id="tileKaraokeStyles" style="display:none;gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px">
+            <span style="font-size:11.5px;color:var(--text-2);font-weight:600">Chất giọng Karaoke:</span>
+            <button class="chip" onclick="selectActivity('karaoke_ktv')">Nhạc Trẻ KTV</button>
+            <button class="chip" onclick="selectActivity('bolero_tru_tinh')">Bolero / Trữ Tình</button>
+            <button class="chip" onclick="selectActivity('studio_ballad')">Ballad Mộc</button>
+            <button class="chip" onclick="selectActivity('raw_bypass')">So sánh mic gốc</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Device Picker + Multi-Platform Setup Guide (AI, Zoom, Meet, Teams, Discord, Zalo, OBS) -->
+      <div class="card">
+        <div class="card-hd">
+          <div class="card-title"><span data-sf="cable"></span> 3. Kết nối ứng dụng Họp &amp; AI</div>
+          <span class="badge green" id="vCableBadge"><span data-sf="checkCircle" class="sf-sm"></span> Micro ảo sẵn sàng</span>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">
+          <div class="field">
+            <label><span data-sf="mic" class="sf-sm"></span> Micro rời của bạn</label>
+            <select id="s_selInput" onchange="applySimpleRouting()"></select>
+          </div>
+          <div class="field">
+            <label><span data-sf="speakerWave" class="sf-sm"></span> Loa hoặc Tai nghe</label>
+            <select id="s_selMonitor" onchange="applySimpleRouting()"></select>
+          </div>
+        </div>
+
+        <div class="section-eyebrow" style="margin-top:4px">Chọn ứng dụng bạn muốn dùng micro sạch</div>
+        <div class="app-tabs" id="appGuideTabs">
+          <button class="app-tab active" onclick="showAppGuide('ai', this)">ChatGPT · Gemini · Claude</button>
+          <button class="app-tab" onclick="showAppGuide('zoom', this)">Zoom</button>
+          <button class="app-tab" onclick="showAppGuide('meet', this)">Google Meet</button>
+          <button class="app-tab" onclick="showAppGuide('teams', this)">MS Teams</button>
+          <button class="app-tab" onclick="showAppGuide('discord', this)">Discord</button>
+          <button class="app-tab" onclick="showAppGuide('zalo', this)">Zalo · Messenger</button>
+          <button class="app-tab" onclick="showAppGuide('obs', this)">OBS · Livestream</button>
+        </div>
+
+        <div class="guide-box" id="appGuideContent"></div>
+
+        <div id="micBrandBanner" class="big-control" style="margin-top:10px;border-color:var(--gold-line);background:var(--gold-soft);display:none">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <div style="font-size:11.5px;line-height:1.4">
+              <strong style="color:var(--gold-hi)">Nâng cấp tên Micro hiển thị:</strong> Đổi tên <code>CABLE Output</code> thành <b>SONAIRE Studio Mic (SONAIRE by BenniX)</b> cho chuyên nghiệp.
+            </div>
+            <button class="action-btn gold" id="btnBrandMicCard" onclick="brandVirtualMic()" style="padding:6px 11px;font-size:11.5px">
+              Đổi tên ngay
+            </button>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+          <button class="action-btn primary" style="flex:1" onclick="openSoundSettings()">
+            <span data-sf="settings" class="sf-sm"></span> Mở Cài Đặt Micro Hệ Thống
+          </button>
+          <button class="action-btn" onclick="refreshDevices()">
+            <span data-sf="refresh" class="sf-sm"></span> Quét lại thiết bị
+          </button>
+        </div>
+        <div class="status-line" id="platformSupportLine" style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <span>Đa nền tảng: Windows (SONAIRE Mic) · macOS (BlackHole) · Linux (PipeWire)</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================================================================
+       VIEW 2: DEDICATED KARAOKE STAGE (YOUTUBE / SPOTIFY + 0% ADS + LYRICS + AI SCULPTOR)
+       ================================================================== -->
+  <section id="viewKaraoke" style="display:none;flex-direction:column;gap:12px">
+    <div class="stage-bar">
+      <div class="stage-sources">
+        <button class="src-pill active" id="src_ytmusic" onclick="switchStagePlatform('ytmusic')">
+          <span data-sf="musicNote" class="sf-sm"></span> YouTube Music
+        </button>
+        <button class="src-pill" id="src_youtube" onclick="switchStagePlatform('youtube')">
+          <span data-sf="video" class="sf-sm"></span> YouTube
+        </button>
+        <button class="src-pill" id="src_spotify" onclick="switchStagePlatform('spotify')">
+          <span data-sf="waveform" class="sf-sm"></span> Spotify
+        </button>
+        <button class="src-pill" id="src_local" onclick="switchStagePlatform('local')">
+          <span data-sf="headphones" class="sf-sm"></span> Nhạc trên máy
+        </button>
+      </div>
+
+      <form class="stage-search-wrap" onsubmit="event.preventDefault();searchOnStage()">
+        <input class="stage-input" id="stageSearchInput" type="text" placeholder="Tìm bài hát trên YouTube / Spotify..." />
+        <button class="action-btn gold" type="submit" style="padding:6px 12px;font-size:11.5px;border-radius:999px">Tìm</button>
+      </form>
+
+      <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap">
+        <button class="chip" onclick="stageAction('back')" title="Trang trước">←</button>
+        <button class="chip" onclick="stageAction('reload')" title="Tải lại">↻</button>
+        <button class="chip" id="btnLyricsFocus" onclick="toggleLyricsFocus()">Tập trung Lời</button>
+        <span class="badge green" id="adShieldPill" title="Bộ lọc chặn quảng cáo cấp mạng Chromium + uBlock Scriptlet tích hợp sẵn">
+          <span data-sf="shieldCheck" class="sf-sm"></span> Chặn QC 100% · <b id="adsBlockedNum">0</b>
+        </span>
+      </div>
+    </div>
+
+    <div class="stage-grid" id="stageGrid">
+      <!-- LEFT: NATIVE EMBEDDED YOUTUBE / SPOTIFY WEBVIEW2 (OR LOCAL FILE DECK) -->
+      <div class="card stage-media-card">
+        <div class="stage-media-hd">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0">
+            <span class="badge blue" id="stagePlatformBadge">YouTube Music</span>
+            <span style="font-size:11.5px;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis" id="stageCaptureNote">Đăng nhập tài khoản YouTube / Spotify trực tiếp tại đây — lưu đăng nhập tự động.</span>
+          </div>
+          <span class="badge green" id="stageAiStreamBadge" style="display:none">● AI Tách Giọng Live</span>
+        </div>
+
+        <div class="stage-webview-host" id="stageWebviewHost">
+          <div id="stageDesktopPlaceholder">
+            <img src="/assets/brand/symbol-champagne.svg" alt="" style="width:44px;height:44px;opacity:0.85;margin-bottom:6px" />
+            <div style="font-size:15px;font-weight:600">Đang khởi động Sân Khấu Karaoke Không Quảng Cáo...</div>
+            <div style="font-size:12px;color:var(--text-2);max-width:380px;line-height:1.5;margin:4px auto 0">
+              Hỗ trợ đăng nhập trực tiếp <b>YouTube, YouTube Music &amp; Spotify</b> với lá chắn chặn 100% quảng cáo tích hợp sẵn.
+            </div>
+          </div>
+
+          <div id="stageLocalDeck" style="display:none;width:100%;max-width:440px">
+            <div style="background:var(--well);border:1.5px dashed var(--gold-line);border-radius:20px;padding:28px 20px;display:flex;flex-direction:column;align-items:center;gap:12px">
+              <div class="act-icon amber" style="width:52px;height:52px;border-radius:16px"><span data-sf="musicNote" class="sf-xl"></span></div>
+              <div style="font-size:16px;font-weight:700">Hát Karaoke với file nhạc trên máy</div>
+              <div style="font-size:12px;color:var(--text-2);line-height:1.5">
+                Hỗ trợ MP3, WAV, FLAC, OGG, M4A. SONAIRE AI tự tách Beat &amp; Vocal để bạn tắt tiếng gốc, tách đoạn Rap, hoặc song ca Nam/Nữ.
+              </div>
+              <button class="action-btn gold" onclick="document.getElementById('karaokeFile').click()">
+                <span data-sf="musicNote" class="sf-sm"></span> Chọn bài hát từ máy tính
+              </button>
+              <div class="status-line" id="stageLocalTrackInfo" style="width:100%;text-align:center">Chưa nạp file nhạc</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="stage-spotify-banner" id="spotifyDrmBanner">
+          <span><b>Spotify DRM:</b> Lời karaoke đang đồng bộ tự động! Để tách tiếng gốc / Rap / Nam-Nữ bằng AI thời gian thực, mở bản khớp trên YouTube Music:</span>
+          <button class="action-btn gold" style="padding:5px 11px;font-size:11.5px" onclick="bridgeSpotifyToYtMusic()">Tách AI bài này trên YT Music</button>
+        </div>
+      </div>
+
+      <!-- RIGHT: REAL SYNCED LYRICS + 6-MODE AI VOCAL SCULPTOR + LIVE VOCAL RADAR -->
+      <div class="stage-right-col">
+        <div class="card compact lyrics-card">
+          <div class="lyrics-hd">
+            <div class="lyrics-song-meta">
+              <div class="lyrics-song-title" id="lyricsTrackTitle">Chọn một bài hát để hiển thị lời chạy thật</div>
+              <div class="lyrics-song-artist" id="lyricsTrackArtist">Tự động tìm &amp; đồng bộ lời karaoke chuẩn từng mili-giây</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
+              <span class="badge blue" id="lyricsSourceBadge">Chờ bài hát</span>
+              <button class="chip" style="padding:2px 8px;font-size:11px" onclick="nudgeLyricsOffset(-0.2)" title="Chữ chạy sớm hơn 0.2s">-0.2s</button>
+              <span style="font-family:var(--font-mono);font-size:10.5px;color:var(--text-2)" id="lyricsOffsetVal">0.0s</span>
+              <button class="chip" style="padding:2px 8px;font-size:11px" onclick="nudgeLyricsOffset(0.2)" title="Chữ chạy chậm hơn 0.2s">+0.2s</button>
+            </div>
+          </div>
+
+          <form style="display:flex;gap:6px;margin-top:8px" onsubmit="event.preventDefault();manualSearchLyrics()">
+            <input class="stage-input" id="lyricsManualInput" type="text" placeholder="Tìm hoặc sửa tên bài hát để lấy lời chuẩn xác..." style="padding:5px 10px;font-size:11.5px" />
+            <button class="action-btn" type="submit" style="padding:6px 14px;font-size:11.5px;border-radius:999px;white-space:nowrap;flex-shrink:0">Tải lời</button>
+          </form>
+
+          <div class="lyrics-viewport" id="lyricsViewport">
+            <div class="lyrics-empty">
+              Bấm phát bất kỳ bài hát nào trên <b>YouTube Music, YouTube, Spotify</b> hoặc file trên máy — <b>SONAIRE</b> sẽ tự động tải lời chạy karaoke và tô sáng ánh vàng champagne theo từng câu hát của bạn.
+            </div>
+          </div>
+        </div>
+
+        <div class="card compact" style="border-color:var(--gold-line)">
+          <div class="card-hd" style="margin-bottom:6px">
+            <div class="card-title"><span data-sf="sparkles"></span> AI Tách Giọng Thông Minh (Real-Time)</div>
+            <span class="badge amber" id="stageVocalModeBadge">Tắt tiếng gốc</span>
+          </div>
+
+          <div class="sculpt-grid">
+            <button class="sculpt-btn active" id="vf_mute_all" onclick="setVocalFilterMode('mute_all')">
+              <strong>Tắt tiếng gốc</strong><span>Beat Karaoke 100%</span>
+            </button>
+            <button class="sculpt-btn" id="vf_mute_rap" onclick="setVocalFilterMode('mute_rap')">
+              <strong>Tắt đoạn Rap</strong><span>Giữ nguyên đoạn hát</span>
+            </button>
+            <button class="sculpt-btn" id="vf_mute_singing" onclick="setVocalFilterMode('mute_singing')">
+              <strong>Tắt đoạn Hát</strong><span>Giữ nguyên đoạn Rap</span>
+            </button>
+            <button class="sculpt-btn" id="vf_mute_male" onclick="setVocalFilterMode('mute_male')">
+              <strong>Tắt giọng Nam</strong><span>Song ca · Giữ giọng Nữ</span>
+            </button>
+            <button class="sculpt-btn" id="vf_mute_female" onclick="setVocalFilterMode('mute_female')">
+              <strong>Tắt giọng Nữ</strong><span>Song ca · Giữ giọng Nam</span>
+            </button>
+            <button class="sculpt-btn" id="vf_off" onclick="setVocalFilterMode('off')">
+              <strong>Giữ giọng gốc</strong><span>Nghe bản nguyên gốc</span>
+            </button>
+          </div>
+
+          <div class="radar-strip">
+            <span id="radarStatusText">AI Radar: Đang chờ tín hiệu bài hát...</span>
+            <div style="display:flex;align-items:center;gap:7px">
+              <span style="font-size:10.5px;color:var(--text-3)">Giọng gốc:</span>
+              <div class="radar-meter"><div class="radar-meter-fill" id="radarGainFill"></div></div>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:10px">
+            <div class="slider-row" style="margin:0">
+              <div class="slider-hd"><span>Độ nhạy tách</span><span class="val" id="v_stage_sens">55%</span></div>
+              <input type="range" id="stage_sens" min="0" max="100" step="5" value="55" oninput="onStageSens(this.value)">
+            </div>
+            <div class="slider-row" style="margin:0">
+              <div class="slider-hd"><span>Ca sĩ mồi</span><span class="val" id="v_stage_guide">0%</span></div>
+              <input type="range" id="stage_guide" min="0" max="100" step="2" value="0" oninput="onStageGuide(this.value)">
+            </div>
+            <div class="slider-row" style="margin:0">
+              <div class="slider-hd"><span>Tông nhạc</span><span class="val" id="v_stage_key">0 st</span></div>
+              <input type="range" id="stage_key" min="-6" max="6" step="1" value="0" oninput="onStageKey(this.value)" ondblclick="this.value=0;onStageKey(0)">
+            </div>
+          </div>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-top:10px;padding-top:9px;border-top:1px solid var(--hairline)">
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button class="chip" onclick="selectActivity('karaoke_ktv')">Tai nghe KTV (&lt;12ms)</button>
+              <button class="chip" onclick="selectActivity('karaoke_speaker')">Loa ngoài (Chống Hú)</button>
+              <button class="chip" onclick="selectActivity('bolero_tru_tinh')">Bolero vang sâu</button>
+            </div>
+            <button class="action-btn" style="padding:5px 11px;font-size:11.5px" onclick="stageAction('play_pause')">
+              <span data-sf="play" class="sf-sm"></span> Phát / Dừng
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================================================================
+       VIEW 3: PRO STUDIO CONSOLE (Full Logic-Pro Soundcard Control)
+       ================================================================== -->
+  <section id="viewPro" style="display:none;flex-direction:column;gap:12px">
+
+    <section class="card compact">
+      <div class="pro-routing">
+        <div class="field">
+          <label><span data-sf="mic" class="sf-sm"></span> Micro đầu vào</label>
+          <select id="selInput" onchange="applyRouting()"></select>
+        </div>
+        <div class="field">
+          <label><span data-sf="speakerWave" class="sf-sm"></span> Bus B — Loa ngoài / Tai nghe</label>
+          <select id="selMonitor" onchange="applyRouting()"></select>
+        </div>
+        <div class="field">
+          <label><span data-sf="cable" class="sf-sm"></span> Bus A — Micro ảo</label>
+          <select id="selVmic" onchange="applyRouting()"></select>
+        </div>
+        <div class="field">
+          <label><span data-sf="bolt" class="sf-sm"></span> Lõi xử lý âm thanh</label>
+          <select id="selCompute" onchange="applyRouting()">
+            <option value="NATIVE">Rust SIMD 48 kHz (10 ms · 0% GPU)</option>
+          </select>
+        </div>
+        <button class="action-btn" onclick="refreshDevices()"><span data-sf="refresh" class="sf-sm"></span> Quét</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--hairline)">
+        <span style="font-size:11px;font-weight:600;color:var(--text-3);margin-right:4px">Preset:</span>
+        <div id="presetList" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+      </div>
+    </section>
+
+    <section class="console-grid">
+      <!-- COL 1: ANTI-FEEDBACK + PREAMP + SONAIRE ACOUSTIC AI -->
+      <div class="col">
+        <div class="card compact" id="speakerCard">
+          <div class="card-hd">
+            <div class="card-title"><span data-sf="shieldCheck"></span> Chống Hú Vang Số</div>
+            <label class="apple-sw amber"><input type="checkbox" id="p_feedback_enabled" onchange="pushParams()"><span class="apple-track"></span></label>
+          </div>
+          <div class="knobs-row two">
+            <div class="knob-unit" data-knob="feedback_shift_hz" data-min="0" data-max="8" data-step="0.5" data-def="4.5" data-unit=" Hz" data-color="amber">
+              <div class="knob-dial"></div><div class="knob-name">Dịch tần Hilbert</div><div class="knob-val" id="kv_feedback_shift_hz">+4.5 Hz</div>
+            </div>
+            <div class="knob-unit" data-knob="feedback_sensitivity" data-min="0" data-max="1" data-step="0.05" data-def="0.65" data-pct="1" data-color="amber">
+              <div class="knob-dial"></div><div class="knob-name">Độ nhạy cắt hú</div><div class="knob-val" id="kv_feedback_sensitivity">65%</div>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+            <label class="apple-sw amber"><input type="checkbox" id="p_feedback_auto_notch" onchange="pushParams()"><span class="apple-track"></span>4-Notch tự động</label>
+            <button class="chip" style="padding:3px 9px;font-size:11px" onclick="clearFeedbackNotches()">Xả khóa</button>
+          </div>
+          <div class="notch-tray" id="notchTray"><span>Tắt (Bật khi phát ra loa ngoài)</span></div>
+        </div>
+
+        <div class="card compact">
+          <div class="card-hd">
+            <div class="card-title"><span data-sf="mic"></span> Preamp &amp; Noise Gate</div>
+            <span class="badge green" id="gateLed">OPEN</span>
+          </div>
+          <div class="knobs-row">
+            <div class="knob-unit" data-knob="input_gain_db" data-min="-12" data-max="24" data-step="0.5" data-def="4" data-unit=" dB" data-color="green">
+              <div class="knob-dial"></div><div class="knob-name">Mic Gain</div><div class="knob-val" id="kv_input_gain_db">+4.0 dB</div>
+            </div>
+            <div class="knob-unit" data-knob="hpf_freq_hz" data-min="60" data-max="180" data-step="5" data-def="95" data-unit=" Hz" data-color="blue">
+              <div class="knob-dial"></div><div class="knob-name">Low-Cut HPF</div><div class="knob-val" id="kv_hpf_freq_hz">95 Hz</div>
+            </div>
+            <div class="knob-unit" data-knob="gate_threshold_db" data-min="-70" data-max="-18" data-step="1" data-def="-44" data-unit=" dB" data-color="blue">
+              <div class="knob-dial"></div><div class="knob-name">Ngưỡng Gate</div><div class="knob-val" id="kv_gate_threshold_db">-44 dB</div>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px">
+            <label class="apple-sw"><input type="checkbox" id="p_hpf_enabled" onchange="pushParams()"><span class="apple-track"></span>HPF</label>
+            <label class="apple-sw"><input type="checkbox" id="p_gate_enabled" onchange="pushParams()"><span class="apple-track"></span>Gate</label>
+            <label class="apple-sw"><input type="checkbox" id="p_phase_invert" onchange="pushParams()"><span class="apple-track"></span>Ø Pha</label>
+            <label class="apple-sw"><input type="checkbox" id="p_input_mute" onchange="pushParams()"><span class="apple-track"></span>Mute</label>
+          </div>
+        </div>
+
+        <div class="card compact">
+          <div class="card-hd">
+            <div class="card-title"><span data-sf="sparkles"></span> SONAIRE Core 48 kHz (BenniX)</div>
+            <span class="badge blue" id="aiModeBadge">48k Studio</span>
+          </div>
+          <div class="field" style="margin-bottom:10px">
+            <select id="p_ai_model" onchange="pushParams()">
+              <option value="se_base_48k">SONAIRE Core 48k · Studio (10 ms)</option>
+              <option value="se_pro_48k">SONAIRE Core 48k · Pro Dereverb</option>
+              <option value="base_16k">SONAIRE Ultra-Light 48k (&lt;0.3% CPU)</option>
+              <option value="voice_lock_16k">SONAIRE VoiceLock-48 (Khóa giọng)</option>
+              <option value="bypass">Bypass (Âm thanh gốc)</option>
+            </select>
+          </div>
+          <div class="slider-row">
+            <div class="slider-hd"><span>Mức lọc tạp âm &amp; giọng lạ</span><span class="val" id="v_ai_suppression_pct">100%</span></div>
+            <input type="range" id="p_ai_suppression_pct" min="0" max="100" step="1" oninput="pushParams()">
+          </div>
+          <div style="display:flex;justify-content:space-between;margin:8px 0 10px">
+            <label class="apple-sw blue"><input type="checkbox" id="p_ai_input_gain_guard" onchange="pushParams()"><span class="apple-track"></span>Gain Guard</label>
+            <label class="apple-sw blue"><input type="checkbox" id="p_ai_idle_power_save" onchange="pushParams()"><span class="apple-track"></span>Tiết kiệm</label>
+          </div>
+          <div style="padding-top:9px;border-top:1px solid var(--hairline)">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;gap:6px">
+              <span style="font-size:11.5px;font-weight:600;display:flex;align-items:center;gap:5px"><span data-sf="lock" class="sf-sm"></span> Voice Lock</span>
+              <select id="p_ai_voice_lock_mode" onchange="pushParams()" style="width:auto;padding:4px 8px;font-size:11px">
+                <option value="keep">Chỉ giữ giọng tôi</option>
+                <option value="mute">Tắt giọng đã lưu</option>
+                <option value="neutral">Lọc ồn chung</option>
+              </select>
+            </div>
+            <div style="display:flex;gap:6px">
+              <button class="action-btn primary" style="flex:1" onclick="enrollVoice()"><span data-sf="mic" class="sf-sm"></span> Ghi 4s giọng tôi</button>
+              <button class="action-btn" onclick="clearVoice()">Xóa</button>
+            </div>
+            <div class="status-line" id="enrollStatus">Chưa đăng ký giọng</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- COL 2: CHANNEL EQ + DYNAMICS -->
+      <div class="col">
+        <div class="card compact">
+          <div class="card-hd">
+            <div class="card-title"><span data-sf="waveform"></span> Channel EQ (4-Band Studio)</div>
+            <label class="apple-sw blue"><input type="checkbox" id="p_eq_enabled" onchange="pushParams()"><span class="apple-track"></span></label>
+          </div>
+          <div class="eq-wrap">
+            <canvas id="eqCanvas" width="420" height="142"></canvas>
+            <div class="eq-hint">Kéo trực tiếp các điểm màu</div>
+          </div>
+          <div class="knobs-row four">
+            <div class="knob-unit" data-knob="eq_low_db" data-min="-12" data-max="12" data-step="0.5" data-def="0" data-unit=" dB" data-color="blue"><div class="knob-dial"></div><div class="knob-name">Low 120Hz</div><div class="knob-val" id="kv_eq_low_db">0.0 dB</div></div>
+            <div class="knob-unit" data-knob="eq_mud_db" data-min="-12" data-max="12" data-step="0.5" data-def="-3" data-unit=" dB" data-color="purple"><div class="knob-dial"></div><div class="knob-name">Mud 320Hz</div><div class="knob-val" id="kv_eq_mud_db">-3.0 dB</div></div>
+            <div class="knob-unit" data-knob="eq_presence_db" data-min="-12" data-max="12" data-step="0.5" data-def="3.5" data-unit=" dB" data-color="green"><div class="knob-dial"></div><div class="knob-name">Mid 3.2kHz</div><div class="knob-val" id="kv_eq_presence_db">+3.5 dB</div></div>
+            <div class="knob-unit" data-knob="eq_air_db" data-min="-12" data-max="12" data-step="0.5" data-def="1.5" data-unit=" dB" data-color="amber"><div class="knob-dial"></div><div class="knob-name">Air 10kHz</div><div class="knob-val" id="kv_eq_air_db">+1.5 dB</div></div>
+          </div>
+        </div>
+
+        <div class="card compact">
+          <div class="card-hd">
+            <div class="card-title"><span data-sf="bolt"></span> Compressor · De-Esser · Tube</div>
+            <label class="apple-sw amber"><input type="checkbox" id="p_comp_enabled" onchange="pushParams()"><span class="apple-track"></span></label>
+          </div>
+          <div class="slider-hd"><span>Gain Reduction</span><span class="val" id="v_gr_db" style="color:var(--amber)">0.0 dB</span></div>
+          <div class="gr-bar"><div class="gr-fill" id="grFill"></div></div>
+          <div class="knobs-row">
+            <div class="knob-unit" data-knob="comp_threshold_db" data-min="-36" data-max="0" data-step="1" data-def="-18" data-unit=" dB" data-color="amber"><div class="knob-dial"></div><div class="knob-name">Threshold</div><div class="knob-val" id="kv_comp_threshold_db">-18 dB</div></div>
+            <div class="knob-unit" data-knob="comp_ratio" data-min="1.2" data-max="10" data-step="0.1" data-def="3.5" data-unit=":1" data-color="amber"><div class="knob-dial"></div><div class="knob-name">Ratio</div><div class="knob-val" id="kv_comp_ratio">3.5:1</div></div>
+            <div class="knob-unit" data-knob="comp_makeup_db" data-min="0" data-max="16" data-step="0.5" data-def="3.5" data-unit=" dB" data-color="green"><div class="knob-dial"></div><div class="knob-name">Makeup</div><div class="knob-val" id="kv_comp_makeup_db">+3.5 dB</div></div>
+          </div>
+          <div class="knobs-row two" style="margin-bottom:8px">
+            <div class="knob-unit" data-knob="deesser_amount" data-min="0" data-max="1" data-step="0.05" data-def="0.45" data-pct="1" data-color="blue"><div class="knob-dial"></div><div class="knob-name">De-Esser</div><div class="knob-val" id="kv_deesser_amount">45%</div></div>
+            <div class="knob-unit" data-knob="warmth_amount" data-min="0" data-max="1" data-step="0.02" data-def="0.05" data-pct="1" data-color="amber"><div class="knob-dial"></div><div class="knob-name">Tube Warmth</div><div class="knob-val" id="kv_warmth_amount">5%</div></div>
+          </div>
+          <label class="apple-sw blue"><input type="checkbox" id="p_deesser_enabled" onchange="pushParams()"><span class="apple-track"></span>Bật De-Esser dịu âm s/sh</label>
+        </div>
+      </div>
+
+      <!-- COL 3: REVERB + ECHO + PITCH -->
+      <div class="col">
+        <div class="card compact">
+          <div class="card-hd">
+            <div class="card-title"><span data-sf="musicNote"></span> Studio Stereo Reverb</div>
+            <label class="apple-sw amber"><input type="checkbox" id="p_reverb_enabled" onchange="pushParams()"><span class="apple-track"></span></label>
+          </div>
+          <div class="knobs-row">
+            <div class="knob-unit" data-knob="reverb_mix" data-min="0" data-max="0.80" data-step="0.01" data-def="0.30" data-pct="1" data-color="amber"><div class="knob-dial"></div><div class="knob-name">Reverb Mix</div><div class="knob-val" id="kv_reverb_mix">0%</div></div>
+            <div class="knob-unit" data-knob="reverb_room_size" data-min="0.15" data-max="0.96" data-step="0.01" data-def="0.68" data-pct="1" data-color="amber"><div class="knob-dial"></div><div class="knob-name">Hall Size</div><div class="knob-val" id="kv_reverb_room_size">68%</div></div>
+            <div class="knob-unit" data-knob="reverb_predelay_ms" data-min="0" data-max="110" data-step="2" data-def="28" data-unit=" ms" data-color="blue"><div class="knob-dial"></div><div class="knob-name">Pre-Delay</div><div class="knob-val" id="kv_reverb_predelay_ms">28 ms</div></div>
+          </div>
+          <div class="slider-row">
+            <div class="slider-hd"><span>Damping (Êm đuôi vang)</span><span class="val" id="v_reverb_damping">42%</span></div>
+            <input type="range" id="p_reverb_damping" min="0.05" max="0.90" step="0.02" oninput="pushParams()">
+          </div>
+        </div>
+
+        <div class="card compact">
+          <div class="card-hd">
+            <div class="card-title"><span data-sf="refresh"></span> Echo Delay</div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <label class="apple-sw amber"><input type="checkbox" id="p_echo_ping_pong" onchange="pushParams()"><span class="apple-track"></span>Ping-Pong</label>
+              <label class="apple-sw amber"><input type="checkbox" id="p_echo_enabled" onchange="pushParams()"><span class="apple-track"></span></label>
+            </div>
+          </div>
+          <div class="knobs-row">
+            <div class="knob-unit" data-knob="echo_mix" data-min="0" data-max="0.65" data-step="0.01" data-def="0.16" data-pct="1" data-color="amber"><div class="knob-dial"></div><div class="knob-name">Echo Mix</div><div class="knob-val" id="kv_echo_mix">0%</div></div>
+            <div class="knob-unit" data-knob="echo_time_ms" data-min="80" data-max="550" data-step="5" data-def="215" data-unit=" ms" data-color="blue"><div class="knob-dial"></div><div class="knob-name">Time</div><div class="knob-val" id="kv_echo_time_ms">215 ms</div></div>
+            <div class="knob-unit" data-knob="echo_feedback" data-min="0" data-max="0.70" data-step="0.02" data-def="0.28" data-pct="1" data-color="amber"><div class="knob-dial"></div><div class="knob-name">Feedback</div><div class="knob-val" id="kv_echo_feedback">28%</div></div>
+          </div>
+          <div class="slider-row" style="padding-top:8px;border-top:1px solid var(--hairline)">
+            <div class="slider-hd"><span>Đổi tông giọng FX</span><span class="val" id="v_vocal_pitch_semitones">0 st</span></div>
+            <input type="range" id="p_vocal_pitch_semitones" min="-12" max="12" step="1" oninput="pushParams()" ondblclick="this.value=0;pushParams()">
+          </div>
+          <div class="slider-row">
+            <div class="slider-hd"><span>Auto-Ducking nhạc nền</span><span class="val" id="v_music_ducking">0%</span></div>
+            <input type="range" id="p_music_ducking" min="0" max="0.85" step="0.05" oninput="pushParams()">
+          </div>
+        </div>
+      </div>
+
+      <!-- COL 4: MASTER MIXER & METERS -->
+      <div class="col">
+        <div class="card compact">
+          <div class="card-hd">
+            <div class="card-title"><span data-sf="sliders"></span> Master Dual-Bus</div>
+            <button class="rack-engraving" onclick="openSignatureModal()" title="Chứng nhận chính hãng BenniX">BENNIX ACOUSTIC</button>
+          </div>
+          <div class="meter-bay">
+            <div class="m-col"><div class="m-track"><div class="m-fill" id="mIn"></div></div><div class="m-db" id="dIn">-∞</div><div class="m-lbl">MIC IN</div></div>
+            <div class="m-col"><div class="m-track"><div class="m-fill" id="mAi"></div></div><div class="m-db" id="dAi">-∞</div><div class="m-lbl">AI CLEAN</div></div>
+            <div class="m-col"><div class="m-track"><div class="m-fill" id="mVmic"></div></div><div class="m-db" id="dVmic">-∞</div><div class="m-lbl">BUS A</div></div>
+            <div class="m-col"><div class="m-track"><div class="m-fill" id="mMon"></div></div><div class="m-db" id="dMon">-∞</div><div class="m-lbl">LOA/TN</div></div>
+          </div>
+
+          <div style="font-size:11px;font-weight:600;color:var(--text-2);margin-bottom:5px">Nguồn phát ra Loa / Tai nghe</div>
+          <div class="sub-seg">
+            <button id="btnMonDirect" onclick="setMonitorSource('direct_low_latency')"><span data-sf="bolt" class="sf-sm"></span> Hát &lt;12ms</button>
+            <button id="btnMonPostAi" onclick="setMonitorSource('post_ai')"><span data-sf="sparkles" class="sf-sm"></span> Nghe tiếng AI</button>
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-hd"><span>Vocal Fader</span><span class="val" id="v_vocal_fader_db">0.0 dB</span></div>
+            <input type="range" id="p_vocal_fader_db" min="-24" max="12" step="0.5" oninput="pushParams()">
+          </div>
+          <div class="slider-row">
+            <div class="slider-hd"><label class="apple-sw"><input type="checkbox" id="p_monitor_enabled" onchange="pushParams()"><span class="apple-track"></span>Loa / Tai nghe</label><span class="val" id="v_monitor_volume_db">-3.0 dB</span></div>
+            <input type="range" id="p_monitor_volume_db" min="-36" max="6" step="0.5" oninput="pushParams()">
+          </div>
+          <div class="slider-row">
+            <div class="slider-hd"><label class="apple-sw blue"><input type="checkbox" id="p_virtual_mic_enabled" onchange="pushParams()"><span class="apple-track"></span>Bus A Micro Ảo</label><span class="val" id="v_virtual_mic_volume_db">0.0 dB</span></div>
+            <input type="range" id="p_virtual_mic_volume_db" min="-36" max="6" step="0.5" oninput="pushParams()">
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;margin:10px 0;padding-top:10px;border-top:1px solid var(--hairline)">
+            <label class="apple-sw amber"><input type="checkbox" id="p_send_music_to_virtual_mic" onchange="pushParams()"><span class="apple-track"></span>Gửi kèm Beat ra Bus A</label>
+            <label class="apple-sw blue"><input type="checkbox" id="p_music_latency_sync" onchange="pushParams()"><span class="apple-track"></span>Khớp nhịp Beat với AI</label>
+          </div>
+          <div class="slider-row">
+            <div class="slider-hd"><span>Limiter bảo vệ loa</span><span class="val" id="v_limiter_ceiling_db">-0.5 dBFS</span></div>
+            <input type="range" id="p_limiter_ceiling_db" min="-3.0" max="-0.2" step="0.1" oninput="pushParams()">
+          </div>
+        </div>
+      </div>
+    </section>
+  </section>
+
+  <!-- ENGRAVED LUXURY HARDWARE HALLMARK PLATE (CLICK FOR BENNIX AUTHENTICITY CERTIFICATE) -->
+  <div class="bennix-hallmark" role="button" tabindex="0" onclick="openSignatureModal()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openSignatureModal()}" title="Nhấn để xem chữ ký xác thực &amp; chứng nhận chính hãng BenniX">
+    <div class="hallmark-left">
+      <img src="/assets/brand/symbol-champagne.svg" alt="" />
+      <span>SONAIRE</span>
+      <span style="opacity:0.45">·</span>
+      <span>CRAFTED &amp; SIGNED BY BENNIX</span>
+    </div>
+    <div class="hallmark-rule" aria-hidden="true"></div>
+    <div class="hallmark-right">
+      <span id="hallmarkEdition">EDITION 3.0</span>
+      <span class="hallmark-seal" id="hallmarkSeal">BNX-VERIFIED</span>
+    </div>
+  </div>
+</main>
+
+<!-- LUXURY BENNIX AUTHENTICITY & SIGNATURE CERTIFICATE SHEET -->
+<div class="sig-backdrop" id="signatureModal" onclick="if(event.target===this)closeSignatureModal()">
+  <div class="sig-sheet" role="dialog" aria-modal="true" aria-label="Chứng nhận chính hãng SONAIRE by BenniX">
+    <button class="sig-close" onclick="closeSignatureModal()" title="Đóng">×</button>
+
+    <img class="sig-stacked-logo brand-logo-dark" src="/assets/brand/logo-stacked-dark.svg" alt="SONAIRE by BenniX" />
+    <img class="sig-stacked-logo brand-logo-light" src="/assets/brand/logo-stacked-light.svg" alt="SONAIRE by BenniX" />
+
+    <!-- Bespoke Brushed Champagne-Gold Calligraphic Autograph of BenniX -->
+    <div class="sig-autograph-wrap">
+      <svg class="sig-autograph-svg" viewBox="0 0 260 66" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Chữ ký BenniX">
+        <defs>
+          <linearGradient id="bnxGoldStroke" x1="16" y1="8" x2="244" y2="54" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#C99E60"/>
+            <stop offset="38%" stop-color="#FFE5AF"/>
+            <stop offset="68%" stop-color="#E1BB80"/>
+            <stop offset="100%" stop-color="#B88B4A"/>
+          </linearGradient>
+        </defs>
+        <!-- Stylised fountain-pen calligraphic flourish: BenniX + acoustic underline -->
+        <path class="sig-autograph-path" d="M26 49 C29 31, 35 13, 41 11 C46 9, 61 10, 61 19 C61 27, 45 29, 36 29 C50 28, 66 32, 64 43 C62 52, 41 53, 30 49 M71 39 C78 39, 86 34, 86 29 C86 25, 81 24, 77 27 C72 31, 71 42, 79 44 C85 46, 92 40, 96 34 C98 31, 99 28, 99 42 C102 33, 109 27, 114 29 C118 31, 117 42, 121 43 C125 44, 129 36, 132 31 C134 28, 134 42, 134 42 C138 33, 145 27, 150 29 C154 31, 153 42, 158 43 C163 44, 169 37, 173 29 C174 34, 173 41, 177 43 C181 44, 187 38, 193 30 M174 20 L175.5 20 M196 14 C205 25, 217 37, 229 47 M230 14 C216 26, 202 38, 191 49 M44 58 C96 50, 154 62, 236 52" stroke="url(#bnxGoldStroke)" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div class="sig-autograph-caption">Chữ ký định danh chính hãng · BenniX Acoustic Labs</div>
+    </div>
+
+    <div class="sig-ledger">
+      <div class="sig-cell">
+        <div class="sig-k">Phiên bản sản phẩm</div>
+        <div class="sig-v" id="sigVersion">SONAIRE · Edition 3.0</div>
+      </div>
+      <div class="sig-cell">
+        <div class="sig-k">Trạng thái xác thực</div>
+        <div class="sig-v" id="sigVerifyBadge" style="color:var(--green)">● Chính hãng · Verified</div>
+      </div>
+      <div class="sig-cell">
+        <div class="sig-k">Mã niêm phong BenniX</div>
+        <div class="sig-v mono" id="sigSealCode">BNX-····-····</div>
+      </div>
+      <div class="sig-cell">
+        <div class="sig-k">Đơn vị phát triển</div>
+        <div class="sig-v" id="sigPublisher">BenniX Acoustic Labs</div>
+      </div>
+      <div class="sig-cell full">
+        <div class="sig-k">Dấu vân tay SHA-256 nguyên bản (Anti-Tamper Provenance)</div>
+        <div class="sig-v mono" id="sigFingerprint">········</div>
+      </div>
+    </div>
+
+    <div class="sig-credit">
+      © 2026 BenniX Acoustic Labs. <b>All Rights Reserved.</b><br/>
+      100% lõi âm thanh SONAIRE Core 48 kHz, BenniX VoicePrint-48, Stem Engine, Chống Hú Vang Số &amp; giao diện được thiết kế, lập trình thuần Rust và ký số độc quyền bởi <b>BenniX</b>.<br/>
+      Hỗ trợ kết nối chuẩn thiết bị âm thanh ảo hệ thống (VB-Audio Virtual Cable / BlackHole / PipeWire).
+    </div>
+  </div>
+</div>
+
+<!-- ==================================================================
+     INTERACTIVE FIRST-RUN ONBOARDING, HARDWARE CHECK & MARKETING TOUR
+     ================================================================== -->
+<div class="tour-backdrop" id="tourModal" onclick="if(event.target===this)closeTour(false)">
+  <div class="tour-sheet" role="dialog" aria-modal="true" aria-label="Hướng dẫn thiết lập &amp; khám phá SONAIRE by BenniX">
+    <div class="tour-top">
+      <div style="display:flex;align-items:center;gap:9px">
+        <img src="/assets/brand/symbol-champagne.svg" alt="" style="width:22px;height:22px" />
+        <span style="font-size:11px;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;color:var(--gold)" id="tourStepLabel">CHÀO MỪNG · 1 / 6</span>
+      </div>
+      <div class="tour-dots" id="tourDots">
+        <button class="tour-dot active" onclick="goTourSlide(0)"></button>
+        <button class="tour-dot" onclick="goTourSlide(1)"></button>
+        <button class="tour-dot" onclick="goTourSlide(2)"></button>
+        <button class="tour-dot" onclick="goTourSlide(3)"></button>
+        <button class="tour-dot" onclick="goTourSlide(4)"></button>
+        <button class="tour-dot" onclick="goTourSlide(5)"></button>
+      </div>
+      <button class="chip" style="padding:4px 11px;font-size:11px" onclick="closeTour(true)">Bỏ qua</button>
+    </div>
+
+    <!-- SLIDE 1: LUXURY MARKETING HERO -->
+    <div class="tour-slide active" id="tourSlide0">
+      <div style="text-align:center;padding:4px 0 2px">
+        <img class="sig-stacked-logo brand-logo-dark" src="/assets/brand/logo-stacked-dark.svg" alt="SONAIRE by BenniX" style="height:86px;margin:0 auto 10px" />
+        <img class="sig-stacked-logo brand-logo-light" src="/assets/brand/logo-stacked-light.svg" alt="SONAIRE by BenniX" style="height:86px;margin:0 auto 10px" />
+        <h1 class="tour-hero-h1">Biến mọi chiếc micro thường thành phòng thu triệu đô.</h1>
+        <p class="tour-sub" style="max-width:580px;margin:8px auto 0">
+          Dù bạn đang trò chuyện với <b>ChatGPT · Gemini</b>, họp <b>Zoom · Meet</b> ở quán cafe ồn ào, hay mở tiệc <b>Karaoke YouTube &amp; Spotify không quảng cáo</b> ngay tại phòng — <b>SONAIRE by BenniX</b> xử lý 100% nội bộ bằng lõi thuần Rust độc quyền trong chỉ <b>&lt; 0.3 mili-giây</b> trên mọi máy tính.
+        </p>
+      </div>
+      <div class="tour-cards-3">
+        <div class="tour-feature">
+          <span class="badge green" style="align-self:flex-start">Pure Rust · 0% GPU · 10 ms</span>
+          <strong>Lõi SONAIRE Core 48 kHz Độc Quyền</strong>
+          <p>Viết thuần Rust SIMD 100% bởi BenniX: lọc quạt, khử vang phòng, chặn tiếng bàn phím cơ &amp; khóa vân tay giọng VoicePrint-48 với &lt;1% CPU, 0% VRAM.</p>
+        </div>
+        <div class="tour-feature" style="border-color:var(--gold-line)">
+          <span class="badge amber" style="align-self:flex-start">Karaoke 0% Quảng Cáo</span>
+          <strong>Tách Rap · Nam/Nữ · Chữ chạy</strong>
+          <p>Đăng nhập thẳng YouTube &amp; Spotify, chặn 100% quảng cáo, hiện lời karaoke chạy thật và tách giọng thông minh theo thời gian thực.</p>
+        </div>
+        <div class="tour-feature">
+          <span class="badge blue" style="align-self:flex-start">Chống Hú Vang Số</span>
+          <strong>Hát loa ngoài không rít hú</strong>
+          <p>Tích hợp bộ dịch tần Hilbert +4.5 Hz &amp; 4-Notch tự cắt hú trong 64 ms — tự tin hát micro condenser nhạy ngay trước loa ngoài.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 2: WHY SONAIRE WINS (MARKETING DIFFERENTIATION) -->
+    <div class="tour-slide" id="tourSlide1">
+      <div>
+        <h2 class="tour-hero-h1" style="font-size:21px">Vì sao SONAIRE vượt xa các phần mềm lọc ồn thông thường?</h2>
+        <p class="tour-sub" style="margin-top:4px">Được BenniX Acoustic Labs chế tác lại từ lõi âm thanh không khóa (lock-free WASAPI) để giải quyết 4 nỗi đau lớn nhất khi dùng micro rời.</p>
+      </div>
+      <div class="tour-compare">
+        <div class="tour-cmp-box">
+          <strong style="color:var(--text-2);font-size:13px">Phần mềm lọc ồn phổ thông</strong>
+          <div>• Giọng bị nén méo, nghe như robot khi nói nhỏ hoặc hát.</div>
+          <div>• Tốn 25–40% CPU, làm giật game và ồn quạt laptop.</div>
+          <div>• Không có bộ vang hát Karaoke, không chống hú khi ra loa.</div>
+          <div>• Tắt cửa sổ là mất tiếng; hay phải nghe quảng cáo YouTube khi hát.</div>
+        </div>
+        <div class="tour-cmp-box sonaire">
+          <strong style="color:var(--gold-hi);font-size:13px">SONAIRE by BenniX (Edition 3.0)</strong>
+          <div><b>✓ Giữ nguyên nhạc tính 48 kHz:</b> Lõi MMSE-LSA + Dereverb + 4-Band EQ, De-Esser, Tube Warmth chuẩn phòng thu.</div>
+          <div><b>✓ Siêu nhẹ mọi cấu hình:</b> &lt;1% CPU, <b>0% GPU VRAM</b>, chạy mượt trên mọi chip Intel/AMD/ARM với độ trễ <b>10 ms</b>.</div>
+          <div><b>✓ Bảo mật 100% Offline:</b> Giọng nói xử lý nội bộ trên máy, tuyệt đối không gửi lên mây.</div>
+          <div><b>✓ Chạy ngầm khay hệ thống &amp; 0% QC:</b> Đóng cửa sổ vẫn lọc mic mượt; hát YouTube/Spotify không quảng cáo.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 3: INTERACTIVE STEP 1 — LIVE MICROPHONE & SPEAKER CHECK -->
+    <div class="tour-slide" id="tourSlide2">
+      <div>
+        <h2 class="tour-hero-h1" style="font-size:21px">Bước 1/3 · Kiểm tra Micro rời &amp; Tai nghe của bạn</h2>
+        <p class="tour-sub" style="margin-top:4px">Hãy kiểm tra xem SONAIRE đã bắt đúng micro và nói thử <b>"Alo 1 2 3"</b> để xác nhận tín hiệu vào không bị lỗi.</p>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div class="field">
+          <label><span data-sf="mic" class="sf-sm"></span> Micro đầu vào</label>
+          <select id="t_selInput" onchange="applyTourRouting()"></select>
+        </div>
+        <div class="field">
+          <label><span data-sf="speakerWave" class="sf-sm"></span> Tai nghe hoặc Loa ngoài</label>
+          <select id="t_selMonitor" onchange="applyTourRouting()"></select>
+        </div>
+      </div>
+      <div class="tour-check-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <strong style="font-size:13px">Kiểm tra thu âm trực tiếp</strong>
+          <span class="badge amber" id="tourMicCheckBadge">Đang chờ bạn nói thử "Alo 1 2 3"...</span>
+        </div>
+        <div class="tour-meter-bar"><div class="tour-meter-fill" id="tourVoiceFill"></div></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:var(--text-2)">
+          <span id="tourMicPeakTxt">Mức âm lượng: -∞ dB</span>
+          <button class="chip" onclick="refreshDevices()">Quét lại thiết bị</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 4: INTERACTIVE STEP 2 — VIRTUAL MIC BRANDING & WINDOWS SETUP -->
+    <div class="tour-slide" id="tourSlide3">
+      <div>
+        <h2 class="tour-hero-h1" style="font-size:21px">Bước 2/3 · Định danh &amp; Kết nối Micro ảo SONAIRE</h2>
+        <p class="tour-sub" style="margin-top:4px">Để <b>ChatGPT, Gemini, Zoom, Google Meet, Discord, Zalo</b> nhận giọng đã lọc siêu sạch, bạn chỉ cần chọn Micro ảo của SONAIRE.</p>
+      </div>
+      <div class="tour-check-box" style="border-color:var(--gold-line)">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+          <div>
+            <div style="font-weight:600;font-size:13px">Tên Micro hiển thị trong Windows &amp; ứng dụng họp</div>
+            <div style="font-size:12px;color:var(--text-2);margin-top:2px">Hiện tại: <code id="tourCurrentMicName" style="color:var(--gold-hi)">Đang kiểm tra...</code></div>
+          </div>
+          <span class="badge green" id="tourBrandBadge">Sẵn sàng</span>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="action-btn gold" id="btnTourBrandMic" onclick="brandVirtualMic()" style="flex:1">
+            <span data-sf="sparkles" class="sf-sm"></span> Đổi tên thành "SONAIRE Studio Mic (by BenniX)"
+          </button>
+          <button class="action-btn primary" onclick="openSoundSettings()">
+            <span data-sf="settings" class="sf-sm"></span> Mở Cài Đặt Micro Windows
+          </button>
+        </div>
+        <div style="font-size:11.5px;color:var(--text-2);line-height:1.45" id="tourBrandHint">
+          Mẹo: Sau khi đổi tên, hãy mở Cài Đặt Micro Windows và chọn <b>SONAIRE Studio Mic (SONAIRE by BenniX)</b> làm Micro mặc định — mọi ứng dụng AI và họp online sẽ tự nhận ngay!
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 5: INTERACTIVE STEP 3 — STARTING MODE & BACKGROUND TRAY -->
+    <div class="tour-slide" id="tourSlide4">
+      <div>
+        <h2 class="tour-hero-h1" style="font-size:21px">Bước 3/3 · Chọn không gian ưu tiên &amp; Chạy ngầm</h2>
+        <p class="tour-sub" style="margin-top:4px">Bạn có thể đổi chế độ bất cứ lúc nào — kể cả bằng cách click phải vào biểu tượng vàng champagne ở góc phải taskbar.</p>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px">
+        <button class="sculpt-btn active" id="tmode_ai_voice" onclick="tourPickPreset('ai_voice', this)">
+          <strong>Nói chuyện với AI (Khuyên dùng)</strong><span>ChatGPT · Gemini · Claude · Lọc ồn 100%</span>
+        </button>
+        <button class="sculpt-btn" id="tmode_meeting_discord" onclick="tourPickPreset('meeting_discord', this)">
+          <strong>Họp Online &amp; Gọi Thoại</strong><span>Zoom · Google Meet · Teams · Discord</span>
+        </button>
+        <button class="sculpt-btn" id="tmode_karaoke_ktv" onclick="tourPickPreset('karaoke_ktv', this)">
+          <strong>Hát Karaoke Tai Nghe</strong><span>Độ trễ &lt; 12 ms · Vang Reverb + Echo KTV</span>
+        </button>
+        <button class="sculpt-btn" id="tmode_karaoke_speaker" onclick="tourPickPreset('karaoke_speaker', this)">
+          <strong>Hát Karaoke Loa Ngoài</strong><span>Bật sẵn Chống Hú Vang Số +4.5 Hz &amp; 4-Notch</span>
+        </button>
+      </div>
+      <div class="tour-check-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+          <div>
+            <strong style="font-size:12.5px">Tự khởi chạy ngầm cùng Windows</strong>
+            <div style="font-size:11.5px;color:var(--text-2)">Bật máy lên là Micro sạch đã sẵn sàng ngay dưới khay hệ thống; đóng cửa sổ (nút X) app vẫn chạy ngầm mượt mà.</div>
+          </div>
+          <label class="apple-sw"><input type="checkbox" id="tourChkAutostart" onchange="toggleAutostart(this.checked)"><span class="apple-track"></span></label>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 6: ALL CHECKS GREEN — LAUNCH READY -->
+    <div class="tour-slide" id="tourSlide5">
+      <div style="text-align:center">
+        <div class="act-icon green" style="width:52px;height:52px;border-radius:16px;margin:0 auto 10px"><span data-sf="checkCircle" class="sf-xl"></span></div>
+        <h2 class="tour-hero-h1" style="font-size:22px">SONAIRE by BenniX đã sẵn sàng đồng hành cùng bạn!</h2>
+        <p class="tour-sub" style="margin-top:4px">Toàn bộ hệ thống âm thanh và AI đã được kiểm tra hoàn chỉnh.</p>
+      </div>
+      <div class="sig-ledger" style="margin-top:4px">
+        <div class="sig-cell"><div class="sig-k">1. Micro vật lý</div><div class="sig-v" id="sumMic" style="color:var(--green)">✓ Đã kết nối</div></div>
+        <div class="sig-cell"><div class="sig-k">2. Micro ảo hệ thống</div><div class="sig-v" id="sumVmic" style="color:var(--green)">✓ Sẵn sàng</div></div>
+        <div class="sig-cell"><div class="sig-k">3. Lõi âm thanh độc quyền</div><div class="sig-v" style="color:var(--gold-hi)">✓ BenniX SONAIRE Core 48k</div></div>
+        <div class="sig-cell"><div class="sig-k">4. Chặn QC &amp; Chạy ngầm</div><div class="sig-v" style="color:var(--green)">✓ Đã kích hoạt 100%</div></div>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:4px;flex-wrap:wrap">
+        <button class="action-btn gold" style="flex:1;padding:11px 16px" onclick="closeTour(true);setViewMode('karaoke')">
+          <span data-sf="musicNote" class="sf-sm"></span> Mở ngay Không Gian Karaoke (0% QC)
+        </button>
+        <button class="action-btn primary" style="flex:1;padding:11px 16px" onclick="closeTour(true);setViewMode('simple')">
+          <span data-sf="sparkles" class="sf-sm"></span> Vào Bảng Điều Khiển Chính
+        </button>
+      </div>
+    </div>
+
+    <div class="tour-footer">
+      <button class="action-btn" id="btnTourPrev" onclick="stepTour(-1)" style="visibility:hidden">← Quay lại</button>
+      <span style="font-size:11px;color:var(--text-3)">SONAIRE by BenniX · Edition 3.0 · All Rights Reserved</span>
+      <button class="action-btn gold" id="btnTourNext" onclick="stepTour(1)">Tiếp theo →</button>
+    </div>
+  </div>
+</div>
+
+<!-- FLOATING MACOS 27 LIQUID GLASS KARAOKE DOCK (Auto-shown in Karaoke & Pro modes!) -->
+<footer class="karaoke-dock hidden" id="karaokeDock">
+  <button class="dock-play" id="btnKPlay" onclick="toggleKaraokePlay()" title="Phát / Tạm dừng nhạc Karaoke">
+    <span data-sf="play" id="kPlayIcon"></span>
+  </button>
+
+  <div style="min-width:0">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <div id="kTrackName" style="font-weight:600;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Chưa chọn bài hát Karaoke</div>
+      <span id="kSepInfo" style="font-size:11px;color:var(--amber);font-family:var(--font-mono);flex-shrink:0"></span>
+    </div>
+    <div class="dock-prog" id="kSeekBar" onclick="seekKaraoke(event)"><div class="dock-prog-fill" id="kProg"></div></div>
+    <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:10.5px;color:var(--text-3)">
+      <span id="kPos">00:00</span><span id="kDur">00:00</span>
+    </div>
+  </div>
+
+  <div class="dock-ctrls">
+    <div class="slider-row" style="margin:0"><div class="slider-hd"><span>Nhạc Beat</span><span class="val" id="v_music_volume_db">-4.0 dB</span></div><input type="range" id="p_music_volume_db" min="-36" max="6" step="0.5" oninput="pushParams()"></div>
+    <div class="slider-row" style="margin:0"><div class="slider-hd"><span>Ca sĩ mồi</span><span class="val" id="v_music_vocal_guide">0%</span></div><input type="range" id="p_music_vocal_guide" min="0" max="1" step="0.02" oninput="pushParams()"></div>
+    <div class="slider-row" style="margin:0"><div class="slider-hd"><span>Tông Beat</span><span class="val" id="v_music_key_semitones">0 st</span></div><input type="range" id="p_music_key_semitones" min="-6" max="6" step="1" oninput="pushParams()" ondblclick="this.value=0;pushParams()"></div>
+  </div>
+
+  <div style="display:flex;align-items:center;gap:10px">
+    <label class="apple-sw amber" title="Tự tách lời bài hát gốc bằng SONAIRE AI"><input type="checkbox" id="chkAutoSep" checked><span class="apple-track"></span>Tách lời AI</label>
+    <input type="file" id="karaokeFile" accept=".mp3,.wav,.flac,.ogg,.m4a" style="display:none" onchange="uploadKaraokeFile(this.files[0])">
+    <button class="action-btn amber" onclick="document.getElementById('karaokeFile').click()"><span data-sf="musicNote" class="sf-sm"></span> Chọn bài hát</button>
+  </div>
+</footer>
+
+<script>
+/* ============================================================================
+   APPLE macOS 27 SF SYMBOLS 7 VECTOR ICON LIBRARY (100% Crisp SVG, Zero Emojis)
+   ============================================================================ */
+const SF_ICONS = {
+  sparkles: `<svg class="sf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg>`,
+  video: `<svg class="sf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="13.5" height="12" rx="3"/><path d="M16 10.2l4.7-2.6a.9.9 0 0 1 1.3.8v7.2a.9.9 0 0 1-1.3.8L16 13.8"/></svg>`,
+  headphones: `<svg class="sf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="13" width="4" height="7" rx="2"/><rect x="17" y="13" width="4" height="7" rx="2"/></svg>`,
+  speakerWave: `<svg class="sf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5.5L6.5 9.2H3.5A1.5 1.5 0 0 0 2 10.7v2.6a1.5 1.5 0 0 0 1.5 1.5h3L11 18.5V5.5z"/><path d="M15.5 8.8a4.8 4.8 0 0 1 0 6.4"/><path d="M18.5 6a8.8 8.8 0 0 1 0 12"/></svg>`,
+  mic: `<svg class="sf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.8" width="6" height="10.4" rx="3"/><path d="M5.5 10.5a6.5 6.5 0 0 0 13 0"/><path d="M12 17v4"/><path d="M8.5 21h7"/></svg>`,
+  shieldCheck: `<svg class="sf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8l7.5 3.1v5.6c0 4.8-3.2 8.9-7.5 10.1-4.3-1.2-7.5-5.3-7.5-10.1V5.9L12 2.8z"/><path d="M8.8 12.2l2.2 2.2 4.4-4.6"/></svg>`,
+  sliders: `<svg class="sf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2.2" fill="var(--surface)"/><circle cx="15" cy="12" r="2.2" fill="var(--surface)"/><circle cx="10" cy="18" r="2.2" fill="var(--surface)"/></svg>`,
+  waveform: `<svg class="sf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>`,
+  lock: `<svg class="sf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10.5" rx="3"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>`,
+  bolt: `<svg class="sf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2.5L4.5 13h6.8L10.5 21.5 19.5 11h-6.8L13 2.5z"/></svg>`,
+  musicNote: `<svg class="sf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6.2l11-2.2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>`,
+  play: `<svg class="sf" viewBox="0 0 24 24" fill="currentColor"><path d="M7.5 5.2c0-.9 1-1.5 1.8-1l10.6 6.8a1.2 1.2 0 0 1 0 2L9.3 19.8c-.8.5-1.8-.1-1.8-1V5.2z"/></svg>`,
+  pause: `<svg class="sf" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4.2" height="15" rx="1.6"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.6"/></svg>`,
+  recordCircle: `<svg class="sf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/></svg>`,
+  sun: `<svg class="sf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg>`,
+  moon: `<svg class="sf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.2 14.8A8.2 8.2 0 0 1 9.2 3.8a8.5 8.5 0 1 0 11 11z"/></svg>`,
+  refresh: `<svg class="sf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7L20 8.5"/><path d="M20 4v4.5h-4.5"/></svg>`,
+  settings: `<svg class="sf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3h.1a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v.1a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg>`,
+  checkCircle: `<svg class="sf" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.2a9.8 9.8 0 1 0 0 19.6 9.8 9.8 0 0 0 0-19.6zm4.5 7.9l-5.2 5.3a.9.9 0 0 1-1.3 0l-2.5-2.5a.9.9 0 1 1 1.3-1.3l1.8 1.8 4.6-4.6a.9.9 0 1 1 1.3 1.3z"/></svg>`,
+  cable: `<svg class="sf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h4v5a2 2 0 0 1-4 0V7z"/><path d="M7 7V4M17 17v3"/><path d="M15 12h4v5a2 2 0 0 1-4 0v-5z"/><path d="M7 14v1.5a4.5 4.5 0 0 0 4.5 4.5h1a4.5 4.5 0 0 0 4.5-4.5V12"/></svg>`,
+  dial: `<svg class="sf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.2"/><path d="M12 12l4.2-4.2"/></svg>`,
+  photo: `<svg class="sf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="8.5" cy="9.5" r="1.5" fill="currentColor" stroke="none"/><path d="M21 15.5l-4.8-4.6a1.5 1.5 0 0 0-2.1 0L7 18"/></svg>`,
+  tray: `<svg class="sf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M3 14.5h18"/><path d="M12 7v4.5m0 0l-2.3-2.3m2.3 2.3l2.3-2.3"/></svg>`,
+  power: `<svg class="sf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 3.2v7.3"/><path d="M7.2 6.4a7.4 7.4 0 1 0 9.6 0"/></svg>`,
+  compass: `<svg class="sf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polygon points="15.8 8.2 13.4 13.4 8.2 15.8 10.6 10.6 15.8 8.2" fill="currentColor" stroke="none"/></svg>`,
+};
+
+function hydrateIcons() {
+  document.querySelectorAll('[data-sf]').forEach(el => {
+    const name = el.getAttribute('data-sf');
+    if (SF_ICONS[name]) {
+      const extra = el.className || '';
+      el.innerHTML = SF_ICONS[name];
+      if (extra) el.firstElementChild.setAttribute('class', 'sf ' + extra);
+    }
+  });
+}
+
+const COLORS = { blue: 'var(--blue)', green: 'var(--green)', amber: 'var(--amber)', purple: 'var(--purple)' };
+const EQ_NODES = [
+  { key: 'eq_low_db', freq: 120, color: '#0a84ff', label: '120Hz' },
+  { key: 'eq_mud_db', freq: 320, color: '#bf5af2', label: '320Hz' },
+  { key: 'eq_presence_db', freq: 3200, color: '#30d158', label: '3.2k' },
+  { key: 'eq_air_db', freq: 10000, color: '#ff9f0a', label: '10k' },
+];
+
+let state = {
+  platform: 'windows',
+  desktop_mode: false,
+  autostart_enabled: false,
+  params_rev: 0,
+  mic_branding: null,
+  stage: { platform: 'ytmusic', title: '', artist: '', current_time: 0, duration: 0, paused: true, capture_active: false, drm_protected: false, ads_blocked_script: 0, ads_blocked_net: 0 },
+  stagePlatform: 'ytmusic',
+  virtual_driver: { name: 'VB-Audio Virtual Cable', install_hint: 'VBCABLE_Setup_x64.exe' },
+  params: null, routing: null, devices: null, eq_curve: [],
+  karaoke: { playing: false, duration_secs: 0 },
+  viewMode: localStorage.getItem('hc_view') || 'simple',
+  activeAppGuide: 'ai',
+  activeActivity: 'ai_voice',
+};
+let isSyncingState = false;
+let lyricsData = { lines: [], synced: false, queryKey: '', offsetSecs: 0, activeIdx: -1 };
+let tourSlideIdx = 0;
+let tourVoiceHeard = false;
+let stageBoundsTimer = null;
+let otaDismissedVer = '';
+let isRecording = false, pushTimer = null, dragEqNode = -1;
+let vizHistory = new Array(24).fill(0.04);
+
+const esc = s => (s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtTime = s => { s = Math.max(0, Math.floor(s||0)); return `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`; };
+const dbToPct = db => Math.max(0, Math.min(100, ((db + 60) / 60) * 100));
+
+function setViewMode(mode) {
+  if (!['simple', 'karaoke', 'pro'].includes(mode)) mode = 'simple';
+  state.viewMode = mode;
+  localStorage.setItem('hc_view', mode);
+  document.getElementById('tabSimple').classList.toggle('active', mode === 'simple');
+  document.getElementById('tabKaraoke').classList.toggle('active', mode === 'karaoke');
+  document.getElementById('tabPro').classList.toggle('active', mode === 'pro');
+  document.getElementById('viewSimple').style.display = mode === 'simple' ? 'flex' : 'none';
+  document.getElementById('viewKaraoke').style.display = mode === 'karaoke' ? 'flex' : 'none';
+  document.getElementById('viewPro').style.display = mode === 'pro' ? 'flex' : 'none';
+  updateDockVisibility();
+  if (mode === 'pro') drawEqCurve(state.eq_curve);
+  if (mode === 'karaoke') {
+    applyAtmosphereScene(state.params?.feedback_enabled ? 'karaoke_speaker' : 'karaoke_ktv');
+    setTimeout(syncStageBounds, 40);
+  } else {
+    hideStageWebview();
+    applyAtmosphereScene(state.activeActivity || 'ai_voice');
+  }
+}
+
+function updateDockVisibility() {
+  const isKaraoke = state.activeActivity === 'karaoke_ktv' || state.activeActivity === 'karaoke_speaker'
+    || state.activeActivity === 'bolero_tru_tinh' || state.activeActivity === 'studio_ballad'
+    || state.karaoke.loaded;
+  const show = state.viewMode === 'pro' || (state.viewMode === 'simple' && isKaraoke) || (state.viewMode === 'karaoke' && state.stagePlatform === 'local');
+  document.getElementById('karaokeDock').classList.toggle('hidden', !show);
+  document.body.classList.toggle('no-dock', !show);
+}
+
+const ATMOS_SCENES = {
+  ai_voice: {
+    layerId: 'bg_ai_voice',
+    mood: 'Không gian: Phòng AI Hoàng Hôn',
+    aura: 'radial-gradient(760px 460px at 30% 42%, rgba(10, 132, 255, 0.36), rgba(94, 92, 230, 0.16) 45%, transparent 72%)',
+  },
+  meeting_discord: {
+    layerId: 'bg_meeting',
+    mood: 'Không gian: Phòng Họp Ánh Sáng Tự Nhiên',
+    aura: 'radial-gradient(760px 460px at 32% 40%, rgba(125, 180, 255, 0.28), rgba(210, 224, 245, 0.12) 45%, transparent 72%)',
+  },
+  karaoke_ktv: {
+    layerId: 'bg_karaoke_headphone',
+    mood: 'Không gian: Phòng Thu Đêm Đèn Điện Tử',
+    aura: 'radial-gradient(760px 460px at 30% 45%, rgba(255, 159, 10, 0.34), rgba(191, 90, 242, 0.14) 48%, transparent 72%)',
+  },
+  karaoke_speaker: {
+    layerId: 'bg_karaoke_speaker',
+    mood: 'Không gian: Sân Khấu Lounge Karaoke',
+    aura: 'radial-gradient(780px 480px at 35% 40%, rgba(255, 179, 64, 0.38), rgba(10, 132, 255, 0.16) 48%, transparent 72%)',
+  },
+};
+
+function applyAtmosphereScene(actKey) {
+  const cfg = ATMOS_SCENES[actKey] || ATMOS_SCENES.ai_voice;
+  document.querySelectorAll('.atmos-layer').forEach(el => {
+    el.classList.toggle('active', el.id === cfg.layerId);
+  });
+  const aura = document.getElementById('voiceAura');
+  if (aura) aura.style.background = cfg.aura;
+  const lbl = document.getElementById('atmosMoodLabel');
+  if (lbl) lbl.innerHTML = `${SF_ICONS.photo} ${cfg.mood}`;
+}
+
+const ATMOS_LEVELS = [
+  { key: 'vivid', label: 'Sống động' },
+  { key: 'soft', label: 'Dịu nhẹ' },
+  { key: 'solid', label: 'Tối giản' },
+];
+let atmosIdx = ATMOS_LEVELS.findIndex(x => x.key === (localStorage.getItem('hc_atmos') || 'vivid'));
+if (atmosIdx < 0) atmosIdx = 0;
+
+function applyAtmosLevel() {
+  const cur = ATMOS_LEVELS[atmosIdx];
+  document.body.setAttribute('data-atmos', cur.key);
+  const t = document.getElementById('atmosTxt');
+  if (t) t.textContent = cur.label;
+  localStorage.setItem('hc_atmos', cur.key);
+}
+function cycleAtmosphere() {
+  atmosIdx = (atmosIdx + 1) % ATMOS_LEVELS.length;
+  applyAtmosLevel();
+}
+
+function toggleTheme() {
+  const html = document.documentElement;
+  const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  html.setAttribute('data-theme', next);
+  const ic = document.getElementById('themeIcon');
+  ic.innerHTML = SF_ICONS[next === 'dark' ? 'sun' : 'moon'];
+  localStorage.setItem('hc_theme', next);
+  drawEqCurve(state.eq_curve);
+}
+
+function anyOverlayOpen() {
+  return document.getElementById('signatureModal').classList.contains('open')
+    || document.getElementById('tourModal').classList.contains('open')
+    || document.getElementById('diagPopover').classList.contains('open');
+}
+
+function toggleDiag() {
+  const pop = document.getElementById('diagPopover');
+  pop.classList.toggle('open');
+  if (pop.classList.contains('open')) hideStageWebview();
+  else syncStageBounds();
+}
+document.addEventListener('click', e => {
+  const pop = document.getElementById('diagPopover'), btn = document.getElementById('btnHealth');
+  if (pop.classList.contains('open') && !pop.contains(e.target) && !btn.contains(e.target)) {
+    pop.classList.remove('open');
+    syncStageBounds();
+  }
+});
+
+/* Multi-Platform Guided Setup Copy (Dynamic per OS + Branded SONAIRE Mic Name!) */
+function virtualMicNameForOs() {
+  if (state.mic_branding?.capture_display_name) return state.mic_branding.capture_display_name;
+  if (state.platform === 'macos') return 'BlackHole 2ch';
+  if (state.platform === 'linux') return 'SonaireMic (PipeWire)';
+  return 'SONAIRE Studio Mic (SONAIRE by BenniX)';
+}
+
+function showAppGuide(app, btnEl) {
+  state.activeAppGuide = app;
+  if (btnEl) {
+    document.querySelectorAll('#appGuideTabs .app-tab').forEach(b => b.classList.remove('active'));
+    btnEl.classList.add('active');
+  }
+  const vmic = virtualMicNameForOs();
+  const guides = {
+    ai: [
+      `Bấm nút <b>Mở Cài Đặt Micro Hệ Thống</b> bên dưới, đặt micro mặc định của máy thành <code>${vmic}</code>.`,
+      `Mở <b>ChatGPT Voice, Gemini Live, Claude, Antigravity</b> hoặc gõ giọng nói — mọi công cụ AI sẽ tự động nhận giọng siêu sạch đã lọc ồn &amp; chặn người bên cạnh!`,
+    ],
+    zoom: [
+      `Trong cuộc họp <b>Zoom</b>, bấm mũi tên <code>^</code> cạnh biểu tượng Micro (góc dưới bên trái).`,
+      `Ở mục <b>Select a Microphone</b>, chọn <code>${vmic}</code> (và tắt lọc ồn của Zoom về mức <i>Low</i> để giữ giọng tự nhiên nhất).`,
+    ],
+    meet: [
+      `Trên <b>Google Meet</b>, bấm biểu tượng dấu 3 chấm → <b>Cài đặt (Settings)</b> → <b>Âm thanh (Audio)</b>.`,
+      `Chọn Microphone là <code>${vmic}</code> và tắt <i>Khử tiếng ồn</i> có sẵn của Meet để SONAIRE xử lý trọn vẹn.`,
+    ],
+    teams: [
+      `Trong <b>Microsoft Teams</b>, vào <b>Settings</b> → <b>Devices</b> → <b>Audio devices</b>.`,
+      `Đổi Microphone thành <code>${vmic}</code> và chuyển <i>Noise suppression</i> sang <b>Off</b>.`,
+    ],
+    discord: [
+      `Mở <b>Discord</b> → bánh răng <b>Cài đặt người dùng</b> → <b>Giọng nói &amp; Video (Voice &amp; Video)</b>.`,
+      `Chọn <b>Input Device</b> là <code>${vmic}</code>, sau đó tắt <i>Krisp / Khử tiếng ồn</i> để giọng nói ấm và không bị méo.`,
+    ],
+    zalo: [
+      `Đặt <code>${vmic}</code> làm Micro mặc định trong <b>Cài đặt Micro Hệ Thống</b>.`,
+      `Mọi cuộc gọi <b>Zalo PC, Messenger, Telegram, WhatsApp</b> sẽ tự động sử dụng micro đã lọc sạch của bạn.`,
+    ],
+    obs: [
+      `Trong <b>OBS Studio / TikTok Live Studio</b>, vào <b>Settings → Audio → Mic/Auxiliary Audio</b>.`,
+      `Chọn <code>${vmic}</code>. Nếu hát Karaoke Livestream, bật thêm <i>Gửi kèm Beat ra Bus A</i> ở tab Phòng thu Pro.`,
+    ],
+  };
+  const steps = guides[app] || guides.ai;
+  document.getElementById('appGuideContent').innerHTML = steps.map((txt, i) => `
+    <div class="guide-step"><div class="step-num">${i + 1}</div><div>${txt}</div></div>
+  `).join('');
+}
+
+async function openSoundSettings() {
+  await fetch('/api/system/open-sound-settings', { method: 'POST' });
+}
+
+function openSignatureModal() {
+  hideStageWebview();
+  document.getElementById('signatureModal').classList.add('open');
+}
+function closeSignatureModal() {
+  document.getElementById('signatureModal').classList.remove('open');
+  syncStageBounds();
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    closeSignatureModal();
+    closeTour(false);
+  }
+});
+
+/* ============================================================================
+   VIRTUAL MIC BRANDING (CABLE Output -> SONAIRE Studio Mic by BenniX)
+   ============================================================================ */
+function renderMicBranding(mb) {
+  state.mic_branding = mb || null;
+  if (!mb) return;
+  const banner = document.getElementById('micBrandBanner');
+  if (banner) banner.style.display = (state.platform === 'windows' && mb.driver_installed && !mb.is_branded) ? 'block' : 'none';
+  const tName = document.getElementById('tourCurrentMicName');
+  if (tName) tName.textContent = mb.capture_display_name || 'Chưa cài driver';
+  const tBadge = document.getElementById('tourBrandBadge');
+  const tBtn = document.getElementById('btnTourBrandMic');
+  if (tBadge) {
+    if (!mb.driver_installed) {
+      tBadge.className = 'badge amber'; tBadge.textContent = 'Chưa cài Driver';
+    } else if (mb.is_branded) {
+      tBadge.className = 'badge green'; tBadge.textContent = '✓ Đã chuẩn SONAIRE';
+    } else {
+      tBadge.className = 'badge amber'; tBadge.textContent = 'Cần đổi tên hiển thị';
+    }
+  }
+  if (tBtn) {
+    tBtn.textContent = mb.is_branded
+      ? '✓ Đã định danh SONAIRE Studio Mic (Bấm để đồng bộ lại)'
+      : 'Đổi tên thành "SONAIRE Studio Mic (by BenniX)"';
+  }
+  const sumV = document.getElementById('sumVmic');
+  if (sumV) sumV.textContent = mb.driver_installed ? `✓ ${mb.capture_display_name}` : '⚠ Chưa cài driver micro ảo';
+  showAppGuide(state.activeAppGuide || 'ai');
+}
+
+async function brandVirtualMic() {
+  const btns = [document.getElementById('btnBrandMicCard'), document.getElementById('btnTourBrandMic')].filter(Boolean);
+  btns.forEach(b => { b.disabled = true; b.textContent = 'Đang đổi tên...'; });
+  try {
+    const r = await fetch('/api/system/brand-mic', { method: 'POST' });
+    const d = await r.json();
+    if (d.devices && d.routing) {
+      state.devices = d.devices; state.routing = d.routing;
+      renderDevices(d.devices, d.routing);
+    }
+    if (d.mic_branding) renderMicBranding(d.mic_branding);
+  } finally {
+    btns.forEach(b => { b.disabled = false; });
+    if (state.mic_branding) renderMicBranding(state.mic_branding);
+  }
+}
+
+/* ============================================================================
+   TAILSCALE FUNNEL OTA AUTO-UPDATER UI CONTROLLER
+   ============================================================================ */
+function renderUpdater(u) {
+  if (!u) return;
+  state.updater = u;
+  const feedIn = document.getElementById('otaFeedInput');
+  if (feedIn && document.activeElement !== feedIn && u.feed_url) feedIn.value = u.feed_url;
+
+  const badge = document.getElementById('popUpdBadge');
+  const msg = document.getElementById('popUpdMsg');
+  const popBtn = document.getElementById('btnPopInstallOta');
+  const dot = document.getElementById('headerUpdDot');
+  const banner = document.getElementById('otaBanner');
+  const bTitle = document.getElementById('otaBannerTitle');
+  const bVer = document.getElementById('otaBannerVer');
+  const bDesc = document.getElementById('otaBannerDesc');
+  const pWrap = document.getElementById('otaProgWrap');
+  const pFill = document.getElementById('otaProgFill');
+  const bInst = document.getElementById('btnBannerInstall');
+  const bDism = document.getElementById('btnBannerDismiss');
+
+  if (msg) msg.textContent = u.message || '';
+  if (dot) dot.classList.toggle('show', !!u.update_available);
+
+  if (badge) {
+    if (u.update_available && u.latest) {
+      badge.className = 'badge amber'; badge.textContent = `Mới v${u.latest.version}`;
+    } else if (u.state === 'checking') {
+      badge.className = 'badge blue'; badge.textContent = 'Đang kiểm tra...';
+    } else if (u.state === 'up_to_date') {
+      badge.className = 'badge green'; badge.textContent = `Mới nhất · v${u.current_version}`;
+    } else if (u.state === 'error') {
+      badge.className = 'badge red'; badge.textContent = 'Lỗi kết nối';
+    } else {
+      badge.className = 'badge blue'; badge.textContent = `v${u.current_version}`;
+    }
+  }
+
+  const busy = u.state === 'downloading' || u.state === 'verifying' || u.state === 'installing';
+  if (popBtn) popBtn.style.display = (u.update_available && !busy) ? 'inline-flex' : 'none';
+
+  const latestVer = u.latest?.version || '';
+  const shouldShowBanner = busy || (u.update_available && latestVer && latestVer !== otaDismissedVer);
+  if (banner) {
+    const wasShown = banner.classList.contains('show');
+    banner.classList.toggle('show', !!shouldShowBanner);
+    if (wasShown !== !!shouldShowBanner) setTimeout(syncStageBounds, 80);
+  }
+
+  if (shouldShowBanner && u.latest) {
+    bTitle.textContent = busy
+      ? `Đang cập nhật SONAIRE v${u.latest.version}...`
+      : `Đã có SONAIRE by BenniX v${u.latest.version} mới!`;
+    bVer.textContent = `v${u.current_version} → v${u.latest.version}`;
+    const notePreview = (u.latest.notes && u.latest.notes.length) ? u.latest.notes[0] : '';
+    bDesc.textContent = busy ? (u.message || '') : (notePreview || u.message || '');
+    pWrap.style.display = busy ? 'block' : 'none';
+    pFill.style.width = `${Math.max(4, Math.min(100, u.progress_pct || 0))}%`;
+    bInst.disabled = busy;
+    bInst.style.opacity = busy ? '0.65' : '1';
+    bDism.style.display = busy ? 'none' : 'inline-flex';
+  }
+}
+
+function dismissOtaBanner() {
+  if (state.updater?.latest?.version) otaDismissedVer = state.updater.latest.version;
+  document.getElementById('otaBanner').classList.remove('show');
+  setTimeout(syncStageBounds, 60);
+}
+
+async function checkOtaUpdate() {
+  const btn = document.getElementById('btnCheckOta');
+  if (btn) { btn.disabled = true; btn.textContent = 'Đang kiểm tra...'; }
+  otaDismissedVer = '';
+  try {
+    const r = await fetch('/api/updater/check', { method: 'POST' });
+    const d = await r.json();
+    if (d.updater) renderUpdater(d.updater);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Kiểm tra ngay'; }
+  }
+}
+
+async function installOtaUpdate() {
+  document.getElementById('diagPopover').classList.remove('open');
+  const r = await fetch('/api/updater/install', { method: 'POST' });
+  const d = await r.json();
+  if (d.updater) renderUpdater(d.updater);
+}
+
+async function saveOtaFeed() {
+  const url = (document.getElementById('otaFeedInput').value || '').trim();
+  if (!url) return;
+  const r = await fetch('/api/updater/config', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ feed_url: url, auto_check: true }),
+  });
+  const d = await r.json();
+  if (d.updater) renderUpdater(d.updater);
+  checkOtaUpdate();
+}
+
+/* ============================================================================
+   DEDICATED KARAOKE STAGE: NATIVE CHILD WEBVIEW2 + SYNCED LYRICS + AI SCULPTOR
+   ============================================================================ */
+function hideStageWebview() {
+  if (!state.desktop_mode) return;
+  fetch('/api/stage/bounds', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ visible: false, x: 0, y: 0, width: 1, height: 1 }),
+  }).catch(() => {});
+}
+
+function syncStageBounds() {
+  if (!state.desktop_mode) return;
+  if (state.viewMode !== 'karaoke' || state.stagePlatform === 'local' || anyOverlayOpen()) {
+    hideStageWebview();
+    return;
+  }
+  const host = document.getElementById('stageWebviewHost');
+  if (!host) return;
+  const r = host.getBoundingClientRect();
+  if (r.width < 120 || r.height < 120) {
+    hideStageWebview();
+    return;
+  }
+  fetch('/api/stage/bounds', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      visible: true,
+      x: Math.round(r.left),
+      y: Math.round(r.top),
+      width: Math.round(r.width),
+      height: Math.round(r.height),
+    }),
+  }).catch(() => {});
+}
+
+function scheduleStageBounds() {
+  clearTimeout(stageBoundsTimer);
+  stageBoundsTimer = setTimeout(syncStageBounds, 50);
+}
+
+function switchStagePlatform(plat) {
+  state.stagePlatform = plat;
+  ['ytmusic', 'youtube', 'spotify', 'local'].forEach(p => {
+    const el = document.getElementById('src_' + p);
+    if (el) el.classList.toggle('active', p === plat);
+  });
+  const labels = { ytmusic: 'YouTube Music', youtube: 'YouTube', spotify: 'Spotify Web', local: 'Nhạc trên máy' };
+  document.getElementById('stagePlatformBadge').textContent = labels[plat] || plat;
+  document.getElementById('stageLocalDeck').style.display = plat === 'local' ? 'block' : 'none';
+  document.getElementById('stageDesktopPlaceholder').style.display = plat === 'local' ? 'none' : 'block';
+  document.getElementById('spotifyDrmBanner').style.display = plat === 'spotify' ? 'flex' : 'none';
+  updateDockVisibility();
+
+  if (plat === 'local') {
+    hideStageWebview();
+  } else {
+    fetch('/api/stage/navigate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ platform: plat }),
+    }).then(() => setTimeout(syncStageBounds, 60));
+  }
+}
+
+function searchOnStage() {
+  const q = (document.getElementById('stageSearchInput').value || '').trim();
+  if (!q) return;
+  const plat = state.stagePlatform === 'local' ? 'ytmusic' : state.stagePlatform;
+  if (state.stagePlatform === 'local') switchStagePlatform(plat);
+  fetch('/api/stage/navigate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ platform: plat, query: q }),
+  }).then(() => setTimeout(syncStageBounds, 60));
+}
+
+function bridgeSpotifyToYtMusic() {
+  const title = state.stage?.title || '';
+  const artist = state.stage?.artist || '';
+  const q = `${title} ${artist}`.trim();
+  switchStagePlatform('ytmusic');
+  if (q) {
+    document.getElementById('stageSearchInput').value = q;
+    fetch('/api/stage/navigate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ platform: 'ytmusic', query: q }),
+    });
+  }
+}
+
+function toggleLyricsFocus() {
+  const g = document.getElementById('stageGrid');
+  g.classList.toggle('lyrics-focus');
+  const focused = g.classList.contains('lyrics-focus');
+  document.getElementById('btnLyricsFocus').textContent = focused ? 'Chia đôi 50/50' : 'Tập trung Lời';
+  setTimeout(syncStageBounds, 60);
+}
+
+function stageAction(action, value) {
+  fetch('/api/stage/action', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action, value }),
+  }).catch(() => {});
+}
+
+const VOCAL_MODE_LABELS = {
+  mute_all: 'Tắt tiếng gốc (Beat 100%)',
+  mute_rap: 'Tắt đoạn Rap · Giữ Hát',
+  mute_singing: 'Tắt đoạn Hát · Giữ Rap',
+  mute_male: 'Tắt giọng Nam · Giữ Nữ',
+  mute_female: 'Tắt giọng Nữ · Giữ Nam',
+  off: 'Giữ nguyên bản gốc',
+};
+
+function setVocalFilterMode(mode) {
+  if (!state.params) return;
+  state.params.vocal_filter_mode = mode;
+  syncVocalSculptorUi();
+  pushParams(true);
+}
+
+function syncVocalSculptorUi() {
+  if (!state.params) return;
+  const mode = state.params.vocal_filter_mode || 'mute_all';
+  ['mute_all', 'mute_rap', 'mute_singing', 'mute_male', 'mute_female', 'off'].forEach(m => {
+    const el = document.getElementById('vf_' + m);
+    if (el) el.classList.toggle('active', m === mode);
+  });
+  const badge = document.getElementById('stageVocalModeBadge');
+  if (badge) badge.textContent = VOCAL_MODE_LABELS[mode] || mode;
+  const sensPct = Math.round((state.params.vocal_filter_sensitivity ?? 0.55) * 100);
+  const sEl = document.getElementById('stage_sens');
+  if (sEl) sEl.value = sensPct;
+  const vs = document.getElementById('v_stage_sens');
+  if (vs) vs.textContent = sensPct + '%';
+  const gPct = Math.round((state.params.music_vocal_guide ?? 0) * 100);
+  const gEl = document.getElementById('stage_guide');
+  if (gEl) gEl.value = gPct;
+  const vg = document.getElementById('v_stage_guide');
+  if (vg) vg.textContent = gPct + '%';
+  const keySt = Math.round(state.params.music_key_semitones ?? 0);
+  const kEl = document.getElementById('stage_key');
+  if (kEl) kEl.value = keySt;
+  const vk = document.getElementById('v_stage_key');
+  if (vk) vk.textContent = (keySt > 0 ? '+' : '') + keySt + ' st';
+}
+
+function onStageSens(v) {
+  if (!state.params) return;
+  state.params.vocal_filter_sensitivity = Number((parseFloat(v) / 100).toFixed(2));
+  document.getElementById('v_stage_sens').textContent = Math.round(v) + '%';
+  pushParams(true);
+}
+function onStageGuide(v) {
+  if (!state.params) return;
+  state.params.music_vocal_guide = Number((parseFloat(v) / 100).toFixed(2));
+  document.getElementById('v_stage_guide').textContent = Math.round(v) + '%';
+  const pEl = document.getElementById('p_music_vocal_guide');
+  if (pEl) pEl.value = state.params.music_vocal_guide;
+  pushParams(true);
+}
+function onStageKey(v) {
+  if (!state.params) return;
+  const st = parseInt(v, 10);
+  state.params.music_key_semitones = st;
+  document.getElementById('v_stage_key').textContent = (st > 0 ? '+' : '') + st + ' st';
+  const pEl = document.getElementById('p_music_key_semitones');
+  if (pEl) pEl.value = st;
+  pushParams(true);
+}
+
+/* Real-Time Synced Lyrics Fetcher + Apple Music Sing Champagne Sweep */
+function nudgeLyricsOffset(delta) {
+  lyricsData.offsetSecs = Number((lyricsData.offsetSecs + delta).toFixed(1));
+  document.getElementById('lyricsOffsetVal').textContent = (lyricsData.offsetSecs > 0 ? '+' : '') + lyricsData.offsetSecs.toFixed(1) + 's';
+}
+
+function manualSearchLyrics() {
+  const q = (document.getElementById('lyricsManualInput').value || '').trim();
+  if (!q) return;
+  fetchLyricsForSong(q, '');
+}
+
+async function fetchLyricsForSong(title, artist) {
+  const key = `${title}||${artist}`.trim();
+  if (!title || key === lyricsData.queryKey) return;
+  lyricsData.queryKey = key;
+  lyricsData.activeIdx = -1;
+  document.getElementById('lyricsTrackTitle').textContent = title;
+  document.getElementById('lyricsTrackArtist').textContent = artist || 'Đang tìm lời karaoke chạy thật...';
+  const srcB = document.getElementById('lyricsSourceBadge');
+  srcB.className = 'badge blue'; srcB.textContent = 'Đang tìm lời...';
+  try {
+    const params = new URLSearchParams({ q: title });
+    if (artist) params.set('artist', artist);
+    const r = await fetch(`/api/lyrics/search?${params.toString()}`);
+    const d = await r.json();
+    if (d.ok && d.lines && d.lines.length) {
+      lyricsData.lines = d.lines;
+      lyricsData.synced = !!d.synced;
+      document.getElementById('lyricsTrackTitle').textContent = d.track_name || title;
+      document.getElementById('lyricsTrackArtist').textContent = d.artist_name || artist || 'SONAIRE Lyrics';
+      srcB.className = d.synced ? 'badge green' : 'badge amber';
+      srcB.textContent = d.synced ? '● Lời chạy thật (Synced)' : 'Lời tĩnh (Chưa có mốc giờ)';
+      renderLyricsList();
+    } else {
+      lyricsData.lines = [];
+      srcB.className = 'badge amber'; srcB.textContent = 'Chưa thấy lời';
+      document.getElementById('lyricsViewport').innerHTML = `
+        <div class="lyrics-empty">Chưa tìm thấy lời tự động cho <b>${esc(title)}</b>.<br/>Bạn có thể nhập tên bài hát ngắn gọn hơn ở ô trên rồi bấm <b>Tải lời</b>.</div>
+      `;
+    }
+  } catch (_) {
+    srcB.className = 'badge red'; srcB.textContent = 'Lỗi tải lời';
+  }
+}
+
+function renderLyricsList() {
+  const vp = document.getElementById('lyricsViewport');
+  vp.innerHTML = lyricsData.lines.map((l, i) => `
+    <div class="lyric-line" id="lyr_${i}" onclick="seekToLyric(${l.time_ms / 1000})">${esc(l.text || '♪ · · · ♪')}</div>
+  `).join('');
+}
+
+function seekToLyric(sec) {
+  if (state.stagePlatform === 'local' && state.karaoke.loaded) {
+    fetch('/api/karaoke/control', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'seek', position_secs: sec }) });
+  } else {
+    stageAction('seek', sec);
+  }
+}
+
+function updateLiveLyricSweep(currentSecs) {
+  if (!lyricsData.lines.length) return;
+  const nowMs = Math.max(0, (currentSecs + lyricsData.offsetSecs) * 1000);
+  let idx = -1;
+  for (let i = 0; i < lyricsData.lines.length; i++) {
+    if (nowMs >= lyricsData.lines[i].time_ms) idx = i;
+    else break;
+  }
+  if (idx !== lyricsData.activeIdx) {
+    lyricsData.activeIdx = idx;
+    for (let i = 0; i < lyricsData.lines.length; i++) {
+      const el = document.getElementById('lyr_' + i);
+      if (!el) continue;
+      el.classList.toggle('active', i === idx);
+      el.classList.toggle('past', i < idx);
+      if (i !== idx) el.style.setProperty('--sweep', i < idx ? '100%' : '0%');
+    }
+    if (idx >= 0) {
+      const activeEl = document.getElementById('lyr_' + idx);
+      if (activeEl) activeEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }
+  if (idx >= 0) {
+    const line = lyricsData.lines[idx];
+    const span = Math.max(300, line.end_ms - line.time_ms);
+    const pct = Math.max(0, Math.min(100, ((nowMs - line.time_ms) / span) * 100));
+    const activeEl = document.getElementById('lyr_' + idx);
+    if (activeEl) activeEl.style.setProperty('--sweep', pct.toFixed(1) + '%');
+  }
+}
+
+/* ============================================================================
+   INTERACTIVE FIRST-RUN ONBOARDING & MARKETING TOUR (6 SLIDES)
+   ============================================================================ */
+const TOUR_TITLES = [
+  'CHÀO MỪNG · 1 / 6',
+  'ĐIỂM KHÁC BIỆT · 2 / 6',
+  'KIỂM TRA MICRO · 3 / 6',
+  'ĐỊNH DANH MICRO ẢO · 4 / 6',
+  'CHẾ ĐỘ & CHẠY NGẦM · 5 / 6',
+  'HOÀN TẤT THIẾT LẬP · 6 / 6',
+];
+
+function openTour(slide = 0) {
+  hideStageWebview();
+  tourSlideIdx = slide;
+  document.getElementById('tourModal').classList.add('open');
+  goTourSlide(slide);
+}
+
+function closeTour(markDone = true) {
+  document.getElementById('tourModal').classList.remove('open');
+  if (markDone) localStorage.setItem('sonaire_tour_v21_done', '1');
+  syncStageBounds();
+}
+
+function goTourSlide(idx) {
+  tourSlideIdx = Math.max(0, Math.min(5, idx));
+  document.getElementById('tourStepLabel').textContent = TOUR_TITLES[tourSlideIdx];
+  for (let i = 0; i < 6; i++) {
+    const s = document.getElementById('tourSlide' + i);
+    if (s) s.classList.toggle('active', i === tourSlideIdx);
+  }
+  document.querySelectorAll('#tourDots .tour-dot').forEach((d, i) => d.classList.toggle('active', i === tourSlideIdx));
+  document.getElementById('btnTourPrev').style.visibility = tourSlideIdx === 0 ? 'hidden' : 'visible';
+  const nextBtn = document.getElementById('btnTourNext');
+  nextBtn.style.display = tourSlideIdx === 5 ? 'none' : 'inline-flex';
+  nextBtn.textContent = tourSlideIdx === 4 ? 'Xem tổng kết ✓' : 'Tiếp theo →';
+  if (tourSlideIdx === 5) {
+    const sm = document.getElementById('sumMic');
+    if (sm) sm.textContent = state.routing?.input_device ? `✓ ${state.routing.input_device}` : '⚠ Chưa chọn micro';
+  }
+}
+
+function stepTour(dir) {
+  goTourSlide(tourSlideIdx + dir);
+}
+
+async function applyTourRouting() {
+  const cfg = {
+    input_device: document.getElementById('t_selInput').value || null,
+    virtual_mic_device: state.routing?.virtual_mic_device || null,
+    monitor_device: document.getElementById('t_selMonitor').value || null,
+    ai_compute_device: state.routing?.ai_compute_device || 'AUTO',
+  };
+  state.routing = cfg;
+  document.getElementById('selInput').value = cfg.input_device || '';
+  document.getElementById('s_selInput').value = cfg.input_device || '';
+  document.getElementById('selMonitor').value = cfg.monitor_device || '';
+  document.getElementById('s_selMonitor').value = cfg.monitor_device || '';
+  await fetch('/api/routing', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cfg) });
+}
+
+function tourPickPreset(id, btnEl) {
+  document.querySelectorAll('#tourSlide4 .sculpt-btn').forEach(b => b.classList.remove('active'));
+  if (btnEl) btnEl.classList.add('active');
+  selectActivity(id);
+}
+
+function renderProvenance(prov) {
+  if (!prov) return;
+  const seal = document.getElementById('hallmarkSeal');
+  if (seal) seal.textContent = prov.seal_code || 'BNX-VERIFIED';
+  const ed = document.getElementById('hallmarkEdition');
+  if (ed) ed.textContent = `${(prov.edition || 'EDITION 3.0').toUpperCase()} · v${prov.version || '3.0.0'}`;
+  const sv = document.getElementById('sigVersion');
+  if (sv) sv.textContent = `${prov.full_name || 'SONAIRE by BenniX'} (v${prov.version || '2.0.0'})`;
+  const sc = document.getElementById('sigSealCode');
+  if (sc) sc.textContent = prov.seal_code || 'BNX-VERIFIED';
+  const sp = document.getElementById('sigPublisher');
+  if (sp) sp.textContent = prov.publisher || 'BenniX Acoustic Labs';
+  const sf = document.getElementById('sigFingerprint');
+  if (sf) sf.textContent = prov.fingerprint || '';
+  const vb = document.getElementById('sigVerifyBadge');
+  if (vb) {
+    vb.style.color = prov.verified ? 'var(--green)' : 'var(--red)';
+    vb.textContent = prov.verified ? '● Chính hãng · Verified by BenniX' : '● Cảnh báo: Đã bị chỉnh sửa';
+  }
+}
+
+async function hideToTray() {
+  document.getElementById('diagPopover').classList.remove('open');
+  await fetch('/api/window/hide', { method: 'POST' });
+}
+
+async function quitApp() {
+  document.getElementById('diagPopover').classList.remove('open');
+  await fetch('/api/app/quit', { method: 'POST' });
+}
+
+async function toggleAutostart(enabled) {
+  const r = await fetch('/api/system/autostart', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ enabled: !!enabled }),
+  });
+  const d = await r.json();
+  state.autostart_enabled = !!d.enabled;
+  const chk = document.getElementById('chkAutostart');
+  if (chk) chk.checked = state.autostart_enabled;
+}
+
+async function syncFromServer() {
+  if (isSyncingState) return;
+  isSyncingState = true;
+  try {
+    const res = await fetch('/api/state');
+    const data = await res.json();
+    state.platform = data.platform || 'windows';
+    state.desktop_mode = !!data.desktop_mode;
+    state.autostart_enabled = !!data.autostart_enabled;
+    state.params_rev = data.params_rev || 0;
+    state.virtual_driver = data.virtual_driver || state.virtual_driver;
+    state.params = data.params;
+    state.routing = data.routing;
+    state.devices = data.devices;
+    state.eq_curve = data.eq_curve || [];
+    const chk = document.getElementById('chkAutostart');
+    if (chk) chk.checked = state.autostart_enabled;
+    const tChk = document.getElementById('tourChkAutostart');
+    if (tChk) tChk.checked = state.autostart_enabled;
+    document.getElementById('btnHideTray').style.display = state.desktop_mode ? 'inline-flex' : 'none';
+    document.getElementById('desktopActionRow').style.display = state.desktop_mode ? 'flex' : 'none';
+    renderPresets(data.presets || []);
+    renderDevices(data.devices, data.routing);
+    renderMicBranding(data.mic_branding);
+    renderUpdater(data.updater);
+    renderProvenance(data.provenance);
+    syncUiFromParams(data.params);
+    syncVocalSculptorUi();
+    drawEqCurve(state.eq_curve);
+  } finally {
+    isSyncingState = false;
+  }
+}
+
+/* Simple Smart Mode Handlers */
+async function selectActivity(presetId) {
+  state.activeActivity = presetId;
+  const r = await fetch(`/api/preset/${presetId}`, { method: 'POST' });
+  const d = await r.json();
+  if (d.params_rev) state.params_rev = d.params_rev;
+  state.params = d.params;
+  state.eq_curve = d.eq_curve;
+  syncUiFromParams(d.params);
+  drawEqCurve(state.eq_curve);
+  updateDockVisibility();
+}
+
+function onSimpleGain(v) {
+  if (!state.params) return;
+  state.params.input_gain_db = parseFloat(v);
+  document.getElementById('s_gain_val').textContent = (v >= 0 ? '+' : '') + Number(v).toFixed(1) + ' dB';
+  syncKnobsOnly();
+  pushParams(true);
+}
+
+function onSimpleClean(v) {
+  if (!state.params) return;
+  const n = parseFloat(v);
+  state.params.ai_suppression_pct = n;
+  if (n <= 0) state.params.ai_model = 'bypass';
+  else if (state.params.ai_model === 'bypass') state.params.ai_model = 'se_base_48k';
+  document.getElementById('s_clean_val').textContent = n <= 0 ? 'Tắt (Gốc)' : `${Math.round(n)}%`;
+  pushParams(true);
+}
+
+function onSimpleKaraokeFx(v) {
+  if (!state.params) return;
+  const t = parseFloat(v) / 100.0;
+  state.params.reverb_enabled = t > 0.02;
+  state.params.echo_enabled = t > 0.08;
+  state.params.reverb_mix = Number((t * 0.48).toFixed(2));
+  state.params.reverb_room_size = Number((0.45 + t * 0.42).toFixed(2));
+  state.params.echo_mix = Number((t * 0.28).toFixed(2));
+  const lbl = t < 0.05 ? 'Giọng mộc' : t < 0.45 ? 'Vang nhẹ (Ballad)' : t < 0.78 ? 'Chuẩn KTV' : 'Vang sâu (Bolero)';
+  document.getElementById('s_fx_val').textContent = lbl;
+  syncKnobsOnly();
+  pushParams(true);
+}
+
+function onSimpleTone(v) {
+  if (!state.params) return;
+  const t = parseFloat(v) / 100.0; // -1 (Warm Radio) .. +1 (Bright Airy)
+  state.params.eq_enabled = true;
+  state.params.eq_low_db = Number((t < 0 ? -t * 4.5 : 0.5).toFixed(1));
+  state.params.eq_mud_db = -2.5;
+  state.params.eq_presence_db = Number((2.0 + t * 2.2).toFixed(1));
+  state.params.eq_air_db = Number((1.5 + t * 3.5).toFixed(1));
+  state.params.warmth_amount = Number((t < 0 ? 0.35 + (-t)*0.25 : 0.15).toFixed(2));
+  document.getElementById('s_tone_val').textContent = t < -0.25 ? 'Trầm ấm (Radio)' : t > 0.35 ? 'Trong sáng (Bay)' : 'Cân bằng rõ nét';
+  syncKnobsOnly();
+  pushParams(true);
+}
+
+function toggleQuickListen() {
+  if (!state.params) return;
+  state.params.monitor_enabled = !state.params.monitor_enabled;
+  // In AI/Meeting mode, let users hear Post-AI cleaned voice; in Karaoke, ultra-low-latency Direct <12ms!
+  const isKaraoke = state.params.reverb_enabled || state.params.feedback_enabled;
+  state.params.monitor_source = isKaraoke ? 'direct_low_latency' : 'post_ai';
+  syncUiFromParams(state.params);
+  pushParams(true);
+}
+
+async function applySimpleRouting() {
+  const cfg = {
+    input_device: document.getElementById('s_selInput').value || null,
+    virtual_mic_device: state.routing?.virtual_mic_device || null,
+    monitor_device: document.getElementById('s_selMonitor').value || null,
+    ai_compute_device: state.routing?.ai_compute_device || 'AUTO',
+  };
+  state.routing = cfg;
+  document.getElementById('selInput').value = cfg.input_device || '';
+  document.getElementById('selMonitor').value = cfg.monitor_device || '';
+  await fetch('/api/routing', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(cfg) });
+}
+
+/* Tactile Apple SVG Rotary Knobs */
+function buildKnobs() {
+  document.querySelectorAll('.knob-unit').forEach(unit => {
+    const dial = unit.querySelector('.knob-dial');
+    const col = COLORS[unit.dataset.color || 'blue'] || 'var(--blue)';
+    dial.innerHTML = `
+      <svg viewBox="0 0 52 52">
+        <path class="k-bg" d="${arcPath(26,26,22,-135,135)}" fill="none" stroke="var(--knob-track)" stroke-width="3.6" stroke-linecap="round"/>
+        <path class="k-fg" d="${arcPath(26,26,22,-135,0)}" fill="none" stroke="${col}" stroke-width="3.6" stroke-linecap="round"/>
+      </svg>
+      <div class="knob-cap"><div class="knob-pointer"></div></div>
+    `;
+    let startY = 0, startVal = 0;
+    const key = unit.dataset.knob, min = +unit.dataset.min, max = +unit.dataset.max, step = +unit.dataset.step, def = +unit.dataset.def;
+    const setVal = v => {
+      v = Math.round(Math.max(min, Math.min(max, v)) / step) * step;
+      if (!state.params) return;
+      state.params[key] = Number(v.toFixed(4));
+      renderKnob(unit, state.params[key]);
+      pushParams(true);
+    };
+    dial.addEventListener('pointerdown', e => {
+      dial.setPointerCapture(e.pointerId);
+      startY = e.clientY;
+      startVal = state.params ? state.params[key] : def;
+      const onMove = ev => setVal(startVal + ((startY - ev.clientY) / 115) * (max - min));
+      const onUp = () => { dial.removeEventListener('pointermove', onMove); dial.removeEventListener('pointerup', onUp); };
+      dial.addEventListener('pointermove', onMove);
+      dial.addEventListener('pointerup', onUp);
+    });
+    dial.addEventListener('wheel', e => { e.preventDefault(); setVal((state.params ? state.params[key] : def) + (e.deltaY < 0 ? step : -step)); }, { passive: false });
+    dial.addEventListener('dblclick', () => setVal(def));
+  });
+}
+
+function polar(cx, cy, r, deg) { const rad = (deg - 90) * Math.PI / 180; return [cx + r * Math.cos(rad), cy + r * Math.sin(rad)]; }
+function arcPath(cx, cy, r, a0, a1) {
+  if (Math.abs(a1 - a0) < 0.5) a1 = a0 + 0.5;
+  const [x0, y0] = polar(cx, cy, r, a0), [x1, y1] = polar(cx, cy, r, a1);
+  return `M ${x0.toFixed(2)} ${y0.toFixed(2)} A ${r} ${r} 0 ${Math.abs(a1-a0)>180?1:0} ${a1>=a0?1:0} ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+}
+function renderKnob(unit, val) {
+  const min = +unit.dataset.min, max = +unit.dataset.max, pct = (val - min) / (max - min);
+  const ang = -135 + pct * 270, isBipolar = min < 0 && max > 0;
+  const fg = unit.querySelector('.k-fg');
+  if (fg) fg.setAttribute('d', isBipolar ? arcPath(26, 26, 22, 0, ang) : arcPath(26, 26, 22, -135, ang));
+  const ptr = unit.querySelector('.knob-pointer');
+  if (ptr) ptr.style.transform = `rotate(${ang}deg)`;
+  const valEl = unit.querySelector('.knob-val');
+  if (valEl) {
+    if (unit.dataset.pct) valEl.textContent = Math.round(val * 100) + '%';
+    else {
+      const sign = (isBipolar || unit.dataset.knob === 'feedback_shift_hz') && val > 0 ? '+' : '';
+      valEl.textContent = sign + Number(val).toFixed(+unit.dataset.step < 1 ? 1 : 0) + (unit.dataset.unit || '');
+    }
+  }
+}
+function syncKnobsOnly() {
+  if (!state.params) return;
+  document.querySelectorAll('.knob-unit').forEach(u => { if (state.params[u.dataset.knob] !== undefined) renderKnob(u, state.params[u.dataset.knob]); });
+}
+
+async function init() {
+  hydrateIcons();
+  applyAtmosLevel();
+  if (localStorage.getItem('hc_theme') === 'light') {
+    document.documentElement.setAttribute('data-theme', 'light');
+    document.getElementById('themeIcon').innerHTML = SF_ICONS.moon;
+  }
+  buildKnobs();
+  setupEqCanvasDrag();
+  setViewMode(state.viewMode);
+
+  await syncFromServer();
+  showAppGuide('ai');
+  drawVoiceVisualizer(-60);
+  connectWs();
+
+  // Keep native Karaoke Stage Child WebView2 pixel-aligned on resize/scroll
+  const stageHost = document.getElementById('stageWebviewHost');
+  if (stageHost && window.ResizeObserver) {
+    new ResizeObserver(scheduleStageBounds).observe(stageHost);
+  }
+  window.addEventListener('resize', scheduleStageBounds);
+  window.addEventListener('scroll', scheduleStageBounds, true);
+
+  // Auto-open First-Run Guided Setup & Marketing Tour once on fresh install!
+  if (!localStorage.getItem('sonaire_tour_v21_done')) {
+    setTimeout(() => openTour(0), 450);
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) { syncFromServer(); syncStageBounds(); }
+  });
+  window.addEventListener('focus', () => {
+    syncFromServer();
+    syncStageBounds();
+  });
+}
+
+function renderPresets(presets) {
+  const el = document.getElementById('presetList');
+  el.innerHTML = '';
+  for (const p of presets) {
+    const b = document.createElement('button');
+    b.className = 'chip' + (state.params?.preset_name === p.name ? ' active' : '');
+    b.textContent = p.name;
+    b.title = p.desc;
+    b.onclick = () => selectActivity(p.id);
+    el.appendChild(b);
+  }
+}
+
+function renderDevices(devs, routing) {
+  const inOpts = devs.inputs.map(d => `<option value="${esc(d.name)}" ${routing.input_device===d.name?'selected':''}>${esc(d.name)}</option>`).join('') || '<option value="">Không thấy micro</option>';
+  const monOpts = `<option value="">(Tắt phát ra loa / tai nghe)</option>` + devs.outputs.map(d => `<option value="${esc(d.name)}" ${routing.monitor_device===d.name?'selected':''}>${esc(d.name)}</option>`).join('');
+  const vOpts = `<option value="">(Chờ cài ${esc(state.virtual_driver.name)})</option>` + devs.outputs.map(d => `<option value="${esc(d.name)}" ${routing.virtual_mic_device===d.name?'selected':''}>${d.is_vb_cable?'[Micro Ảo] ':''}${esc(d.name)}</option>`).join('');
+
+  document.getElementById('selInput').innerHTML = inOpts;
+  document.getElementById('s_selInput').innerHTML = inOpts;
+  document.getElementById('t_selInput').innerHTML = inOpts;
+  document.getElementById('selMonitor').innerHTML = monOpts;
+  document.getElementById('s_selMonitor').innerHTML = monOpts;
+  document.getElementById('t_selMonitor').innerHTML = monOpts;
+  document.getElementById('selVmic').innerHTML = vOpts;
+  document.getElementById('selCompute').value = routing.ai_compute_device || 'AUTO';
+
+  document.getElementById('headerSubtitle').textContent = routing.input_device
+    ? `Sẵn sàng · ${routing.input_device}`
+    : 'Chưa phát hiện micro đầu vào';
+
+  const vb = document.getElementById('vCableBadge');
+  if (devs.vb_cable_installed) {
+    vb.className = 'badge green';
+    vb.innerHTML = `${SF_ICONS.checkCircle} Micro ảo đã kết nối`;
+  } else {
+    vb.className = 'badge amber';
+    vb.innerHTML = `Cần cài ${esc(state.virtual_driver.name)}`;
+  }
+}
+
+function syncUiFromParams(p) {
+  ['input_mute','phase_invert','hpf_enabled','gate_enabled','feedback_enabled','feedback_auto_notch',
+   'ai_input_gain_guard','ai_idle_power_save','eq_enabled','deesser_enabled','comp_enabled',
+   'reverb_enabled','echo_enabled','echo_ping_pong','monitor_enabled','virtual_mic_enabled',
+   'send_music_to_virtual_mic','music_latency_sync'].forEach(k => {
+    const el = document.getElementById('p_' + k); if (el) el.checked = !!p[k];
+  });
+  ['ai_model','ai_suppression_pct','ai_voice_lock_mode','reverb_damping','vocal_pitch_semitones',
+   'vocal_fader_db','monitor_volume_db','virtual_mic_volume_db','music_volume_db',
+   'music_vocal_guide','music_key_semitones','music_ducking','limiter_ceiling_db'].forEach(k => {
+    const el = document.getElementById('p_' + k); if (el && p[k] !== undefined) el.value = p[k];
+  });
+  syncKnobsOnly();
+  updateSliderLabels(p);
+
+  // Sync Simple Mode controls cleanly
+  document.getElementById('s_gain').value = Math.max(-6, Math.min(20, p.input_gain_db));
+  document.getElementById('s_gain_val').textContent = (p.input_gain_db >= 0 ? '+' : '') + Number(p.input_gain_db).toFixed(1) + ' dB';
+  document.getElementById('s_clean').value = p.ai_model === 'bypass' ? 0 : p.ai_suppression_pct;
+  document.getElementById('s_clean_val').textContent = p.ai_model === 'bypass' ? 'Tắt (Gốc)' : `${Math.round(p.ai_suppression_pct)}%`;
+  const fxPct = Math.round(Math.min(100, (p.reverb_enabled ? (p.reverb_mix / 0.48) * 100 : 0)));
+  document.getElementById('s_fx').value = fxPct;
+  document.getElementById('s_fx_val').textContent = fxPct < 5 ? 'Giọng mộc' : fxPct < 45 ? 'Vang nhẹ' : fxPct < 78 ? 'Chuẩn KTV' : 'Vang sâu (Bolero)';
+
+  // Detect active activity card
+  const isSpk = !!p.feedback_enabled;
+  const isKaraoke = !isSpk && (p.reverb_enabled || p.echo_enabled);
+  const isMeeting = !isSpk && !isKaraoke && (p.preset_name.includes('Họp') || p.preset_name.includes('Discord') || p.preset_name.includes('Podcast'));
+  const actKey = isSpk ? 'karaoke_speaker' : isKaraoke ? 'karaoke_ktv' : isMeeting ? 'meeting_discord' : 'ai_voice';
+  state.activeActivity = actKey;
+
+  ['ai_voice','meeting_discord','karaoke_ktv','karaoke_speaker'].forEach(id => {
+    const card = document.getElementById('act_' + id);
+    if (card) card.classList.toggle('active', id === actKey);
+  });
+  applyAtmosphereScene(actKey);
+
+  // Toggle Simple Mode context blocks cleanly
+  document.getElementById('s_block_ai_clean').style.display = (isKaraoke || isSpk) ? 'none' : 'block';
+  document.getElementById('s_block_karaoke_fx').style.display = (isKaraoke || isSpk) ? 'block' : 'none';
+  document.getElementById('tileVoiceLock').style.display = (isKaraoke || isSpk) ? 'none' : 'block';
+  document.getElementById('tileSpeakerShield').style.display = isSpk ? 'block' : 'none';
+  document.getElementById('tileKaraokeStyles').style.display = isKaraoke ? 'flex' : 'none';
+
+  document.getElementById('quickListenTxt').textContent = p.monitor_enabled ? 'Đang bật nghe trực tiếp' : 'Nghe thử giọng tôi';
+  document.getElementById('btnQuickListen').style.borderColor = p.monitor_enabled ? 'var(--green)' : '';
+  document.getElementById('btnQuickListen').style.color = p.monitor_enabled ? 'var(--green)' : '';
+
+  document.getElementById('btnMonDirect').className = p.monitor_source === 'direct_low_latency' ? 'active' : '';
+  document.getElementById('btnMonPostAi').className = p.monitor_source === 'post_ai' ? 'active' : '';
+  document.getElementById('speakerCard').classList.toggle('accent-speaker', isSpk);
+  document.querySelectorAll('#presetList .chip').forEach(x => x.classList.toggle('active', x.textContent === p.preset_name || p.preset_name.startsWith(x.textContent)));
+  updateDockVisibility();
+}
+
+function updateSliderLabels(p) {
+  const set = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; };
+  const sdb = v => (v > 0 ? '+' : '') + Number(v).toFixed(1) + ' dB';
+  set('v_ai_suppression_pct', Math.round(p.ai_suppression_pct) + '%');
+  set('v_reverb_damping', Math.round(p.reverb_damping * 100) + '%');
+  set('v_vocal_pitch_semitones', (p.vocal_pitch_semitones > 0 ? '+' : '') + Math.round(p.vocal_pitch_semitones) + ' st');
+  set('v_music_ducking', Math.round(p.music_ducking * 100) + '%');
+  set('v_vocal_fader_db', sdb(p.vocal_fader_db));
+  set('v_monitor_volume_db', sdb(p.monitor_volume_db));
+  set('v_virtual_mic_volume_db', sdb(p.virtual_mic_volume_db));
+  set('v_music_volume_db', sdb(p.music_volume_db));
+  set('v_music_vocal_guide', Math.round(p.music_vocal_guide * 100) + '%');
+  set('v_music_key_semitones', (p.music_key_semitones > 0 ? '+' : '') + Math.round(p.music_key_semitones) + ' st');
+  set('v_limiter_ceiling_db', Number(p.limiter_ceiling_db).toFixed(1) + ' dBFS');
+  const map = { se_base_48k:'48k Studio', se_pro_48k:'Pro Dereverb', base_16k:'Ultra-Light', voice_lock_16k:'VoiceLock-48', bypass:'Bypass' };
+  set('aiModeBadge', map[p.ai_model] || p.ai_model);
+}
+
+function pushParams(fromDirect = false) {
+  if (!state.params) return;
+  if (!fromDirect) {
+    const p = state.params;
+    ['input_mute','phase_invert','hpf_enabled','gate_enabled','feedback_enabled','feedback_auto_notch',
+     'ai_input_gain_guard','ai_idle_power_save','eq_enabled','deesser_enabled','comp_enabled',
+     'reverb_enabled','echo_enabled','echo_ping_pong','monitor_enabled','virtual_mic_enabled',
+     'send_music_to_virtual_mic','music_latency_sync'].forEach(k => {
+      const el = document.getElementById('p_' + k); if (el) p[k] = el.checked;
+    });
+    ['ai_suppression_pct','reverb_damping','vocal_pitch_semitones','vocal_fader_db','monitor_volume_db',
+     'virtual_mic_volume_db','music_volume_db','music_vocal_guide','music_key_semitones','music_ducking','limiter_ceiling_db'].forEach(k => {
+      const el = document.getElementById('p_' + k); if (el) p[k] = parseFloat(el.value);
+    });
+    p.ai_model = document.getElementById('p_ai_model').value;
+    p.ai_voice_lock_mode = document.getElementById('p_ai_voice_lock_mode').value;
+    p.speaker_mode = p.feedback_enabled;
+    document.getElementById('speakerCard').classList.toggle('accent-speaker', !!p.feedback_enabled);
+  }
+  updateSliderLabels(state.params);
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(async () => {
+    const r = await fetch('/api/params', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(state.params) });
+    const d = await r.json();
+    if (d.params_rev) state.params_rev = d.params_rev;
+    if (d.eq_curve) { state.eq_curve = d.eq_curve; drawEqCurve(state.eq_curve); }
+  }, 20);
+}
+
+function setMonitorSource(src) {
+  state.params.monitor_source = src;
+  document.getElementById('btnMonDirect').className = src === 'direct_low_latency' ? 'active' : '';
+  document.getElementById('btnMonPostAi').className = src === 'post_ai' ? 'active' : '';
+  pushParams(true);
+}
+async function applyRouting() {
+  const cfg = {
+    input_device: document.getElementById('selInput').value || null,
+    virtual_mic_device: document.getElementById('selVmic').value || null,
+    monitor_device: document.getElementById('selMonitor').value || null,
+    ai_compute_device: document.getElementById('selCompute').value || 'AUTO',
+  };
+  state.routing = cfg;
+  document.getElementById('s_selInput').value = cfg.input_device || '';
+  document.getElementById('s_selMonitor').value = cfg.monitor_device || '';
+  await fetch('/api/routing', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(cfg) });
+}
+async function refreshDevices() {
+  const r = await fetch('/api/devices/refresh', { method:'POST' });
+  const d = await r.json();
+  state.devices = d.devices; state.routing = d.routing;
+  renderDevices(d.devices, d.routing);
+}
+async function enrollVoice() {
+  state.params.ai_model = 'voice_lock_16k';
+  document.getElementById('p_ai_model').value = 'voice_lock_16k';
+  pushParams(true);
+  await fetch('/api/voicelock/enroll', { method:'POST' });
+}
+async function clearVoice() {
+  await fetch('/api/voicelock/clear', { method:'POST' });
+  state.params.ai_model = 'se_base_48k';
+  document.getElementById('p_ai_model').value = 'se_base_48k';
+  pushParams(true);
+}
+async function resetFx() { await fetch('/api/fx/reset', { method:'POST' }); }
+async function clearFeedbackNotches() { await fetch('/api/feedback/clear', { method:'POST' }); }
+
+async function toggleRecord() {
+  const btn = document.getElementById('btnRec'), txt = document.getElementById('recBtnTxt');
+  if (!isRecording) {
+    await fetch('/api/record/start', { method:'POST' });
+    isRecording = true; btn.classList.add('active'); txt.textContent = '00:00';
+    document.getElementById('recInfoShort').textContent = 'Đang thu WAV 48kHz...';
+  } else {
+    const r = await fetch('/api/record/stop', { method:'POST' });
+    const d = await r.json();
+    isRecording = false; btn.classList.remove('active'); txt.textContent = 'Thu âm';
+    document.getElementById('recInfoShort').textContent = 'Đã lưu: ' + (d.path || '').split('\\').pop();
+  }
+}
+
+async function uploadKaraokeFile(file) {
+  if (!file) return;
+  document.getElementById('kTrackName').textContent = 'Đang nạp ' + file.name + '...';
+  const fd = new FormData();
+  fd.append('file', file);
+  fd.append('auto_separate', document.getElementById('chkAutoSep').checked ? 'true' : 'false');
+  const r = await fetch('/api/karaoke/upload', { method:'POST', body: fd });
+  const d = await r.json();
+  document.getElementById('kTrackName').textContent = d.ok ? d.track_name : ('Lỗi: ' + d.error);
+  updateDockVisibility();
+}
+async function toggleKaraokePlay() {
+  await fetch('/api/karaoke/control', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ action: state.karaoke.playing ? 'pause' : 'play' }) });
+}
+async function seekKaraoke(ev) {
+  if (!state.karaoke.duration_secs) return;
+  const rect = document.getElementById('kSeekBar').getBoundingClientRect();
+  const frac = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
+  await fetch('/api/karaoke/control', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ action:'seek', position_secs: frac * state.karaoke.duration_secs }) });
+}
+
+/* Reactive Apple Voice Waveform Canvas */
+function drawVoiceVisualizer(peakDb) {
+  const c = document.getElementById('voiceVizCanvas');
+  if (!c) return;
+  const ctx = c.getContext('2d'), W = c.width, H = c.height;
+  const lvl = Math.max(0.05, Math.min(1.0, (peakDb + 54) / 48));
+  vizHistory.shift();
+  vizHistory.push(lvl);
+
+  ctx.clearRect(0, 0, W, H);
+  const n = vizHistory.length, gap = 4, bw = (W - gap * (n - 1)) / n;
+  const grad = ctx.createLinearGradient(0, 0, W, 0);
+  grad.addColorStop(0, '#C99E60');
+  grad.addColorStop(0.52, '#FFE5AF');
+  grad.addColorStop(1, '#0a84ff');
+  ctx.fillStyle = grad;
+
+  for (let i = 0; i < n; i++) {
+    const env = Math.sin((i / (n - 1)) * Math.PI); // Soft bell taper like Apple Siri
+    const bh = Math.max(4, vizHistory[i] * (0.45 + 0.55 * env) * (H - 4));
+    const x = i * (bw + gap), y = (H - bh) * 0.5;
+    ctx.beginPath();
+    ctx.roundRect(x, y, bw, bh, bw * 0.5);
+    ctx.fill();
+  }
+}
+
+/* Interactive Channel EQ Canvas */
+function freqToX(f, W) { return ((Math.log10(f) - Math.log10(30)) / (Math.log10(18000) - Math.log10(30))) * W; }
+function dbToY(db, H) { return H * 0.5 - (db / 16) * (H * 0.44); }
+function yToDb(y, H) { return Math.max(-12, Math.min(12, ((H * 0.5 - y) / (H * 0.44)) * 16)); }
+function setupEqCanvasDrag() {
+  const c = document.getElementById('eqCanvas');
+  c.addEventListener('pointerdown', e => {
+    if (!state.params) return;
+    const rect = c.getBoundingClientRect(), mx = (e.clientX - rect.left) * (c.width / rect.width), my = (e.clientY - rect.top) * (c.height / rect.height);
+    dragEqNode = -1; let bestD = 26;
+    EQ_NODES.forEach((n, i) => {
+      const d = Math.hypot(mx - freqToX(n.freq, c.width), my - dbToY(state.params[n.key] || 0, c.height));
+      if (d < bestD) { bestD = d; dragEqNode = i; }
+    });
+    if (dragEqNode >= 0) c.setPointerCapture(e.pointerId);
+  });
+  c.addEventListener('pointermove', e => {
+    if (dragEqNode < 0 || !state.params) return;
+    const rect = c.getBoundingClientRect(), my = (e.clientY - rect.top) * (c.height / rect.height);
+    const db = Math.round(yToDb(my, c.height) * 2) / 2, node = EQ_NODES[dragEqNode];
+    state.params[node.key] = db;
+    const u = document.querySelector(`.knob-unit[data-knob="${node.key}"]`);
+    if (u) renderKnob(u, db);
+    pushParams(true);
+  });
+  c.addEventListener('pointerup', () => { dragEqNode = -1; });
+}
+function drawEqCurve(pts) {
+  const c = document.getElementById('eqCanvas');
+  if (!c) return;
+  const ctx = c.getContext('2d'), W = c.width, H = c.height;
+  const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+  ctx.clearRect(0, 0, W, H);
+  ctx.strokeStyle = isLight ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.07)';
+  ctx.lineWidth = 1;
+  [-12,-6,0,6,12].forEach(db => { const y = dbToY(db, H); ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); });
+  [100,320,1000,3200,10000].forEach(f => { const x = freqToX(f, W); ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); });
+  if (pts && pts.length) {
+    ctx.beginPath();
+    pts.forEach(([f, db], i) => { const x = freqToX(f, W), y = dbToY(db, H); if (i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); });
+    ctx.strokeStyle = isLight ? '#007aff' : '#0a84ff'; ctx.lineWidth = 2.4; ctx.stroke();
+    ctx.lineTo(W, H*0.5); ctx.lineTo(0, H*0.5); ctx.closePath();
+    const g = ctx.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,'rgba(10,132,255,0.28)'); g.addColorStop(0.5,'rgba(10,132,255,0.04)'); g.addColorStop(1,'rgba(255,159,10,0.16)');
+    ctx.fillStyle = g; ctx.fill();
+  }
+  if (state.params) {
+    EQ_NODES.forEach(n => {
+      const x = freqToX(n.freq, W), y = dbToY(state.params[n.key] || 0, H);
+      ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI*2); ctx.fillStyle = n.color; ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
+      ctx.fillStyle = isLight ? '#6e6e73' : '#8e8e93'; ctx.font = '10px -apple-system, sans-serif'; ctx.fillText(n.label, x - 14, H - 6);
+    });
+  }
+}
+
+function connectWs() {
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  const ws = new WebSocket(`${proto}://${location.host}/ws`);
+  ws.onopen = () => { document.getElementById('wsLed').style.background = 'var(--green)'; };
+  ws.onclose = () => { document.getElementById('wsLed').style.background = 'var(--red)'; setTimeout(connectWs, 1500); };
+  ws.onmessage = ev => {
+    const d = JSON.parse(ev.data), m = d.meters;
+    // If mode or Mute was changed from the System Tray menu, sync UI immediately!
+    if (d.params_rev && state.params_rev && d.params_rev !== state.params_rev) {
+      state.params_rev = d.params_rev;
+      syncFromServer();
+    }
+    // Skip heavy canvas & meter repaints while hidden in System Tray (near-zero background UI CPU!)
+    if (document.hidden) return;
+    if (m) {
+      document.getElementById('activeModelLabel').textContent = m.active_model_label || 'SONAIRE Core 48k';
+      document.getElementById('tAiMs').textContent = m.ai_infer_ms.toFixed(2) + ' ms';
+      document.getElementById('tDspMs').textContent = m.dsp_ms.toFixed(2) + ' ms';
+      document.getElementById('tMonMs').textContent = m.monitor_latency_ms.toFixed(1) + ' ms';
+      document.getElementById('tCpu').textContent = m.cpu_pct.toFixed(1);
+      document.getElementById('tRam').textContent = Math.round(m.ram_mb);
+      document.getElementById('tXruns').textContent = m.xruns;
+      document.getElementById('tHealthShort').textContent = m.ai_infer_ms > 0
+        ? `Mượt · ${m.ai_infer_ms.toFixed(1)} ms`
+        : `Direct ${m.monitor_latency_ms.toFixed(0)} ms`;
+
+      drawVoiceVisualizer(m.in_peak_db);
+      // Subtle voice-reactive atmospheric room bloom (breathes gently with real vocal energy!)
+      const aura = document.getElementById('voiceAura');
+      if (aura) {
+        const energy = Math.max(0, Math.min(1, (m.in_peak_db + 52) / 42));
+        aura.style.opacity = (0.10 + energy * 0.34).toFixed(3);
+      }
+      const speaking = m.in_peak_db > -44;
+      const vsb = document.getElementById('voiceStateBadge');
+      const vsh = document.getElementById('voiceStateHeadline');
+      const vsd = document.getElementById('voiceStateDesc');
+      if (state.params?.input_mute) {
+        vsb.className = 'badge red'; vsb.textContent = 'Đang tắt tiếng';
+        vsh.textContent = 'Micro đã Mute';
+      } else if (speaking) {
+        vsb.className = 'badge green'; vsb.textContent = 'Đang thu giọng nói';
+        vsh.textContent = 'Tín hiệu rõ ràng';
+        vsd.textContent = state.params?.ai_model !== 'bypass'
+          ? 'SONAIRE Acoustic AI đang lọc sạch tạp âm & giọng người xung quanh.'
+          : 'Đang phát giọng trực tiếp qua DSP Soundcard.';
+      } else {
+        vsb.className = 'badge blue'; vsb.textContent = 'Đang lắng nghe';
+        vsh.textContent = 'Sẵn sàng nói hoặc hát';
+      }
+
+      const setM = (b, t, db) => {
+        document.getElementById(b).style.height = dbToPct(db) + '%';
+        document.getElementById(t).textContent = db <= -59 ? '-∞' : db.toFixed(0);
+      };
+      setM('mIn', 'dIn', m.in_peak_db);
+      setM('mAi', 'dAi', m.ai_peak_db);
+      setM('mVmic', 'dVmic', Math.max(m.vmic_peak_l_db, m.vmic_peak_r_db));
+      setM('mMon', 'dMon', Math.max(m.mon_peak_l_db, m.mon_peak_r_db));
+
+      const gl = document.getElementById('gateLed');
+      gl.textContent = m.gate_open ? 'OPEN' : 'CLOSED';
+      gl.className = 'badge ' + (m.gate_open ? 'green' : 'red');
+      document.getElementById('v_gr_db').textContent = '-' + m.comp_gr_db.toFixed(1) + ' dB';
+      document.getElementById('grFill').style.width = Math.min(100, m.comp_gr_db * 5.5) + '%';
+
+      const tray = document.getElementById('notchTray');
+      const locks = m.feedback_locked_hz || [];
+      if (state.params && state.params.feedback_enabled) {
+        tray.innerHTML = locks.length
+          ? `<span style="color:var(--amber);font-weight:600">Đã cắt hú:</span>` + locks.map(f => `<span class="notch-pill">${Math.round(f)} Hz</span>`).join('')
+          : `<span style="color:var(--green)">● Đang bảo vệ (+${Number(state.params.feedback_shift_hz).toFixed(1)} Hz · 0 tần số rít)</span>`;
+        document.getElementById('simpleFeedbackText').textContent = locks.length
+          ? `Đã tự động phát hiện và cắt gọn ${locks.length} tần số hú (${locks.map(f=>Math.round(f)+' Hz').join(', ')}).`
+          : `Đang bảo vệ chống hú (+${Number(state.params.feedback_shift_hz).toFixed(1)} Hz · chưa có tần số hú).`;
+      } else {
+        tray.innerHTML = `<span>Tắt (Chuyển sang Karaoke Loa Ngoài để bật)</span>`;
+      }
+
+      if (m.recording) {
+        isRecording = true;
+        document.getElementById('btnRec').classList.add('active');
+        document.getElementById('recBtnTxt').textContent = fmtTime(m.recording_secs);
+      }
+
+      // Live voice diagnostic inside Onboarding Tour Slide 3
+      const tFill = document.getElementById('tourVoiceFill');
+      if (tFill) {
+        tFill.style.width = Math.max(4, dbToPct(m.in_peak_db)).toFixed(0) + '%';
+        document.getElementById('tourMicPeakTxt').textContent =
+          `Mức âm lượng: ${m.in_peak_db <= -59 ? '-∞' : m.in_peak_db.toFixed(1)} dB`;
+        if (m.in_peak_db > -42 && !tourVoiceHeard) {
+          tourVoiceHeard = true;
+          const b = document.getElementById('tourMicCheckBadge');
+          if (b) { b.className = 'badge green'; b.textContent = '✓ Tuyệt vời! Micro đang thu tín hiệu rõ ràng'; }
+        }
+      }
+    }
+    if (d.stage) {
+      state.stage = d.stage;
+      const totalAds = (d.stage.ads_blocked_net || 0) + (d.stage.ads_blocked_script || 0);
+      const adsEl = document.getElementById('adsBlockedNum');
+      if (adsEl) adsEl.textContent = totalAds;
+      const liveB = document.getElementById('stageAiStreamBadge');
+      if (liveB) liveB.style.display = d.stage.capture_active ? 'inline-flex' : 'none';
+      const drmB = document.getElementById('spotifyDrmBanner');
+      if (drmB && state.stagePlatform === 'spotify') {
+        drmB.style.display = 'flex';
+      }
+      if (state.stagePlatform !== 'local' && d.stage.title) {
+        fetchLyricsForSong(d.stage.title, d.stage.artist || '');
+        updateLiveLyricSweep(d.stage.current_time || 0);
+      }
+    }
+    if (d.updater) {
+      renderUpdater(d.updater);
+    }
+    if (d.enroll_status) {
+      document.getElementById('enrollStatus').textContent = d.enroll_status;
+      document.getElementById('simpleEnrollStatus').textContent = d.enroll_status;
+    }
+    if (d.karaoke) {
+      state.karaoke = d.karaoke;
+      if (d.karaoke.loaded) {
+        const lbl = (d.karaoke.has_stems ? '[Beat AI] ' : '') + d.karaoke.track_name;
+        document.getElementById('kTrackName').textContent = lbl;
+        const slInfo = document.getElementById('stageLocalTrackInfo');
+        if (slInfo) slInfo.textContent = lbl;
+        document.getElementById('kPos').textContent = fmtTime(d.karaoke.position_secs);
+        document.getElementById('kDur').textContent = fmtTime(d.karaoke.duration_secs);
+        document.getElementById('kProg').style.width = (d.karaoke.duration_secs > 0 ? (d.karaoke.position_secs / d.karaoke.duration_secs) * 100 : 0) + '%';
+        document.getElementById('kPlayIcon').innerHTML = SF_ICONS[d.karaoke.playing ? 'pause' : 'play'];
+        if (state.stagePlatform === 'local') {
+          fetchLyricsForSong(d.karaoke.track_name.replace(/\.[^.]+$/, ''), '');
+          updateLiveLyricSweep(d.karaoke.position_secs || 0);
+        }
+      }
+      document.getElementById('kSepInfo').textContent = d.karaoke.separating
+        ? `Tách lời AI ${Math.round(d.karaoke.separate_progress * 100)}%`
+        : (d.karaoke.has_stems ? 'Beat AI sẵn sàng' : '');
+
+      // Live AI Vocal Radar telemetry (Gender + Singing vs Rap + Pitch Hz + Gain)
+      const va = d.karaoke.vocal_analysis;
+      if (va) {
+        const rTxt = document.getElementById('radarStatusText');
+        const rFill = document.getElementById('radarGainFill');
+        if (rTxt) {
+          if (va.detected_gender === 'silent' && va.detected_style === 'silent') {
+            rTxt.textContent = d.karaoke.stage_stream_active || d.karaoke.has_stems
+              ? 'AI Radar: Đang chờ giọng ca sĩ trong bài...'
+              : 'AI Radar: Phát nhạc trên YouTube / YT Music hoặc nạp file để kích hoạt tách AI';
+          } else {
+            const gLbl = va.detected_gender === 'male' ? 'Giọng Nam' : va.detected_gender === 'female' ? 'Giọng Nữ' : 'Song ca';
+            const sLbl = va.detected_style === 'rap' ? 'Đoạn Rap' : 'Hát giai điệu';
+            const hz = va.pitch_hz > 50 ? ` · ${Math.round(va.pitch_hz)} Hz` : '';
+            rTxt.innerHTML = `<b>AI Radar:</b> <span style="color:var(--gold-hi)">${gLbl}</span> · <b>${sLbl}</b>${hz}`;
+          }
+        }
+        if (rFill) rFill.style.width = Math.round((va.vocal_gain || 0) * 100) + '%';
+      }
+    }
+  };
+}
+
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,529 @@
+//! SONAIRE by BenniX — Native Windows Desktop Application
+//! (Dual WebView2: Main macOS 27 Console + Embedded Ad-Blocked Karaoke Stage for YouTube & Spotify,
+//!  System Tray Background Runtime, Single-Instance Guard, and 100% Native Rust SONAIRE Core).
+
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+use std::io::{Read, Write};
+use std::net::{SocketAddr, TcpStream};
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Arc;
+use std::thread;
+use std::time::Duration;
+
+use base64::Engine as _;
+use sonaire::dsp::SoundcardParams;
+use sonaire::engine::audio_io::{SoundcardRuntime, StageTelemetry};
+use sonaire::provenance::{PRODUCT_FULL_NAME, PRODUCT_NAME};
+use sonaire::server::stage_bridge::{ADBLOCK_URL_FILTERS, STAGE_ADBLOCK_AND_CAPTURE_JS};
+use sonaire::server::{AppControlCmd, build_router_with_control};
+use tao::dpi::LogicalSize;
+use tao::event::{Event, StartCause, WindowEvent};
+use tao::event_loop::{ControlFlow, EventLoopBuilder};
+use tao::window::{Icon as WindowIcon, WindowBuilder};
+use tray_icon::menu::{CheckMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem};
+use tray_icon::{
+    Icon as TrayIconImage, MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent,
+};
+use wry::dpi::{LogicalPosition as WryLogicalPosition, LogicalSize as WryLogicalSize};
+use wry::{Rect as WryRect, WebContext, WebView, WebViewBuilder};
+
+const ICON_RGBA_64: &[u8] = include_bytes!("../../assets/icon_64.rgba");
+const TRAY_RGBA_64: &[u8] = include_bytes!("../../assets/tray_64.rgba");
+const TRAY_GUID: u128 = 0x50AA_1E26_BE11_1CA0_B3AA_1C50_AA1E_2026;
+const DEFAULT_PORT: u16 = 7890;
+
+#[derive(Debug)]
+enum UserEvent {
+    AppCmd(AppControlCmd),
+    TrayIcon(TrayIconEvent),
+    Menu(MenuEvent),
+}
+
+fn resolve_app_root() -> PathBuf {
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            return dir.to_path_buf();
+        }
+    }
+    std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."))
+}
+
+/// Single-Instance Guard: if SONAIRE by BenniX is already running in the background on `:7890`,
+/// either quietly exit (when launched with `--minimized`) or wake/focus the existing window!
+fn try_wake_existing_instance(start_minimized: bool) -> bool {
+    let addr = SocketAddr::from(([127, 0, 0, 1], DEFAULT_PORT));
+    let Ok(mut stream) = TcpStream::connect_timeout(&addr, Duration::from_millis(250)) else {
+        return false;
+    };
+    let _ = stream.set_read_timeout(Some(Duration::from_millis(500)));
+    let _ = stream.set_write_timeout(Some(Duration::from_millis(500)));
+    let req = if start_minimized {
+        "GET /api/health HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n"
+    } else {
+        "POST /api/window/show HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+    };
+    if stream.write_all(req.as_bytes()).is_err() {
+        return false;
+    }
+    let mut resp = String::new();
+    let _ = stream.read_to_string(&mut resp);
+    resp.contains("sonaire_ok")
+}
+
+fn apply_tray_preset(rt: &Arc<SoundcardRuntime>, preset_id: &str) {
+    let cur = rt.params.read().unwrap().clone();
+    let mut next = SoundcardParams::preset(preset_id);
+    next.music_volume_db = cur.music_volume_db;
+    next.music_key_semitones = cur.music_key_semitones;
+    next.music_vocal_guide = cur.music_vocal_guide;
+    next.vocal_filter_mode = cur.vocal_filter_mode;
+    next.vocal_filter_sensitivity = cur.vocal_filter_sensitivity;
+    if let Ok(mut p) = rt.params.write() {
+        *p = next;
+    }
+    rt.bump_params_rev();
+}
+
+fn build_tray_tooltip(rt: &Arc<SoundcardRuntime>) -> String {
+    let p = rt.params.read().unwrap().clone();
+    if let Ok(u) = rt.updater.read() {
+        if u.update_available {
+            if let Some(ref latest) = u.latest {
+                return format!(
+                    "{} — CÓ BẢN CẬP NHẬT v{} MỚI! · {}",
+                    PRODUCT_FULL_NAME, latest.version, p.preset_name
+                );
+            }
+        }
+    }
+    if p.input_mute {
+        format!("{} — MICRO ĐANG TẮT TIẾNG (Mute)", PRODUCT_FULL_NAME)
+    } else {
+        format!("{} — Đang chạy ngầm · {}", PRODUCT_FULL_NAME, p.preset_name)
+    }
+}
+
+/// Attach native Chromium WebView2 Network-Layer uBlock Ad-Shield directly to the Karaoke Stage WebView2.
+/// Aborts matching ad/tracker domains immediately with `204 No Content` before a single byte downloads.
+#[cfg(target_os = "windows")]
+fn attach_webview2_network_adblock(stage_wv: &WebView, counter: Arc<AtomicU64>) {
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL,
+    };
+    use webview2_com::WebResourceRequestedEventHandler;
+    use windows_core::{HSTRING, w};
+    use wry::WebViewExtWindows;
+
+    let wv2 = stage_wv.webview();
+    let env = stage_wv.environment();
+
+    unsafe {
+        for pat in ADBLOCK_URL_FILTERS {
+            let filter = HSTRING::from(*pat);
+            let _ = wv2.AddWebResourceRequestedFilter(
+                &filter,
+                COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL,
+            );
+        }
+        let mut token = 0i64;
+        let _ = wv2.add_WebResourceRequested(
+            &WebResourceRequestedEventHandler::create(Box::new(move |_, args| {
+                if let Some(args) = args {
+                    if let Ok(resp) = env.CreateWebResourceResponse(
+                        None,
+                        204,
+                        w!("No Content"),
+                        w!("Access-Control-Allow-Origin: *\r\nCache-Control: no-store"),
+                    ) {
+                        let _ = args.SetResponse(&resp);
+                        counter.fetch_add(1, Ordering::Relaxed);
+                    }
+                }
+                Ok(())
+            })),
+            &mut token,
+        );
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+fn attach_webview2_network_adblock(_stage_wv: &WebView, _counter: Arc<AtomicU64>) {}
+
+fn handle_stage_ipc(soundcard: &Arc<SoundcardRuntime>, msg: &str) {
+    if let Some(b64) = msg.strip_prefix("PCM:") {
+        if let Ok(bytes) = base64::engine::general_purpose::STANDARD.decode(b64) {
+            let mut floats = Vec::with_capacity(bytes.len() / 2);
+            for pair in bytes.chunks_exact(2) {
+                let v = i16::from_le_bytes([pair[0], pair[1]]) as f32 / 32768.0;
+                floats.push(v);
+            }
+            soundcard.push_stage_pcm(&floats);
+        }
+        return;
+    }
+
+    if let Some(json_str) = msg.strip_prefix("TEL:") {
+        if let Ok(val) = serde_json::from_str::<serde_json::Value>(json_str) {
+            if let Ok(mut t) = soundcard.stage_telemetry.write() {
+                if let Some(p) = val.get("platform").and_then(|v| v.as_str()) {
+                    t.platform = p.to_string();
+                }
+                if let Some(s) = val.get("title").and_then(|v| v.as_str()) {
+                    t.title = s.to_string();
+                }
+                if let Some(s) = val.get("artist").and_then(|v| v.as_str()) {
+                    t.artist = s.to_string();
+                }
+                if let Some(f) = val.get("current_time").and_then(|v| v.as_f64()) {
+                    t.current_time = f as f32;
+                }
+                if let Some(f) = val.get("duration").and_then(|v| v.as_f64()) {
+                    t.duration = f as f32;
+                }
+                if let Some(b) = val.get("paused").and_then(|v| v.as_bool()) {
+                    t.paused = b;
+                }
+                if let Some(b) = val.get("capture_active").and_then(|v| v.as_bool()) {
+                    t.capture_active = b;
+                }
+                if let Some(b) = val.get("drm_protected").and_then(|v| v.as_bool()) {
+                    t.drm_protected = b;
+                }
+                if let Some(n) = val.get("ads_blocked_script").and_then(|v| v.as_u64()) {
+                    t.ads_blocked_script = n;
+                }
+                t.ads_blocked_net = soundcard.ads_blocked_net.load(Ordering::Relaxed);
+            }
+        }
+    }
+}
+
+fn main() {
+    let start_minimized = std::env::args().any(|a| a == "--minimized" || a == "--background");
+
+    // If an instance is already running in the tray, restore its window instead of duplicating
+    if try_wake_existing_instance(start_minimized) {
+        return;
+    }
+
+    let root = resolve_app_root();
+
+    let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
+    let proxy_http = event_loop.create_proxy();
+    let proxy_tray = event_loop.create_proxy();
+    let proxy_menu = event_loop.create_proxy();
+
+    // Forward tray & context-menu events directly into the tao event loop
+    TrayIconEvent::set_event_handler(Some(move |event| {
+        let _ = proxy_tray.send_event(UserEvent::TrayIcon(event));
+    }));
+    MenuEvent::set_event_handler(Some(Arc::new(move |event| {
+        let _ = proxy_menu.send_event(UserEvent::Menu(event));
+    })));
+
+    // Build shared SoundcardRuntime + Tokio/Axum local console thread
+    let (ready_tx, ready_rx) = std::sync::mpsc::channel::<(u16, Arc<SoundcardRuntime>)>();
+    let root_bg = root.clone();
+
+    thread::spawn(move || {
+        let rt_tokio = tokio::runtime::Builder::new_multi_thread()
+            .enable_all()
+            .build()
+            .expect("Tokio runtime init failed");
+
+        rt_tokio.block_on(async move {
+            let soundcard = SoundcardRuntime::new(root_bg);
+            let _ = soundcard.start_or_restart_audio();
+            let control_cb: sonaire::server::AppControlFn =
+                Arc::new(move |cmd: AppControlCmd| {
+                    let _ = proxy_http.send_event(UserEvent::AppCmd(cmd));
+                });
+            let app = build_router_with_control(Arc::clone(&soundcard), Some(control_cb));
+
+            let listener = match tokio::net::TcpListener::bind(SocketAddr::from((
+                [127, 0, 0, 1],
+                DEFAULT_PORT,
+            )))
+            .await
+            {
+                Ok(l) => l,
+                Err(_) => tokio::net::TcpListener::bind(SocketAddr::from(([127, 0, 0, 1], 0)))
+                    .await
+                    .expect("Failed to bind local soundcard console port"),
+            };
+            let port = listener.local_addr().map(|a| a.port()).unwrap_or(DEFAULT_PORT);
+            let _ = ready_tx.send((port, Arc::clone(&soundcard)));
+            let _ = axum::serve(listener, app).await;
+        });
+    });
+
+    let (port, soundcard) = ready_rx.recv().expect("Soundcard runtime failed to start");
+    let url = format!("http://127.0.0.1:{}", port);
+
+    let win_icon = WindowIcon::from_rgba(ICON_RGBA_64.to_vec(), 64, 64).ok();
+    let window = WindowBuilder::new()
+        .with_title(PRODUCT_FULL_NAME)
+        .with_inner_size(LogicalSize::new(1420.0, 880.0))
+        .with_min_inner_size(LogicalSize::new(980.0, 680.0))
+        .with_window_icon(win_icon)
+        .with_visible(!start_minimized)
+        .build(&event_loop)
+        .expect("Failed to create application window");
+
+    // Cross-platform writable WebView user data directories (main console + persistent YouTube/Spotify stage)
+    let app_data_root = std::env::var_os("LOCALAPPDATA")
+        .or_else(|| std::env::var_os("XDG_DATA_HOME"))
+        .or_else(|| {
+            std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share").into_os_string())
+        })
+        .map(PathBuf::from)
+        .unwrap_or_else(std::env::temp_dir)
+        .join(PRODUCT_FULL_NAME);
+
+    let web_data = app_data_root.join("webview");
+    let stage_data = app_data_root.join("stage_webview");
+    let _ = std::fs::create_dir_all(&web_data);
+    let _ = std::fs::create_dir_all(&stage_data);
+
+    let mut web_ctx = WebContext::new(Some(web_data));
+    let main_webview = WebViewBuilder::new_with_web_context(&mut web_ctx)
+        .with_url(&url)
+        .with_devtools(cfg!(debug_assertions))
+        .build(&window)
+        .expect("Failed to initialize Microsoft Edge WebView2");
+
+    // Build Embedded Child WebView2 for Dedicated Karaoke Stage (YouTube / YouTube Music / Spotify)
+    // Starts hidden on `about:blank` (zero startup cost) and activates seamlessly when user enters Karaoke Stage!
+    let mut stage_ctx = WebContext::new(Some(stage_data));
+    let sc_ipc = Arc::clone(&soundcard);
+    let stage_webview: Option<WebView> = WebViewBuilder::new_with_web_context(&mut stage_ctx)
+        .with_url("about:blank")
+        .with_visible(false)
+        .with_bounds(WryRect {
+            position: WryLogicalPosition::new(16.0, 140.0).into(),
+            size: WryLogicalSize::new(720.0, 520.0).into(),
+        })
+        .with_initialization_script(STAGE_ADBLOCK_AND_CAPTURE_JS)
+        .with_ipc_handler(move |req| {
+            handle_stage_ipc(&sc_ipc, req.body());
+        })
+        .with_devtools(cfg!(debug_assertions))
+        .build_as_child(&window)
+        .ok();
+
+    if let Some(ref swv) = stage_webview {
+        attach_webview2_network_adblock(swv, Arc::clone(&soundcard.ads_blocked_net));
+    }
+
+    // Build System Tray Context Menu (accessible even when window is hidden!)
+    let mi_show = MenuItem::new(format!("Mở bảng điều khiển {}", PRODUCT_FULL_NAME), true, None);
+    let mi_ai = MenuItem::new("Chế độ: Nói chuyện với AI (Lọc ồn 48k)", true, None);
+    let mi_meeting = MenuItem::new("Chế độ: Họp Online & Gọi Thoại", true, None);
+    let mi_karaoke_hp = MenuItem::new("Chế độ: Karaoke Tai Nghe (<12ms)", true, None);
+    let mi_karaoke_spk = MenuItem::new("Chế độ: Karaoke Loa Ngoài (Chống Hú)", true, None);
+    let mi_mute = CheckMenuItem::new("Tắt tiếng Micro (Mute)", true, false, None);
+    let mi_check_upd = MenuItem::new("Kiểm tra cập nhật SONAIRE (OTA)", true, None);
+    let mi_quit = MenuItem::new(format!("Thoát hoàn toàn {}", PRODUCT_NAME), true, None);
+
+    let id_show = mi_show.id().clone();
+    let id_ai = mi_ai.id().clone();
+    let id_meeting = mi_meeting.id().clone();
+    let id_karaoke_hp = mi_karaoke_hp.id().clone();
+    let id_karaoke_spk = mi_karaoke_spk.id().clone();
+    let id_mute = mi_mute.id().clone();
+    let id_check_upd = mi_check_upd.id().clone();
+    let id_quit = mi_quit.id().clone();
+
+    let tray_menu = Menu::new();
+    let _ = tray_menu.append(&mi_show);
+    let _ = tray_menu.append(&PredefinedMenuItem::separator());
+    let _ = tray_menu.append(&mi_ai);
+    let _ = tray_menu.append(&mi_meeting);
+    let _ = tray_menu.append(&mi_karaoke_hp);
+    let _ = tray_menu.append(&mi_karaoke_spk);
+    let _ = tray_menu.append(&PredefinedMenuItem::separator());
+    let _ = tray_menu.append(&mi_mute);
+    let _ = tray_menu.append(&mi_check_upd);
+    let _ = tray_menu.append(&PredefinedMenuItem::separator());
+    let _ = tray_menu.append(&mi_quit);
+
+    let mut tray_menu_opt = Some(tray_menu);
+    let mut tray_icon: Option<TrayIcon> = None;
+    let mut stage_loaded_once = false;
+
+    event_loop.run(move |event, _, control_flow| {
+        *control_flow = ControlFlow::Wait;
+        let _keep_main = &main_webview;
+
+        match event {
+            Event::NewEvents(StartCause::Init) => {
+                if let Some(menu) = tray_menu_opt.take() {
+                    let mut builder = TrayIconBuilder::new()
+                        .with_menu(Box::new(menu))
+                        .with_tooltip(build_tray_tooltip(&soundcard))
+                        .with_menu_on_left_click(false)
+                        .with_guid(TRAY_GUID);
+                    if let Ok(img) = TrayIconImage::from_rgba(TRAY_RGBA_64.to_vec(), 64, 64) {
+                        builder = builder.with_icon(img);
+                    }
+                    tray_icon = builder.build().ok();
+                }
+            }
+
+            // Intercept X button -> Hide cleanly to System Tray instead of killing the audio engine!
+            Event::WindowEvent {
+                event: WindowEvent::CloseRequested,
+                ..
+            } => {
+                window.set_visible(false);
+            }
+
+            Event::UserEvent(UserEvent::TrayIcon(ev)) => {
+                let should_show = matches!(
+                    ev,
+                    TrayIconEvent::Click {
+                        button: MouseButton::Left,
+                        button_state: MouseButtonState::Up,
+                        ..
+                    } | TrayIconEvent::DoubleClick {
+                        button: MouseButton::Left,
+                        ..
+                    }
+                );
+                if should_show {
+                    window.set_visible(true);
+                    window.set_minimized(false);
+                    window.set_focus();
+                }
+            }
+
+            Event::UserEvent(UserEvent::Menu(ev)) => {
+                let id = ev.id();
+                if id == &id_show {
+                    window.set_visible(true);
+                    window.set_minimized(false);
+                    window.set_focus();
+                } else if id == &id_ai {
+                    apply_tray_preset(&soundcard, "ai_voice");
+                    if let Some(t) = &tray_icon {
+                        let _ = t.set_tooltip(Some(build_tray_tooltip(&soundcard)));
+                    }
+                } else if id == &id_meeting {
+                    apply_tray_preset(&soundcard, "meeting_discord");
+                    if let Some(t) = &tray_icon {
+                        let _ = t.set_tooltip(Some(build_tray_tooltip(&soundcard)));
+                    }
+                } else if id == &id_karaoke_hp {
+                    apply_tray_preset(&soundcard, "karaoke_ktv");
+                    if let Some(t) = &tray_icon {
+                        let _ = t.set_tooltip(Some(build_tray_tooltip(&soundcard)));
+                    }
+                } else if id == &id_karaoke_spk {
+                    apply_tray_preset(&soundcard, "karaoke_speaker");
+                    if let Some(t) = &tray_icon {
+                        let _ = t.set_tooltip(Some(build_tray_tooltip(&soundcard)));
+                    }
+                } else if id == &id_mute {
+                    let muted = {
+                        let mut p = soundcard.params.write().unwrap();
+                        p.input_mute = !p.input_mute;
+                        p.input_mute
+                    };
+                    soundcard.bump_params_rev();
+                    mi_mute.set_checked(muted);
+                    if let Some(t) = &tray_icon {
+                        let _ = t.set_tooltip(Some(build_tray_tooltip(&soundcard)));
+                    }
+                } else if id == &id_check_upd {
+                    window.set_visible(true);
+                    window.set_minimized(false);
+                    window.set_focus();
+                    let upd_lock = Arc::clone(&soundcard.updater);
+                    std::thread::spawn(move || {
+                        let _ = sonaire::system::updater::check_for_update_now(&upd_lock);
+                    });
+                } else if id == &id_quit {
+                    tray_icon = None;
+                    soundcard.stop_audio();
+                    *control_flow = ControlFlow::Exit;
+                }
+            }
+
+            Event::UserEvent(UserEvent::AppCmd(cmd)) => match cmd {
+                AppControlCmd::ShowWindow => {
+                    window.set_visible(true);
+                    window.set_minimized(false);
+                    window.set_focus();
+                }
+                AppControlCmd::HideWindow => {
+                    window.set_visible(false);
+                }
+                AppControlCmd::SyncTray => {
+                    let muted = soundcard.params.read().map(|p| p.input_mute).unwrap_or(false);
+                    mi_mute.set_checked(muted);
+                    if let Some(t) = &tray_icon {
+                        let _ = t.set_tooltip(Some(build_tray_tooltip(&soundcard)));
+                    }
+                }
+                AppControlCmd::StageNavigate(target_url) => {
+                    if let Some(ref swv) = stage_webview {
+                        stage_loaded_once = true;
+                        let _ = swv.load_url(&target_url);
+                        if let Ok(mut t) = soundcard.stage_telemetry.write() {
+                            *t = StageTelemetry {
+                                ads_blocked_net: soundcard.ads_blocked_net.load(Ordering::Relaxed),
+                                ..Default::default()
+                            };
+                        }
+                    }
+                }
+                AppControlCmd::StageBounds {
+                    visible,
+                    x,
+                    y,
+                    width,
+                    height,
+                } => {
+                    if let Some(ref swv) = stage_webview {
+                        if visible && !stage_loaded_once {
+                            stage_loaded_once = true;
+                            let _ = swv.load_url("https://music.youtube.com");
+                        }
+                        if visible && width >= 120.0 && height >= 120.0 {
+                            let _ = swv.set_bounds(WryRect {
+                                position: WryLogicalPosition::new(x.max(0.0), y.max(0.0)).into(),
+                                size: WryLogicalSize::new(width.max(120.0), height.max(120.0)).into(),
+                            });
+                            let _ = swv.set_visible(true);
+                        } else {
+                            let _ = swv.set_visible(false);
+                        }
+                    }
+                }
+                AppControlCmd::StageSetCapture(enable) => {
+                    if let Some(ref swv) = stage_webview {
+                        let js = format!(
+                            "window.__SONAIRE_SET_CAPTURE__ && window.__SONAIRE_SET_CAPTURE__({});",
+                            if enable { "true" } else { "false" }
+                        );
+                        let _ = swv.evaluate_script(&js);
+                    }
+                }
+                AppControlCmd::StageEval(js) => {
+                    if let Some(ref swv) = stage_webview {
+                        let _ = swv.evaluate_script(&js);
+                    }
+                }
+                AppControlCmd::QuitApp => {
+                    tray_icon = None;
+                    soundcard.stop_audio();
+                    *control_flow = ControlFlow::Exit;
+                }
+            },
+
+            _ => {}
+        }
+    });
+}
