@@ -134,26 +134,32 @@ fn cmd_bench() -> Result<()> {
         );
     }
 
-    // Benchmark full VocalStrip Studio DSP Chain
-    {
+    // Benchmark full VocalStrip Studio DSP Chain + US-UK Studio Auto-Tune (TD-PSOLA)
+    for (label, preset_id) in [
+        ("VocalStrip Full Studio DSP", "bolero_tru_tinh"),
+        ("VocalStrip + Auto-Tune PSOLA", "usuk_autotune"),
+    ] {
         let mut strip = dsp::VocalStrip::new(sr);
-        let params = dsp::SoundcardParams::preset("bolero_tru_tinh");
+        let params = dsp::SoundcardParams::preset(preset_id);
         strip.sync_filters(&params);
         let t0 = Instant::now();
         let mut acc = 0.0_f32;
-        for _ in 0..hops {
+        for h in 0..hops {
             for k in 0..CLEAN_HOP {
-                let (l, r) = strip.process_vocal((k as f32 * 0.01).sin() * 0.1, &params);
+                let t = (h * CLEAN_HOP + k) as f32 / sr;
+                let s = 0.25 * (2.0 * PI * 215.0 * t).sin() + 0.09 * (2.0 * PI * 430.0 * t).sin();
+                let (l, r) = strip.process_vocal(s, &params);
                 let (ol, or) = strip.limiter.process_stereo(l, r, -0.5);
                 acc += ol + or;
             }
         }
         let dsp_per_10ms = t0.elapsed().as_secs_f64() * 1000.0 / hops as f64;
         println!(
-            "  {:30} | mean={:6.4}ms / 10ms hop | RTF={:.5} [chk {:.1}]",
-            "VocalStrip Full Studio DSP",
+            "  {:30} | mean={:6.4}ms / 10ms hop | RTF={:.5} ({:.0}x RT) [chk {:.1}]",
+            label,
             dsp_per_10ms,
             dsp_per_10ms / 10.0,
+            10.0 / dsp_per_10ms.max(1e-6),
             acc
         );
     }

@@ -1,5 +1,6 @@
 //! Complete Soundcard Vocal Channel Strip, Parameters, Presets & Real-Time Metering.
 
+pub mod autotune;
 pub mod biquad;
 pub mod dynamics;
 pub mod feedback;
@@ -8,12 +9,22 @@ pub mod karaoke;
 
 use serde::{Deserialize, Serialize};
 
+use autotune::{AutoTuneConfig, AutoTuneEngine, AutoTuneScale, AutoTuneTelemetry, midi_to_note_name};
 use biquad::{Biquad, FilterKind};
 use dynamics::{DeEsser, NoiseGate, SoftLimiter, TubeWarmth, VocalCompressor, db_to_lin, lin_to_db};
 use feedback::AntiFeedback;
 use fx::{PingPongEcho, PitchShifter, StudioReverb};
 
 fn default_music_tempo() -> f32 {
+    1.0
+}
+fn default_autotune_retune_ms() -> f32 {
+    14.0
+}
+fn default_autotune_humanize() -> f32 {
+    0.25
+}
+fn default_autotune_mix() -> f32 {
     1.0
 }
 
@@ -110,6 +121,22 @@ pub struct SoundcardParams {
 
     pub vocal_pitch_semitones: f32, // -12 .. +12 semitones (0 = natural)
 
+    // SONAIRE Studio Auto-Tune (Formant-Preserving TD-PSOLA Pitch Correction)
+    #[serde(default)]
+    pub autotune_enabled: bool,
+    #[serde(default)]
+    pub autotune_key: u8,           // 0 = C .. 11 = B
+    #[serde(default)]
+    pub autotune_scale: AutoTuneScale,
+    #[serde(default = "default_autotune_retune_ms")]
+    pub autotune_retune_ms: f32,    // 0 (Hard Trap) .. 80 ms (Natural)
+    #[serde(default = "default_autotune_humanize")]
+    pub autotune_humanize: f32,     // 0.0 .. 1.0 (vibrato preservation)
+    #[serde(default)]
+    pub autotune_formant_st: f32,   // -6.0 .. +6.0 st (Throat modeling)
+    #[serde(default = "default_autotune_mix")]
+    pub autotune_mix: f32,          // 0.0 .. 1.0 (wet/strength)
+
     // Dual-Bus Output Routing & Karaoke Mix
     pub vocal_fader_db: f32,        // -36 .. +12 dB
     pub monitor_enabled: bool,
@@ -190,6 +217,13 @@ impl SoundcardParams {
             echo_feedback: 0.28,
             echo_ping_pong: true,
             vocal_pitch_semitones: 0.0,
+            autotune_enabled: false,
+            autotune_key: 0,
+            autotune_scale: AutoTuneScale::Chromatic,
+            autotune_retune_ms: 14.0,
+            autotune_humanize: 0.25,
+            autotune_formant_st: 0.0,
+            autotune_mix: 1.0,
             vocal_fader_db: 0.0,
             monitor_enabled: true,
             monitor_source: MonitorSource::DirectLowLatency,
@@ -299,6 +333,41 @@ impl SoundcardParams {
                 echo_ping_pong: true,
                 ..base
             },
+            "usuk_autotune" => Self {
+                preset_name: "US-UK Studio Auto-Tune (Pop / Trap)".to_string(),
+                input_gain_db: 3.5,
+                eq_low_db: 1.0,
+                eq_mud_db: -3.0,
+                eq_presence_db: 3.4,
+                eq_air_db: 4.2,
+                deesser_enabled: true,
+                deesser_amount: 0.52,
+                comp_threshold_db: -20.0,
+                comp_ratio: 4.2,
+                comp_attack_ms: 6.0,
+                comp_release_ms: 95.0,
+                comp_makeup_db: 4.5,
+                warmth_amount: 0.30,
+                autotune_enabled: true,
+                autotune_key: 0,
+                autotune_scale: AutoTuneScale::Chromatic,
+                autotune_retune_ms: 12.0,
+                autotune_humanize: 0.22,
+                autotune_formant_st: 0.0,
+                autotune_mix: 1.0,
+                reverb_enabled: true,
+                reverb_mix: 0.28,
+                reverb_room_size: 0.72,
+                reverb_damping: 0.38,
+                reverb_predelay_ms: 18.0,
+                echo_enabled: true,
+                echo_mix: 0.14,
+                echo_time_ms: 210.0,
+                echo_feedback: 0.26,
+                monitor_enabled: true,
+                monitor_source: MonitorSource::DirectLowLatency,
+                ..base
+            },
             "studio_ballad" => Self {
                 preset_name: "Studio Ballad / Acoustic".to_string(),
                 eq_low_db: 1.0,
@@ -388,8 +457,9 @@ impl SoundcardParams {
         vec![
             ("ai_voice", "Nói chuyện với AI", "Tối ưu nhận diện giọng nói cho ChatGPT, Gemini, Claude — chặn tuyệt đối tiếng ồn & giọng người xung quanh"),
             ("meeting_discord", "Họp Online / Discord", "Giọng họp rõ nét, ấm tự nhiên cho Zoom, Google Meet, Teams, Discord, Zalo"),
-            ("karaoke_ktv", "Karaoke Tai Nghe", "Độ trễ <12ms không vấp nhịp, Reverb KTV sáng + Echo mượt"),
+            ("karaoke_ktv", "Karaoke Tai Nghe", "Độ trễ siêu thấp không vấp nhịp, Reverb KTV sáng + Echo mượt"),
             ("karaoke_speaker", "Karaoke Loa Ngoài (Chống Hú)", "Bật Chống Hú Vang Số (+4.5Hz + 4-Notch tự động) để hát trực tiếp ra loa ngoài"),
+            ("usuk_autotune", "US-UK Studio Auto-Tune", "Chỉnh phô giọng chuẩn phòng thu US-UK (PSOLA giữ nguyên màu giọng) + EQ sáng hiện đại"),
             ("bolero_tru_tinh", "Bolero / Trữ Tình", "Reverb Hall sâu + Ping-Pong Echo 265ms + Ấm giọng Tube"),
             ("studio_ballad", "Studio Ballad", "Giọng mộc tinh tế, Hall mượt không echo, De-Esser êm"),
             ("podcast_voice", "Podcast / Livestream", "Giọng trầm ấm radio + Auto-Ducking tự hạ nhạc nền khi nói"),
@@ -426,6 +496,10 @@ pub struct LiveMeters {
     pub recording: bool,
     pub recording_secs: f32,
     pub feedback_locked_hz: Vec<f32>,
+    pub autotune_voiced: bool,
+    pub autotune_detected_note: String,
+    pub autotune_target_note: String,
+    pub autotune_correction_cents: f32,
 }
 
 /// Complete single-bus Vocal DSP Strip (zero allocations during `process_sample`).
@@ -444,6 +518,7 @@ pub struct VocalStrip {
     comp: VocalCompressor,
     warmth: TubeWarmth,
     pitch: PitchShifter,
+    autotune: AutoTuneEngine,
     reverb: StudioReverb,
     echo: PingPongEcho,
     pub limiter: SoftLimiter,
@@ -471,6 +546,7 @@ impl VocalStrip {
             comp: VocalCompressor::new(sr),
             warmth: TubeWarmth::new(),
             pitch: PitchShifter::new(sr),
+            autotune: AutoTuneEngine::new(sr),
             reverb: StudioReverb::new(sr),
             echo: PingPongEcho::new(sr),
             limiter: SoftLimiter::new(sr),
@@ -511,7 +587,21 @@ impl VocalStrip {
         self.reverb.reset();
         self.echo.reset();
         self.pitch.reset();
+        self.autotune.reset();
         self.anti_fb.reset();
+    }
+
+    pub fn autotune_telemetry(&self) -> (bool, String, String, f32) {
+        let t: &AutoTuneTelemetry = &self.autotune.telemetry;
+        if !t.voiced {
+            return (false, "--".to_string(), "--".to_string(), 0.0);
+        }
+        (
+            true,
+            midi_to_note_name(t.detected_midi.round() as i32),
+            midi_to_note_name(t.target_midi),
+            (t.correction_cents * 10.0).round() / 10.0,
+        )
     }
 
     pub fn clear_feedback_notches(&mut self) {
@@ -561,6 +651,18 @@ impl VocalStrip {
             p.comp_makeup_db,
         );
         x = self.warmth.process(x, p.warmth_amount);
+        if p.autotune_enabled && p.autotune_mix > 0.001 {
+            let at_cfg = AutoTuneConfig {
+                enabled: true,
+                key_root: p.autotune_key % 12,
+                scale: p.autotune_scale,
+                retune_speed_ms: p.autotune_retune_ms,
+                humanize: p.autotune_humanize,
+                formant_shift_st: p.autotune_formant_st,
+                amount: p.autotune_mix,
+            };
+            x = self.autotune.process(x, &at_cfg);
+        }
         if p.vocal_pitch_semitones.abs() > 0.05 {
             x = self.pitch.process(x, p.vocal_pitch_semitones);
         }

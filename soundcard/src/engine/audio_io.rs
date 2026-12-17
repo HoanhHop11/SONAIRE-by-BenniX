@@ -916,6 +916,11 @@ impl DirectMonitorProcessor {
                 m.monitor_engine_mode = mode_lbl;
                 m.monitor_raw_bypass = self.out_raw && in_raw;
                 m.monitor_is_bluetooth = self.out_is_bt;
+                let (at_v, at_det, at_tgt, at_c) = self.strip.autotune_telemetry();
+                m.autotune_voiced = at_v;
+                m.autotune_detected_note = at_det;
+                m.autotune_target_note = at_tgt;
+                m.autotune_correction_cents = at_c;
             }
         }
     }
@@ -1971,6 +1976,11 @@ impl SoundcardRuntime {
                                 m.mon_peak_l_db = crate::dsp::dynamics::lin_to_db(pm_pk_l);
                                 m.mon_peak_r_db = crate::dsp::dynamics::lin_to_db(pm_pk_r);
                                 m.monitor_latency_ms = m.total_latency_ms;
+                                let (at_v, at_det, at_tgt, at_c) = strip.autotune_telemetry();
+                                m.autotune_voiced = at_v;
+                                m.autotune_detected_note = at_det;
+                                m.autotune_target_note = at_tgt;
+                                m.autotune_correction_cents = at_c;
                             }
                             if let Some((_, fw)) = &recorder {
                                 m.recording = true;
