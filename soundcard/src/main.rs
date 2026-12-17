@@ -3,7 +3,7 @@
 //!
 //! Subcommands:
 //!   `serve [--port 7890]`                : Start Dual-Bus WASAPI Soundcard + Console UI (default)
-//!   `bench`                              : Benchmark native Rust SONAIRE Core, Stem Engine & VocalStrip DSP
+//!   `bench`                              : Benchmark native Rust SONAIRE Core, VoicePrint-48 & VocalStrip DSP
 //!   `devices`                            : List WASAPI microphones & output devices
 //!   `ota-serve [--port 7899] [--dist .]` : Serve signed read-only OTA releases for Tailscale Funnel
 
@@ -15,7 +15,7 @@ use std::time::Instant;
 use anyhow::{Context, Result};
 use sonaire::engine::audio_io::{SoundcardRuntime, enumerate_devices};
 use sonaire::engine::sonaire_core::{
-    BenniXVoicePrint, CLEAN_HOP, CORE_SR, STEM_HOP, SonaireCleanEngine, SonaireStemEngine,
+    BenniXVoicePrint, CLEAN_HOP, CORE_SR, SonaireCleanEngine,
 };
 use sonaire::{dsp, server};
 use sysinfo::{Pid, ProcessesToUpdate, System};
@@ -59,7 +59,7 @@ fn cmd_bench() -> Result<()> {
     let pid = Pid::from_u32(std::process::id());
     let sr = CORE_SR as f32;
 
-    println!("=== SONAIRE BY BENNIX v3.3.2 — NATIVE RUST CORE BENCHMARK ===");
+    println!("=== SONAIRE BY BENNIX v{} — NATIVE RUST CORE BENCHMARK ===", env!("CARGO_PKG_VERSION"));
 
     // Prepare realistic 48 kHz voice + noise test signal (1000 hops = 10 seconds)
     let hops = 1000usize;
@@ -117,41 +117,6 @@ fn cmd_bench() -> Result<()> {
             mean,
             mean / 10.0,
             10.0 / mean.max(1e-6)
-        );
-    }
-
-    // Benchmark SonaireStemEngine (48 kHz Stereo 2048-FFT Karaoke Separator)
-    {
-        let mut stem = SonaireStemEngine::new();
-        let in_st: Vec<f32> = (0..STEM_HOP * 2)
-            .map(|i| ((i as f32) * 0.025).sin() * 0.25)
-            .collect();
-        let mut out_v = vec![0.0_f32; STEM_HOP * 2];
-        let mut out_b = vec![0.0_f32; STEM_HOP * 2];
-        for _ in 0..20 {
-            stem.process_stereo_hop(&in_st, &mut out_v, &mut out_b);
-        }
-        let mut times = Vec::with_capacity(hops);
-        for _ in 0..hops {
-            let t0 = Instant::now();
-            stem.process_stereo_hop(&in_st, &mut out_v, &mut out_b);
-            times.push(t0.elapsed().as_secs_f64() * 1000.0);
-        }
-        times.sort_by(|a, b| a.partial_cmp(b).unwrap());
-        let mean: f64 = times.iter().sum::<f64>() / times.len() as f64;
-        let p50 = times[times.len() / 2];
-        let p95 = times[((times.len() as f64 * 0.95) as usize).min(times.len() - 1)];
-        let p99 = times[((times.len() as f64 * 0.99) as usize).min(times.len() - 1)];
-        let hop_ms = (STEM_HOP as f64 / CORE_SR as f64) * 1000.0;
-        println!(
-            "  {:30} | p50={:6.4}ms p95={:6.4}ms p99={:6.4}ms | mean={:6.4}ms | RTF={:.5} ({:.0}x RT)",
-            "SonaireStem 48k Stereo Split",
-            p50,
-            p95,
-            p99,
-            mean,
-            mean / hop_ms,
-            hop_ms / mean.max(1e-6)
         );
     }
 

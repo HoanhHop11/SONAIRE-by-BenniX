@@ -324,7 +324,7 @@
   }
 
   /* =========================================================
-     NATIVE APPLE-MUSIC-SING KARAOKE STAGE (ZERO RAW WEB CLUTTER!)
+     FULL-STAGE HD KARAOKE CINEMA + SLIDE-OUT SMART FILTER DRAWER (v4.0.0)
      ========================================================= */
   .seg-btn.gold-tab.active {
     background: linear-gradient(180deg, rgba(206, 174, 120, 0.28), rgba(152, 107, 50, 0.22));
@@ -333,71 +333,106 @@
   }
   [data-theme="light"] .seg-btn.gold-tab.active { color: var(--gold-deep); }
 
-  .stage-bar {
-    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: nowrap;
-    background: var(--glass-bg);
-    border: 1px solid var(--gold-line); border-radius: 18px; padding: 9px 14px;
-    box-shadow: var(--shadow-card); contain: layout style;
-  }
-  @media (max-width: 1040px) { .stage-bar { flex-wrap: wrap; } }
-  .stage-search-wrap {
-    display: flex; align-items: center; gap: 7px; flex: 1 1 320px; min-width: 220px; max-width: 520px;
-  }
+  body.ktv-fullscreen .glass-toolbar,
+  body.ktv-fullscreen .bennix-hallmark,
+  body.ktv-fullscreen .ota-banner { display: none !important; }
+  body.ktv-fullscreen .shell { max-width: 100%; margin: 0; padding: 10px 12px 10px; gap: 10px; }
+  body.ktv-fullscreen .cinema-workspace { height: calc(100vh - 134px); max-height: none; }
+
   .stage-input {
     width: 100%; padding: 8px 13px; border-radius: 999px; font-family: inherit; font-size: 12.5px;
     background: var(--well); color: var(--text); border: 1px solid var(--hairline-strong); outline: none;
   }
   .stage-input:focus { border-color: var(--gold); }
 
-  .stage-grid {
-    display: grid; grid-template-columns: minmax(310px, 0.88fr) minmax(0, 1.42fr); gap: 14px; align-items: stretch;
+  /* Flex split guarantees Win32 child WebView2 HWND NEVER overlaps the Slide-Out Song Drawer! */
+  .cinema-workspace {
+    display: flex; gap: 12px; align-items: stretch;
+    height: calc(100vh - 236px); min-height: 430px; max-height: 780px;
+    min-width: 0; contain: layout style;
   }
-  .stage-grid.lyrics-focus { grid-template-columns: minmax(260px, 0.56fr) minmax(0, 1.74fr); }
-  @media (max-width: 1020px) { .stage-grid, .stage-grid.lyrics-focus { grid-template-columns: 1fr; } }
+  @media (max-width: 960px) {
+    .cinema-workspace { flex-direction: column; height: auto; max-height: none; }
+    .ktv-drawer { width: 100% !important; max-height: 360px; }
+    .cinema-viewport { min-height: 360px; }
+  }
 
-  .stage-discovery-card {
-    display: flex; flex-direction: column; gap: 10px; overflow: hidden; min-width: 0;
-    border-color: var(--gold-line); height: 660px; contain: layout style;
+  .ktv-drawer {
+    width: 408px; flex-shrink: 0; display: flex; flex-direction: column; gap: 9px;
+    overflow: hidden; min-width: 0; border-color: var(--gold-line); padding: 13px 14px;
+    contain: layout style;
   }
+  .ktv-drawer.collapsed { display: none; }
+
+  .ktv-search-row { display: flex; gap: 6px; align-items: center; }
+  .ktv-filter-box {
+    display: flex; flex-direction: column; gap: 6px;
+    background: var(--well); border: 1px solid var(--hairline); border-radius: 13px; padding: 8px 9px;
+  }
+  .ktv-filter-row { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .ktv-filter-lbl {
+    font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+    color: var(--text-3); min-width: 48px; flex-shrink: 0;
+  }
+  .ktv-pill {
+    border: 1px solid var(--hairline); background: var(--surface-2); color: var(--text-2);
+    padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 500;
+    cursor: pointer; font-family: inherit; transition: 0.14s; white-space: nowrap;
+  }
+  .ktv-pill:hover { color: var(--text); border-color: var(--gold-line); }
+  .ktv-pill.active {
+    background: var(--gold-soft); border-color: var(--gold); color: var(--gold-hi); font-weight: 600;
+  }
+  [data-theme="light"] .ktv-pill.active { color: var(--gold-deep); }
+
   .stage-subtabs {
     display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
-    background: var(--well); padding: 3px; border-radius: 12px; border: 1px solid var(--hairline);
+    background: var(--well); padding: 3px; border-radius: 11px; border: 1px solid var(--hairline);
   }
   .stage-subtab {
-    border: none; background: transparent; color: var(--text-2); padding: 6px 8px;
-    border-radius: 9px; font-size: 11.5px; font-weight: 600; cursor: pointer; font-family: inherit;
+    border: none; background: transparent; color: var(--text-2); padding: 5px 6px;
+    border-radius: 8px; font-size: 11px; font-weight: 600; cursor: pointer; font-family: inherit;
     transition: background 0.15s ease, color 0.15s ease; white-space: nowrap;
   }
   .stage-subtab.active { background: var(--gold-soft); color: var(--gold-hi); box-shadow: inset 0 0 0 1px var(--gold-line); }
   [data-theme="light"] .stage-subtab.active { color: var(--gold-deep); }
 
-  .quick-genres { display: flex; gap: 5px; flex-wrap: wrap; }
-  .quick-genres .chip { padding: 4px 10px; font-size: 11px; }
-
   .song-list {
     flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 7px; padding-right: 4px;
     scrollbar-width: thin; scrollbar-color: rgba(206, 174, 120, 0.35) transparent;
   }
-  .song-list::-webkit-scrollbar { width: 5px; }
-  .song-list::-webkit-scrollbar-thumb { background: rgba(206, 174, 120, 0.32); border-radius: 999px; }
+  .song-list::-webkit-scrollbar,
+  .tour-sheet::-webkit-scrollbar { width: 5px; }
+  .song-list::-webkit-scrollbar-thumb,
+  .tour-sheet::-webkit-scrollbar-thumb { background: rgba(206, 174, 120, 0.34); border-radius: 999px; }
 
   .song-item {
-    display: flex; align-items: center; gap: 10px; padding: 8px 9px; border-radius: 14px;
+    display: flex; align-items: center; gap: 9px; padding: 8px 9px; border-radius: 13px;
     background: var(--well); border: 1px solid var(--hairline); cursor: pointer;
     transition: border-color 0.15s ease, background 0.15s ease; min-width: 0;
   }
   .song-item:hover { border-color: var(--gold-line); background: var(--surface-2); }
   .song-item.playing { border-color: var(--gold); background: var(--gold-soft); }
   .song-thumb {
-    width: 48px; height: 48px; border-radius: 10px; object-fit: cover; flex-shrink: 0;
+    width: 60px; height: 42px; border-radius: 8px; object-fit: cover; flex-shrink: 0;
     background: rgba(206, 174, 120, 0.12); border: 1px solid var(--hairline);
   }
   .song-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-  .song-title { font-size: 12.5px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .song-sub { font-size: 11px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .song-title { font-size: 12px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .song-sub { font-size: 10.5px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .song-badges { display: flex; gap: 4px; flex-wrap: nowrap; overflow: hidden; margin-top: 2px; }
+  .song-badge-gold {
+    font-size: 9.5px; font-weight: 700; color: var(--gold-hi); background: var(--gold-soft);
+    border: 1px solid var(--gold-line); padding: 1px 6px; border-radius: 999px; white-space: nowrap;
+  }
+  [data-theme="light"] .song-badge-gold { color: var(--gold-deep); }
+  .song-badge-tone {
+    font-size: 9.5px; font-weight: 600; color: var(--blue); background: var(--blue-soft);
+    padding: 1px 6px; border-radius: 999px; white-space: nowrap;
+  }
   .song-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
   .song-play-btn {
-    border: none; border-radius: 999px; padding: 5px 11px; font-size: 11px; font-weight: 700;
+    border: none; border-radius: 999px; padding: 5px 10px; font-size: 11px; font-weight: 700;
     background: linear-gradient(135deg, #C99E60, #E5C38A); color: #161413; cursor: pointer; font-family: inherit;
     white-space: nowrap;
   }
@@ -409,31 +444,64 @@
   }
   .song-q-btn:hover { border-color: var(--gold); color: var(--gold-hi); }
 
-  /* Right Column: Immersive Native Now-Playing + Lyrics + Studio Sculptor */
-  .stage-right-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; height: 660px; }
-  .lyrics-card {
-    position: relative; flex: 1; display: flex; flex-direction: column; min-height: 310px;
-    border-color: var(--gold-line); overflow: hidden; contain: layout style;
+  /* Full-Stage HD Cinema Viewport */
+  .cinema-viewport {
+    flex: 1; min-width: 0; position: relative; border-radius: 20px; overflow: hidden;
+    background: radial-gradient(circle at 50% 36%, rgba(206, 174, 120, 0.14) 0%, #07080c 66%);
+    border: 1px solid var(--gold-line);
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 229, 175, 0.20);
+    display: flex; align-items: center; justify-content: center;
   }
-  .now-playing-bar {
-    display: flex; align-items: center; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--hairline);
-    min-width: 0;
+  .cinema-welcome {
+    text-align: center; max-width: 560px; padding: 28px 24px;
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
   }
-  .np-art {
-    width: 50px; height: 50px; border-radius: 12px; object-fit: cover; flex-shrink: 0;
-    background: var(--gold-soft); border: 1px solid var(--gold-line);
+  .cinema-welcome h2 {
+    font-size: 22px; font-weight: 700; letter-spacing: -0.4px;
+    background: linear-gradient(120deg, #fff 20%, var(--gold-hi) 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
   }
-  .np-info { flex: 1; min-width: 0; }
-  .lyrics-song-title { font-size: 14.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .lyrics-song-artist { font-size: 11.5px; color: var(--gold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .np-transport { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+  .cinema-welcome p { font-size: 13px; color: #b5b7c2; line-height: 1.55; }
+  .cinema-video-el {
+    width: 100%; height: 100%; object-fit: contain; background: #000; display: none;
+  }
+  .cinema-video-el.active { display: block; }
+  .cinema-audio-stage {
+    display: none; flex-direction: column; align-items: center; gap: 14px; text-align: center; padding: 24px;
+  }
+  .cinema-audio-stage.active { display: flex; }
+  .cinema-audio-disc {
+    width: 108px; height: 108px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(206, 174, 120, 0.25) 0%, rgba(20, 22, 29, 0.92) 70%);
+    border: 2px solid var(--gold); display: grid; place-items: center;
+    box-shadow: 0 0 36px rgba(206, 174, 120, 0.28);
+  }
+  .cinema-preview-note {
+    display: none; flex-direction: column; align-items: center; gap: 10px;
+    width: 100%; height: 100%; background: #000;
+  }
+  .cinema-preview-note.active { display: flex; }
+
+  /* Sleek Bottom Cinema Control Dock (Always Below Child HWND -> 100% Clickable!) */
+  .cinema-dock {
+    display: flex; flex-direction: column; gap: 9px;
+    background: var(--glass-bg); border: 1px solid var(--gold-line);
+    border-radius: 18px; padding: 10px 14px;
+    box-shadow: var(--shadow-card); contain: layout style;
+  }
+  .cinema-dock-row {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .cinema-dock-row.top { flex-wrap: nowrap; }
+  @media (max-width: 1080px) { .cinema-dock-row.top { flex-wrap: wrap; } }
   .np-play-circle {
     width: 34px; height: 34px; border-radius: 50%; border: none; flex-shrink: 0;
     background: linear-gradient(135deg, #C99E60, #E5C38A); color: #161413;
     display: grid; place-items: center; cursor: pointer; box-shadow: 0 3px 12px rgba(206, 174, 120, 0.32);
   }
   .np-scrub {
-    flex: 1; height: 6px; border-radius: 999px; background: var(--knob-track); cursor: pointer; overflow: hidden; position: relative;
+    flex: 1; min-width: 120px; height: 6px; border-radius: 999px; background: var(--knob-track);
+    cursor: pointer; overflow: hidden; position: relative;
   }
   .np-scrub-fill {
     height: 100%; width: 100%; background: linear-gradient(90deg, var(--gold), var(--gold-hi));
@@ -441,49 +509,35 @@
   }
   .np-clock {
     font-family: var(--font-mono); font-size: 11px; color: var(--text-2); font-variant-numeric: tabular-nums;
-    white-space: nowrap; min-width: 78px; text-align: right;
+    white-space: nowrap; min-width: 82px; text-align: right;
   }
-
-  .lyrics-viewport {
-    flex: 1; overflow-y: auto; padding: 22px 14px 56px;
-    display: flex; flex-direction: column; gap: 14px;
-    mask-image: linear-gradient(180deg, transparent 0%, #000 12%, #000 84%, transparent 100%);
-    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 12%, #000 84%, transparent 100%);
-    scrollbar-width: thin; scrollbar-color: rgba(206, 174, 120, 0.35) transparent;
-    contain: content;
+  .cinema-now-title {
+    font-size: 12px; font-weight: 600; color: var(--text); max-width: 240px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  .lyrics-viewport::-webkit-scrollbar,
-  .tour-sheet::-webkit-scrollbar { width: 6px; }
-  .lyrics-viewport::-webkit-scrollbar-track,
-  .tour-sheet::-webkit-scrollbar-track { background: transparent; }
-  .lyrics-viewport::-webkit-scrollbar-thumb,
-  .tour-sheet::-webkit-scrollbar-thumb { background: rgba(206, 174, 120, 0.32); border-radius: 999px; }
-  .lyrics-viewport::-webkit-scrollbar-thumb:hover,
-  .tour-sheet::-webkit-scrollbar-thumb:hover { background: rgba(206, 174, 120, 0.56); }
-  /* Constant font-size prevents line-wrap reflow jitter on active lyric! */
-  .lyric-line {
-    font-size: 19px; font-weight: 600; line-height: 1.44; letter-spacing: -0.25px;
-    color: var(--text-3); opacity: 0.50; cursor: pointer;
-    transform-origin: left center; will-change: transform, opacity;
-    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
-    padding: 2px 6px; border-radius: 8px;
+  .ktv-stepper {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: var(--well); border: 1px solid var(--hairline-strong); border-radius: 999px; padding: 2px 5px;
   }
-  .lyric-line:hover { opacity: 0.85; background: var(--well); }
-  .lyric-line.past { opacity: 0.34; color: var(--text-2); }
-  .lyric-line.active {
-    opacity: 1; transform: scale(1.04); font-weight: 700;
-    background: linear-gradient(90deg, var(--gold-hi) var(--sweep, 0%), var(--text-2) var(--sweep, 0%));
-    -webkit-background-clip: text; background-clip: text; color: transparent;
+  .ktv-step-btn {
+    width: 22px; height: 22px; border-radius: 50%; border: none; background: var(--surface-2);
+    color: var(--text); font-weight: 700; font-size: 13px; cursor: pointer; display: grid; place-items: center;
   }
-  [data-theme="light"] .lyric-line.active {
-    background: linear-gradient(90deg, var(--gold-deep) var(--sweep, 0%), rgba(29,29,31,0.35) var(--sweep, 0%));
-    -webkit-background-clip: text; background-clip: text; color: transparent;
+  .ktv-step-btn:hover { background: var(--gold-soft); color: var(--gold-hi); }
+  .ktv-step-val {
+    font-family: var(--font-mono); font-size: 11px; font-weight: 600; color: var(--gold-hi);
+    min-width: 42px; text-align: center; cursor: pointer; user-select: none;
   }
+  [data-theme="light"] .ktv-step-val { color: var(--gold-deep); }
+  .cinema-slider-mini {
+    display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-2);
+  }
+  .cinema-slider-mini input[type=range] { width: 82px; }
   .lyrics-empty {
-    margin: auto; text-align: center; color: var(--text-2); font-size: 12.5px; max-width: 380px; line-height: 1.55;
+    margin: auto; text-align: center; color: var(--text-2); font-size: 12px; max-width: 340px; line-height: 1.55;
   }
 
-  /* On-Demand Account Login Modal (WebView2 ONLY appears inside here when user clicks Login!) */
+  /* On-Demand Account Login Modal (YouTube Login ONLY when user clicks Login!) */
   .login-backdrop {
     position: fixed; inset: 0; z-index: 135;
     background: rgba(6, 7, 10, 0.78);
@@ -504,12 +558,6 @@
     flex: 1; position: relative; background: #0c0d11;
     display: grid; place-items: center; color: var(--text-2); font-size: 12.5px; text-align: center; padding: 20px;
   }
-
-  /* 6-Mode Real-Time AI Vocal Sculptor Grid */
-  .sculpt-grid {
-    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin: 7px 0 9px;
-  }
-  @media (max-width: 640px) { .sculpt-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .sculpt-btn {
     border: 1px solid var(--hairline-strong); background: var(--well); color: var(--text-2);
     border-radius: 12px; padding: 8px 8px; text-align: left; cursor: pointer; font-family: inherit;
@@ -525,15 +573,6 @@
   .sculpt-btn span { font-size: 10px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sculpt-btn.active strong { color: var(--gold-hi); }
   [data-theme="light"] .sculpt-btn.active strong { color: var(--gold-deep); }
-
-  .radar-strip {
-    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: nowrap;
-    background: var(--well); border: 1px solid var(--hairline); border-radius: 11px; padding: 0 11px;
-    height: 34px; font-size: 11.5px; color: var(--text-2); overflow: hidden; contain: layout style;
-  }
-  #radarStatusText { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; }
-  .radar-meter { width: 76px; height: 6px; border-radius: 999px; background: var(--knob-track); overflow: hidden; flex-shrink: 0; }
-  .radar-meter-fill { height: 100%; width: 100%; background: linear-gradient(90deg, var(--gold), var(--green)); transform-origin: left; transform: scaleX(0); will-change: transform; }
 
   /* =========================================================
      INTERACTIVE FIRST-RUN ONBOARDING & MARKETING TOUR (APPLE KEYNOTE STYLE)
@@ -1042,7 +1081,7 @@
       <div class="pop-tray-box">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
           <span style="font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px"><span data-sf="refresh" class="sf-sm"></span> Cập nhật tự động OTA</span>
-          <span class="badge blue" id="popUpdBadge">v3.1.0</span>
+          <span class="badge blue" id="popUpdBadge">v4.0.0</span>
         </div>
         <div style="font-size:11px;color:var(--text-2);line-height:1.4" id="popUpdMsg">Tự kiểm tra qua Tailscale Funnel</div>
         <div style="display:flex;gap:6px">
@@ -1084,7 +1123,7 @@
     <div style="min-width:0">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
         <strong style="font-size:13px;color:var(--text)" id="otaBannerTitle">Có bản cập nhật SONAIRE mới!</strong>
-        <span class="badge amber" id="otaBannerVer">v3.1.0 → v3.2.0</span>
+        <span class="badge amber" id="otaBannerVer">v4.0.0 → v4.0.1</span>
         <span class="badge green">SHA-256 Verified · Tailscale Funnel</span>
       </div>
       <div style="font-size:11.5px;color:var(--text-2);margin-top:2px" id="otaBannerDesc">Tải tự động, xác thực chữ ký BenniX và tự nâng cấp không cần gõ lệnh.</div>
@@ -1133,7 +1172,7 @@
           <span class="act-check" data-sf="checkCircle"></span>
           <div class="act-icon green"><span data-sf="headphones" class="sf-lg"></span></div>
           <div class="act-title">Hát Karaoke Tai Nghe</div>
-          <div class="act-desc">Độ trễ siêu thấp dưới 12 ms không vấp nhịp, đầy đủ vang Reverb phòng hát, Echo và AI tách lời bài hát.</div>
+          <div class="act-desc">Độ trễ siêu thấp dưới 12 ms không vấp nhịp, đầy đủ vang Reverb phòng hát, Echo và Phòng Hát Cinema HD 0% quảng cáo.</div>
           <div class="act-tags"><span class="act-tag">KTV</span><span class="act-tag">Bolero</span><span class="act-tag">Ballad</span><span class="act-tag">Thu WAV</span></div>
         </button>
 
@@ -1309,175 +1348,174 @@
   </section>
 
   <!-- ==================================================================
-       VIEW 2: NATIVE APPLE-MUSIC-SING KARAOKE STAGE (0% WEB CLUTTER · STUDIO MDX-NET AI)
+       VIEW 2: FULL-STAGE HD KARAOKE CINEMA + SMART KARAOKE FILTER DRAWER (v4.0.0)
        ================================================================== -->
-  <section id="viewKaraoke" style="display:none;flex-direction:column;gap:12px">
-    <div class="stage-bar">
-      <form class="stage-search-wrap" onsubmit="event.preventDefault();searchNativeSongs()">
-        <input class="stage-input" id="stageSearchInput" type="text" placeholder="Tìm tên bài hát, ca sĩ hoặc dán link YouTube..." />
-        <button class="action-btn gold" type="submit" id="btnStageSearch" style="padding:7px 14px;font-size:12px;border-radius:999px;white-space:nowrap">Tìm nhạc</button>
-      </form>
+  <section id="viewKaraoke" style="display:none;flex-direction:column;gap:10px">
+    <div class="cinema-workspace" id="cinemaWorkspace">
+      <!-- SLIDE-OUT SMART KARAOKE PICKER & FILTER DRAWER (Flex Split -> 0% HWND Overlap!) -->
+      <aside class="card compact ktv-drawer" id="ktvDrawer">
+        <form class="ktv-search-row" onsubmit="event.preventDefault();searchKaraokeSmart()">
+          <input class="stage-input" id="stageSearchInput" type="text" placeholder="Tìm bài hát Karaoke hoặc dán link YouTube..." />
+          <button class="action-btn gold" type="submit" id="btnStageSearch" style="padding:7px 13px;font-size:11.5px;border-radius:999px;white-space:nowrap">Tìm</button>
+        </form>
 
-      <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap">
-        <button class="chip" onclick="document.getElementById('karaokeFile').click()" title="Chọn file MP3/WAV/FLAC/OGG trên máy">
-          <span data-sf="musicNote" class="sf-sm"></span> File máy
-        </button>
-        <button class="chip" id="btnHqToggle" onclick="toggleNeuralHq()" title="Chuyển giữa KARA-2 (siêu nhanh 2.1x) và Mastering HQ-3 (tách sạch 100%)">
-          AI: KARA-2 Nhanh
-        </button>
-        <button class="chip" id="btnAccountLogin" onclick="openLoginModal('ytmusic')" title="Chỉ mở cửa sổ YouTube / Spotify khi bạn cần đăng nhập tài khoản">
-          <span data-sf="lock" class="sf-sm"></span> <span id="accountLoginTxt">Đăng nhập YT / Spotify</span>
-        </button>
-        <button class="chip" id="btnLyricsFocus" onclick="toggleLyricsFocus()">Tập trung Lời</button>
-        <span class="badge green" id="neuralEnginePill" title="Lõi tách lời Neural MDX-Net chuẩn phòng thu (MIT)">
-          <span data-sf="sparkles" class="sf-sm"></span> <span id="neuralEngineTxt">Studio AI Sẵn sàng</span>
-        </span>
-      </div>
-    </div>
-
-    <div class="stage-grid" id="stageGrid">
-      <!-- LEFT: NATIVE SMART SONG DISCOVERY, QUEUE & LOCAL DECK (ZERO RAW YOUTUBE/SPOTIFY UI!) -->
-      <div class="card compact stage-discovery-card">
-        <div class="stage-subtabs">
-          <button class="stage-subtab active" id="subtab_search" onclick="setStageLeftTab('search')">Tìm bài hát</button>
-          <button class="stage-subtab" id="subtab_queue" onclick="setStageLeftTab('queue')">Hàng đợi (<span id="queueCount">0</span>)</button>
-          <button class="stage-subtab" id="subtab_ktv" onclick="setStageLeftTab('ktv')">Gợi ý KTV</button>
+        <!-- 3-ROW SMART KARAOKE QUALITY FILTERS -->
+        <div class="ktv-filter-box">
+          <div class="ktv-filter-row" id="fltToneRow">
+            <span class="ktv-filter-lbl">Tone</span>
+            <button type="button" class="ktv-pill active" data-val="all" onclick="setKaraokeFilter('tone','all',this)">Mọi tone</button>
+            <button type="button" class="ktv-pill" data-val="nam" onclick="setKaraokeFilter('tone','nam',this)">Tone Nam</button>
+            <button type="button" class="ktv-pill" data-val="nu" onclick="setKaraokeFilter('tone','nu',this)">Tone Nữ</button>
+            <button type="button" class="ktv-pill" data-val="tram" onclick="setKaraokeFilter('tone','tram',this)">Trầm</button>
+            <button type="button" class="ktv-pill" data-val="songca" onclick="setKaraokeFilter('tone','songca',this)">Song Ca</button>
+          </div>
+          <div class="ktv-filter-row" id="fltStyleRow">
+            <span class="ktv-filter-lbl">Phối khí</span>
+            <button type="button" class="ktv-pill active" data-val="beat_chuan" onclick="setKaraokeFilter('style','beat_chuan',this)">Beat Chuẩn</button>
+            <button type="button" class="ktv-pill" data-val="acoustic" onclick="setKaraokeFilter('style','acoustic',this)">Acoustic</button>
+            <button type="button" class="ktv-pill" data-val="piano" onclick="setKaraokeFilter('style','piano',this)">Piano</button>
+            <button type="button" class="ktv-pill" data-val="organ" onclick="setKaraokeFilter('style','organ',this)">Organ</button>
+            <button type="button" class="ktv-pill" data-val="bolero" onclick="setKaraokeFilter('style','bolero',this)">Bolero</button>
+            <button type="button" class="ktv-pill" data-val="remix" onclick="setKaraokeFilter('style','remix',this)">Remix</button>
+            <button type="button" class="ktv-pill" data-val="intl" onclick="setKaraokeFilter('style','intl',this)">Quốc tế</button>
+          </div>
+          <div class="ktv-filter-row" id="fltGuideRow">
+            <span class="ktv-filter-lbl">Kiểu hát</span>
+            <button type="button" class="ktv-pill active" data-val="beat" onclick="setKaraokeFilter('guide','beat',this)">Beat 100% (Không lời)</button>
+            <button type="button" class="ktv-pill" data-val="guide" onclick="setKaraokeFilter('guide','guide',this)">Có ca sĩ mồi</button>
+          </div>
         </div>
 
-        <div class="quick-genres" id="quickGenreChips">
-          <button class="chip" onclick="quickSearchKtv('Nhạc trẻ Vpop hot nhất')">V-Pop Hot</button>
-          <button class="chip" onclick="quickSearchKtv('Bolero trữ tình hay nhất')">Bolero</button>
-          <button class="chip" onclick="quickSearchKtv('Ballad buồn nhẹ nhàng')">Ballad</button>
-          <button class="chip" onclick="quickSearchKtv('Rap Việt hit')">Rap Việt</button>
-          <button class="chip" onclick="quickSearchKtv('Song ca nam nữ hay nhất')">Song Ca</button>
+        <div class="stage-subtabs">
+          <button class="stage-subtab active" id="subtab_search" onclick="setStageLeftTab('search')">Kết quả Karaoke</button>
+          <button class="stage-subtab" id="subtab_queue" onclick="setStageLeftTab('queue')">Hàng đợi (<span id="queueCount">0</span>)</button>
+          <button class="stage-subtab" id="subtab_ktv" onclick="setStageLeftTab('ktv')">Kênh chuẩn</button>
         </div>
 
         <div class="song-list" id="stageSongList">
-          <div class="lyrics-empty" style="padding:24px 10px">
-            Nhập tên bài hát vào ô tìm kiếm phía trên hoặc bấm một thể loại <b>V-Pop · Bolero · Ballad · Rap</b>.<br/><br/>
-            Mọi bài hát đều được tách lời bằng <b>Studio Neural AI (MDX-Net)</b> chuẩn phòng thu, <b>0% quảng cáo</b> và đồng bộ lời chạy mượt mà — không cần mở trang YouTube rườm rà.
+          <div class="lyrics-empty" style="padding:18px 8px">
+            Nhập tên bài hát phía trên — bộ lọc thông minh của <b>SONAIRE</b> tự động ưu tiên các kênh <b>Beat Chuẩn phòng thu</b> (<i>TAS Beat, Trần Lâm, Bo Music, Coda Acoustic, Sing King, KaraFun</i>) và loại sạch MV gốc!
           </div>
         </div>
 
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:8px;border-top:1px solid var(--hairline);font-size:11px;color:var(--text-3)">
-          <span id="stageDiscoverFoot">0% quảng cáo · Tách lời cuốn chiếu MDX-Net</span>
-          <span class="badge green" style="font-size:10px;padding:2px 7px" id="adShieldPill">Chặn QC: <b id="adsBlockedNum">0</b></span>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding-top:7px;border-top:1px solid var(--hairline);font-size:10.5px;color:var(--text-3)">
+          <span id="stageDiscoverFoot" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">0% quảng cáo · Chữ chạy khớp 100%</span>
+          <button class="chip" style="padding:2px 8px;font-size:10.5px;flex-shrink:0" onclick="toggleKtvDrawer(false)">Thu gọn ‹</button>
+        </div>
+      </aside>
+
+      <!-- MAIN FULL-STAGE HD CINEMA VIEWPORT -->
+      <div class="cinema-viewport" id="cinemaViewport">
+        <!-- State 1: Idle Welcome Hero -->
+        <div class="cinema-welcome" id="cinemaWelcome">
+          <img src="/assets/brand/symbol-champagne.svg" alt="SONAIRE" style="width:52px;height:52px;filter:drop-shadow(0 6px 20px rgba(206,174,120,0.4))" />
+          <h2>Phòng Hát Cinema HD · 0% Quảng Cáo</h2>
+          <p>
+            Chọn beat Karaoke phòng thu chuẩn ngay từ đầu — âm thanh nhạc cụ sống động, <b>chữ chạy khớp chuẩn 100% từng âm tiết</b>, phát tức thì trong 0.3 giây và <b>0% CPU tách lời</b>.
+          </p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px">
+            <button class="action-btn gold" onclick="toggleKtvDrawer(true);document.getElementById('stageSearchInput').focus()">
+              <span data-sf="musicNote" class="sf-sm"></span> Mở Bộ Lọc Chọn Bài
+            </button>
+            <button class="action-btn" onclick="document.getElementById('karaokeFile').click()">
+              <span data-sf="video" class="sf-sm"></span> Mở Video / Beat trên máy (MP4 · MP3)
+            </button>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:6px">
+            <button class="ktv-pill" onclick="quickSearchKaraoke('Bài Thánh Ca Buồn','nam','beat_chuan')">Bolero · Tone Nam</button>
+            <button class="ktv-pill" onclick="quickSearchKaraoke('Cắt Đôi Nỗi Sầu','all','beat_chuan')">V-Pop Beat Chuẩn</button>
+            <button class="ktv-pill" onclick="quickSearchKaraoke('Nàng Thơ','nam','acoustic')">Acoustic Guitar</button>
+            <button class="ktv-pill" onclick="quickSearchKaraoke('Duyên Phận','nu','bolero')">Bolero · Tone Nữ</button>
+            <button class="ktv-pill" onclick="quickSearchKaraoke('Perfect Ed Sheeran','all','intl')">Sing King Quốc Tế</button>
+          </div>
+        </div>
+
+        <!-- State 2: Local HD Video Cinema Player (.mp4 / .mkv / .webm) -->
+        <video id="localCinemaVideo" class="cinema-video-el" playsinline></video>
+
+        <!-- State 3: Local Pure Audio Beat Stage (.mp3 / .wav / .flac) -->
+        <div class="cinema-audio-stage" id="cinemaLocalAudio">
+          <div class="cinema-audio-disc">
+            <img src="/assets/brand/symbol-champagne.svg" alt="" style="width:46px;height:46px" />
+          </div>
+          <div>
+            <div style="font-size:19px;font-weight:700;color:#fff" id="cinemaLocalAudioTitle">Beat Karaoke trên máy</div>
+            <div style="font-size:12px;color:var(--gold);margin-top:4px">Phát trực tiếp qua Dual-Bus SONAIRE Rust 48 kHz · Hỗ trợ Đổi Tông ±6 st</div>
+          </div>
+        </div>
+
+        <!-- Browser-only preview indicator (only shown when NOT running inside SONAIRE.exe desktop!) -->
+        <div class="cinema-preview-note" id="cinemaBrowserIframeWrap">
+          <iframe id="cinemaBrowserIframe" style="width:100%;height:100%;border:none" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>
         </div>
       </div>
+    </div>
 
-      <!-- RIGHT: IMMERSIVE NOW-PLAYING + REAL SYNCED LYRICS + 6-MODE AI VOCAL SCULPTOR -->
-      <div class="stage-right-col">
-        <div class="card compact lyrics-card">
-          <div class="now-playing-bar">
-            <img class="np-art" id="npArtImg" src="/assets/brand/symbol-champagne.svg" alt="" />
-            <div class="np-info">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-                <div class="lyrics-song-title" id="lyricsTrackTitle">Chọn bài hát để bắt đầu sân khấu Karaoke</div>
-                <span class="badge blue" id="lyricsSourceBadge" style="flex-shrink:0">Chờ bài hát</span>
-              </div>
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:2px">
-                <div class="lyrics-song-artist" id="lyricsTrackArtist">SONAIRE Studio MDX-Net · Lời chạy thật chuẩn mili-giây</div>
-                <div style="display:flex;align-items:center;gap:4px;flex-shrink:0">
-                  <button class="chip" style="padding:2px 7px;font-size:10.5px" onclick="nudgeLyricsOffset(-0.2)" title="Chữ sớm hơn 0.2s">-0.2s</button>
-                  <span style="font-family:var(--font-mono);font-size:10.5px;color:var(--text-2);min-width:34px;text-align:center" id="lyricsOffsetVal">0.0s</span>
-                  <button class="chip" style="padding:2px 7px;font-size:10.5px" onclick="nudgeLyricsOffset(0.2)" title="Chữ chậm hơn 0.2s">+0.2s</button>
-                </div>
-              </div>
+    <!-- SLEEK BOTTOM CINEMA CONTROL DOCK (ALWAYS CLICKABLE OUTSIDE CHILD HWND!) -->
+    <div class="cinema-dock">
+      <div class="cinema-dock-row top">
+        <button class="action-btn gold" id="btnToggleDrawer" onclick="toggleKtvDrawer()" style="padding:6px 12px;font-size:11.5px;border-radius:999px;white-space:nowrap">
+          ☰ Chọn bài (<span id="dockQueueBadge">0</span>)
+        </button>
+
+        <button class="np-play-circle" id="npPlayBtn" onclick="toggleCinemaPlay()" title="Phát / Tạm dừng">
+          <span data-sf="play" id="npPlayIcon"></span>
+        </button>
+
+        <div class="cinema-now-title" id="cinemaNowTitle">Chưa chọn bài Karaoke</div>
+
+        <div class="np-scrub" id="npScrubBar" onclick="seekCinema(event)">
+          <div class="np-scrub-fill" id="npScrubFill"></div>
+        </div>
+        <span class="np-clock"><span id="npPos">00:00</span> / <span id="npDur">00:00</span></span>
+
+        <button class="chip" style="padding:4px 9px;font-size:11px;white-space:nowrap" onclick="playNextInQueue()" title="Phát bài tiếp theo trong hàng đợi">Tiếp →</button>
+        <button class="chip" style="padding:4px 9px;font-size:11px;white-space:nowrap" onclick="document.getElementById('karaokeFile').click()" title="Mở file Video (.mp4/.mkv/.webm) hoặc Beat (.mp3/.wav/.flac) trên máy">
+          <span data-sf="video" class="sf-sm"></span> File máy
+        </button>
+        <button class="chip" id="btnAccountLogin" style="padding:4px 9px;font-size:11px;white-space:nowrap" onclick="openLoginModal()" title="Đăng nhập tài khoản YouTube để lưu lịch sử / playlist">
+          <span data-sf="lock" class="sf-sm"></span> <span id="accountLoginTxt">Đăng nhập YT</span>
+        </button>
+        <button class="chip" id="btnFullscreenKtv" style="padding:4px 9px;font-size:11px;white-space:nowrap" onclick="toggleKtvFullscreen()" title="Mở rộng toàn màn hình phòng hát KTV">Toàn màn hình</button>
+        <span class="badge green" style="font-size:10.5px;padding:3px 8px;white-space:nowrap" id="adShieldPill">Chặn QC: <b id="adsBlockedNum">0</b></span>
+      </div>
+
+      <div class="cinema-dock-row" style="justify-content:space-between;padding-top:7px;border-top:1px solid var(--hairline)">
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+          <div style="display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--text-2)">
+            <span>Tông:</span>
+            <div class="ktv-stepper">
+              <button class="ktv-step-btn" onclick="stepCinemaKey(-1)" title="Hạ 1 nửa cung">−</button>
+              <span class="ktv-step-val" id="v_stage_key" ondblclick="setCinemaKey(0)" title="Bấm đúp để về 0 st">0 st</span>
+              <button class="ktv-step-btn" onclick="stepCinemaKey(1)" title="Nâng 1 nửa cung">+</button>
             </div>
           </div>
 
-          <div class="np-transport">
-            <button class="np-play-circle" id="npPlayBtn" onclick="toggleUnifiedPlay()" title="Phát / Tạm dừng">
-              <span data-sf="play" id="npPlayIcon"></span>
-            </button>
-            <div class="np-scrub" id="npScrubBar" onclick="seekUnified(event)">
-              <div class="np-scrub-fill" id="npScrubFill"></div>
-            </div>
-            <span class="np-clock"><span id="npPos">00:00</span> / <span id="npDur">00:00</span></span>
-            <button class="chip" style="padding:4px 9px;font-size:11px" onclick="playNextInQueue()" title="Chuyển bài tiếp theo trong hàng đợi">Tiếp →</button>
-            <button class="chip" style="padding:4px 9px;font-size:11px" onclick="toggleManualLyricsBox()" title="Tìm lại lời thủ công">Lời</button>
-          </div>
-
-          <div id="manualLyricsForm" style="display:none;flex-direction:column;gap:6px;margin-top:8px">
-            <form style="display:flex;gap:6px" onsubmit="event.preventDefault();manualSearchLyrics()">
-              <input class="stage-input" id="lyricsManualInput" type="text" placeholder="Tìm lại lời theo tên bài hát / ca sĩ..." style="padding:5px 11px;font-size:11.5px" />
-              <button class="action-btn" type="submit" style="padding:5px 13px;font-size:11.5px;border-radius:999px;white-space:nowrap">Tìm lời</button>
-              <button class="chip" type="button" onclick="togglePasteLyricsBox()" style="padding:5px 10px;font-size:11px;white-space:nowrap">Dán lời AI</button>
-            </form>
-            <div id="pasteLyricsWrap" style="display:none;flex-direction:column;gap:5px">
-              <textarea id="lyricsPasteArea" rows="4" placeholder="Dán lời bài hát bất kỳ (text thường hoặc .lrc) — SONAIRE sẽ tự động khớp nhịp theo sóng giọng MDX-Net..." style="width:100%;padding:8px 10px;border-radius:11px;background:var(--well);color:var(--text);border:1px solid var(--hairline-strong);font-family:inherit;font-size:11.5px;resize:vertical;outline:none"></textarea>
-              <div style="display:flex;justify-content:flex-end;gap:6px">
-                <button class="chip" type="button" onclick="togglePasteLyricsBox()">Đóng</button>
-                <button class="action-btn gold" type="button" onclick="submitPasteAutoSync()" style="padding:5px 13px;font-size:11.5px;border-radius:999px">Tự đồng bộ theo sóng giọng AI</button>
-              </div>
+          <div style="display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--text-2)">
+            <span>Tốc độ:</span>
+            <div class="ktv-stepper">
+              <button class="ktv-step-btn" onclick="stepCinemaTempo(-0.05)" title="Chậm hơn 5%">−</button>
+              <span class="ktv-step-val" id="v_stage_tempo" ondblclick="setCinemaTempo(1.0)" title="Bấm đúp để về 1.00×">1.00×</span>
+              <button class="ktv-step-btn" onclick="stepCinemaTempo(0.05)" title="Nhanh hơn 5%">+</button>
             </div>
           </div>
 
-          <div class="lyrics-viewport" id="lyricsViewport">
-            <div class="lyrics-empty">
-              Chọn bất kỳ bài hát nào bên trái hoặc nạp file nhạc từ máy — <b>SONAIRE</b> sẽ tách lời chuẩn phòng thu bằng <b>Studio Neural MDX-Net</b> và chạy lời ánh vàng champagne theo từng câu hát.
-            </div>
+          <div class="cinema-slider-mini">
+            <span>Nhạc:</span>
+            <input type="range" id="cinemaVolSlider" min="0" max="100" step="2" value="90" oninput="onCinemaVolume(this.value)">
+            <span class="val" id="v_cinema_vol" style="font-family:var(--font-mono);min-width:30px">90%</span>
+          </div>
+
+          <div class="cinema-slider-mini">
+            <span>Vang Mic:</span>
+            <input type="range" id="cinemaReverbSlider" min="0" max="100" step="2" value="55" oninput="onSimpleKaraokeFx(this.value)">
           </div>
         </div>
 
-        <div class="card compact" style="border-color:var(--gold-line)">
-          <div class="card-hd" style="margin-bottom:6px">
-            <div class="card-title"><span data-sf="sparkles"></span> Studio AI Tách Giọng Thông Minh</div>
-            <span class="badge amber" id="stageVocalModeBadge">Tắt tiếng gốc (Beat 100%)</span>
-          </div>
-
-          <div class="sculpt-grid">
-            <button class="sculpt-btn active" id="vf_mute_all" onclick="setVocalFilterMode('mute_all')">
-              <strong>Tắt tiếng gốc</strong><span>Beat Karaoke 100%</span>
-            </button>
-            <button class="sculpt-btn" id="vf_mute_rap" onclick="setVocalFilterMode('mute_rap')">
-              <strong>Tắt đoạn Rap</strong><span>Giữ nguyên đoạn hát</span>
-            </button>
-            <button class="sculpt-btn" id="vf_mute_singing" onclick="setVocalFilterMode('mute_singing')">
-              <strong>Tắt đoạn Hát</strong><span>Giữ nguyên đoạn Rap</span>
-            </button>
-            <button class="sculpt-btn" id="vf_mute_male" onclick="setVocalFilterMode('mute_male')">
-              <strong>Tắt giọng Nam</strong><span>Song ca · Giữ giọng Nữ</span>
-            </button>
-            <button class="sculpt-btn" id="vf_mute_female" onclick="setVocalFilterMode('mute_female')">
-              <strong>Tắt giọng Nữ</strong><span>Song ca · Giữ giọng Nam</span>
-            </button>
-            <button class="sculpt-btn" id="vf_off" onclick="setVocalFilterMode('off')">
-              <strong>Giữ giọng gốc</strong><span>Nghe bản nguyên gốc</span>
-            </button>
-          </div>
-
-          <div class="radar-strip">
-            <span id="radarStatusText">AI Radar: Chọn bài hát để kích hoạt tách lời Studio MDX-Net</span>
-            <div style="display:flex;align-items:center;gap:7px;flex-shrink:0">
-              <span style="font-size:10.5px;color:var(--text-3)">Giọng gốc:</span>
-              <div class="radar-meter"><div class="radar-meter-fill" id="radarGainFill"></div></div>
-            </div>
-          </div>
-
-          <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:9px">
-            <div class="slider-row" style="margin:0">
-              <div class="slider-hd"><span>Độ nhạy tách</span><span class="val" id="v_stage_sens">55%</span></div>
-              <input type="range" id="stage_sens" min="0" max="100" step="5" value="55" oninput="onStageSens(this.value)">
-            </div>
-            <div class="slider-row" style="margin:0">
-              <div class="slider-hd"><span>Ca sĩ mồi</span><span class="val" id="v_stage_guide">0%</span></div>
-              <input type="range" id="stage_guide" min="0" max="100" step="2" value="0" oninput="onStageGuide(this.value)">
-            </div>
-            <div class="slider-row" style="margin:0">
-              <div class="slider-hd"><span>Tông nhạc</span><span class="val" id="v_stage_key">0 st</span></div>
-              <input type="range" id="stage_key" min="-6" max="6" step="1" value="0" oninput="onStageKey(this.value)" ondblclick="this.value=0;onStageKey(0)">
-            </div>
-          </div>
-
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-top:9px;padding-top:8px;border-top:1px solid var(--hairline)">
-            <div style="display:flex;gap:6px;flex-wrap:wrap">
-              <button class="chip" onclick="selectActivity('karaoke_ktv')">Tai nghe KTV (&lt;12ms)</button>
-              <button class="chip" onclick="selectActivity('karaoke_speaker')">Loa ngoài (Chống Hú)</button>
-              <button class="chip" onclick="selectActivity('bolero_tru_tinh')">Bolero vang sâu</button>
-            </div>
-            <span style="font-size:11px;color:var(--text-3)" id="stageSepProgressTxt">MDX-Net sẵn sàng</span>
-          </div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+          <button class="chip" style="padding:3px 9px;font-size:11px" onclick="selectActivity('karaoke_ktv')">Tai nghe (&lt;12ms)</button>
+          <button class="chip" style="padding:3px 9px;font-size:11px" onclick="selectActivity('karaoke_speaker')">Loa ngoài (Chống Hú)</button>
+          <button class="chip" style="padding:3px 9px;font-size:11px" onclick="selectActivity('bolero_tru_tinh')">Bolero vang sâu</button>
         </div>
       </div>
     </div>
@@ -1739,7 +1777,7 @@
     </div>
     <div class="hallmark-rule" aria-hidden="true"></div>
     <div class="hallmark-right">
-      <span id="hallmarkEdition">EDITION 3.3</span>
+      <span id="hallmarkEdition">EDITION 4.0</span>
       <span class="hallmark-seal" id="hallmarkSeal">BNX-VERIFIED</span>
     </div>
   </div>
@@ -1773,7 +1811,7 @@
     <div class="sig-ledger">
       <div class="sig-cell">
         <div class="sig-k">Phiên bản sản phẩm</div>
-        <div class="sig-v" id="sigVersion">SONAIRE · Edition 3.3</div>
+        <div class="sig-v" id="sigVersion">SONAIRE · Edition 4.0</div>
       </div>
       <div class="sig-cell">
         <div class="sig-k">Trạng thái xác thực</div>
@@ -1795,33 +1833,30 @@
 
     <div class="sig-credit">
       © 2026 BenniX Acoustic Labs. <b>All Rights Reserved.</b><br/>
-      Lõi lọc giọng SONAIRE Core 48 kHz, BenniX VoicePrint-48, Chống Hú Vang Số, giao diện &amp; hệ thống OTA được thiết kế và ký số độc quyền bởi <b>BenniX</b>.<br/>
-      Tích hợp tách nhạc Karaoke chuẩn phòng thu UVR MDX-Net &amp; ONNX Runtime (MIT License · tải tự động cục bộ).
+      100% Pure Rust: Lõi lọc giọng SONAIRE Core 48 kHz, BenniX VoicePrint-48, Chống Hú Vang Số, Phòng Hát Cinema HD 0% quảng cáo &amp; hệ thống OTA được thiết kế và ký số độc quyền bởi <b>BenniX</b>.
     </div>
   </div>
 </div>
 
-<!-- ON-DEMAND ACCOUNT LOGIN MODAL (YOUTUBE / SPOTIFY — ONLY SHOWN WHEN USER SIGNS IN!) -->
+<!-- ON-DEMAND YOUTUBE ACCOUNT LOGIN MODAL (ONLY SHOWN WHEN USER CLICKS LOGIN!) -->
 <div class="login-backdrop" id="loginModal" onclick="if(event.target===this)closeLoginModal()">
-  <div class="login-sheet" role="dialog" aria-modal="true" aria-label="Đăng nhập tài khoản YouTube / Spotify">
+  <div class="login-sheet" role="dialog" aria-modal="true" aria-label="Đăng nhập tài khoản YouTube">
     <div class="login-hd">
       <div style="display:flex;align-items:center;gap:8px">
         <img src="/assets/brand/symbol-champagne.svg" alt="" style="width:20px;height:20px" />
-        <strong style="font-size:13px">Kết nối tài khoản phát nhạc</strong>
-        <button class="chip active" id="lbtn_ytmusic" onclick="switchLoginPlatform('ytmusic')">YouTube / YT Music</button>
-        <button class="chip" id="lbtn_spotify" onclick="switchLoginPlatform('spotify')">Spotify</button>
+        <strong style="font-size:13px">Kết nối tài khoản YouTube (Tùy chọn)</strong>
       </div>
       <div style="display:flex;align-items:center;gap:8px">
         <span style="font-size:11px;color:var(--text-2)" id="loginHintTxt">Đăng nhập 1 lần — tự lưu phiên an toàn trên máy bạn</span>
-        <button class="action-btn gold" style="padding:6px 13px;font-size:11.5px" onclick="closeLoginModal()">Hoàn tất &amp; Ẩn cửa sổ</button>
+        <button class="action-btn gold" style="padding:6px 13px;font-size:11.5px" onclick="closeLoginModal()">Hoàn tất &amp; Quay lại Cinema</button>
       </div>
     </div>
     <div class="login-webview-slot" id="loginWebviewSlot">
       <div>
         <img src="/assets/brand/symbol-champagne.svg" alt="" style="width:40px;height:40px;opacity:0.8;margin-bottom:8px" />
-        <div style="font-size:14px;font-weight:600;color:var(--text)">Cửa sổ đăng nhập bảo mật</div>
+        <div style="font-size:14px;font-weight:600;color:var(--text)">Cửa sổ đăng nhập YouTube bảo mật</div>
         <div style="margin-top:4px;max-width:420px;line-height:1.5">
-          Trên ứng dụng Desktop <b>SONAIRE.exe</b>, trang đăng nhập YouTube / Spotify sẽ hiển thị ngay tại khung này và <b>tự động ẩn hoàn toàn</b> khi bạn bấm <b>Hoàn tất</b>.
+          Trên ứng dụng Desktop <b>SONAIRE.exe</b>, trang đăng nhập YouTube sẽ hiển thị ngay tại khung này và tự trở về màn hình Cinema HD khi bạn bấm <b>Hoàn tất</b>.
         </div>
       </div>
     </div>
@@ -1856,7 +1891,7 @@
         <img class="sig-stacked-logo brand-logo-light" src="/assets/brand/logo-stacked-light.svg" alt="SONAIRE by BenniX" style="height:86px;margin:0 auto 10px" />
         <h1 class="tour-hero-h1">Biến mọi chiếc micro thường thành phòng thu triệu đô.</h1>
         <p class="tour-sub" style="max-width:580px;margin:8px auto 0">
-          Dù bạn đang trò chuyện với <b>ChatGPT · Gemini</b>, họp <b>Zoom · Meet</b> ở quán cafe ồn ào, hay mở tiệc <b>Karaoke YouTube &amp; Spotify không quảng cáo</b> ngay tại phòng — <b>SONAIRE by BenniX</b> xử lý 100% nội bộ bằng lõi thuần Rust độc quyền trong chỉ <b>&lt; 0.3 mili-giây</b> trên mọi máy tính.
+          Dù bạn đang trò chuyện với <b>ChatGPT · Gemini</b>, họp <b>Zoom · Meet</b> ở quán cafe ồn ào, hay mở phòng hát <b>Karaoke Cinema HD 0% quảng cáo</b> ngay tại nhà — <b>SONAIRE by BenniX</b> chạy 100% thuần Rust siêu nhẹ trong chỉ <b>&lt; 0.3 mili-giây</b> trên mọi máy tính.
         </p>
       </div>
       <div class="tour-cards-3">
@@ -1866,9 +1901,9 @@
           <p>Viết thuần Rust SIMD 100% bởi BenniX: lọc quạt, khử vang phòng, chặn tiếng bàn phím cơ &amp; khóa vân tay giọng VoicePrint-48 với &lt;1% CPU, 0% VRAM.</p>
         </div>
         <div class="tour-feature" style="border-color:var(--gold-line)">
-          <span class="badge amber" style="align-self:flex-start">Karaoke 0% Quảng Cáo</span>
-          <strong>Tách Rap · Nam/Nữ · Chữ chạy</strong>
-          <p>Đăng nhập thẳng YouTube &amp; Spotify, chặn 100% quảng cáo, hiện lời karaoke chạy thật và tách giọng thông minh theo thời gian thực.</p>
+          <span class="badge amber" style="align-self:flex-start">Cinema HD · 0% Quảng Cáo</span>
+          <strong>Bộ Lọc Karaoke Phòng Thu</strong>
+          <p>Tự lọc beat chuẩn theo Tone Nam/Nữ, Acoustic, Piano, Bolero, Quốc tế — chữ chạy khớp 100%, phát tức thì 0.3s, đổi tông ±6 st &amp; mở file MP4/MP3.</p>
         </div>
         <div class="tour-feature">
           <span class="badge blue" style="align-self:flex-start">Chống Hú Vang Số</span>
@@ -1893,11 +1928,11 @@
           <div>• Tắt cửa sổ là mất tiếng; hay phải nghe quảng cáo YouTube khi hát.</div>
         </div>
         <div class="tour-cmp-box sonaire">
-          <strong style="color:var(--gold-hi);font-size:13px">SONAIRE by BenniX (Edition 3.3)</strong>
+          <strong style="color:var(--gold-hi);font-size:13px">SONAIRE by BenniX (Edition 4.0)</strong>
           <div><b>✓ Giữ nguyên nhạc tính 48 kHz:</b> Lõi MMSE-LSA + Dereverb + 4-Band EQ, De-Esser, Tube Warmth chuẩn phòng thu.</div>
-          <div><b>✓ Siêu nhẹ mọi cấu hình:</b> &lt;1% CPU, <b>0% GPU VRAM</b>, chạy mượt trên mọi chip Intel/AMD/ARM với độ trễ <b>10 ms</b>.</div>
+          <div><b>✓ Siêu nhẹ 100% thuần Rust:</b> ~9 MB RAM khi chạy ngầm, &lt;0.5% CPU, <b>0% GPU VRAM</b>, độ trễ <b>10 ms</b>.</div>
           <div><b>✓ Bảo mật 100% Offline:</b> Giọng nói xử lý nội bộ trên máy, tuyệt đối không gửi lên mây.</div>
-          <div><b>✓ Chạy ngầm khay hệ thống &amp; 0% QC:</b> Đóng cửa sổ vẫn lọc mic mượt; hát YouTube/Spotify không quảng cáo.</div>
+          <div><b>✓ Phòng hát Cinema HD 0% QC:</b> Lọc thẳng beat Karaoke chuẩn theo Tone/Phối khí, chữ chạy 100% khớp &amp; đổi tông ±6 st.</div>
         </div>
       </div>
     </div>
@@ -2015,7 +2050,7 @@
 
     <div class="tour-footer">
       <button class="action-btn" id="btnTourPrev" onclick="stepTour(-1)" style="visibility:hidden">← Quay lại</button>
-      <span style="font-size:11px;color:var(--text-3)">SONAIRE by BenniX · Edition 3.3 · All Rights Reserved</span>
+      <span style="font-size:11px;color:var(--text-3)">SONAIRE by BenniX · Edition 4.0 · All Rights Reserved</span>
       <button class="action-btn gold" id="btnTourNext" onclick="stepTour(1)">Tiếp theo →</button>
     </div>
   </div>
@@ -2038,16 +2073,14 @@
     </div>
   </div>
 
-  <div class="dock-ctrls">
+  <div class="dock-ctrls" style="grid-template-columns:repeat(2,1fr)">
     <div class="slider-row" style="margin:0"><div class="slider-hd"><span>Nhạc Beat</span><span class="val" id="v_music_volume_db">-4.0 dB</span></div><input type="range" id="p_music_volume_db" min="-36" max="6" step="0.5" oninput="pushParams()"></div>
-    <div class="slider-row" style="margin:0"><div class="slider-hd"><span>Ca sĩ mồi</span><span class="val" id="v_music_vocal_guide">0%</span></div><input type="range" id="p_music_vocal_guide" min="0" max="1" step="0.02" oninput="pushParams()"></div>
     <div class="slider-row" style="margin:0"><div class="slider-hd"><span>Tông Beat</span><span class="val" id="v_music_key_semitones">0 st</span></div><input type="range" id="p_music_key_semitones" min="-6" max="6" step="1" oninput="pushParams()" ondblclick="this.value=0;pushParams()"></div>
   </div>
 
   <div style="display:flex;align-items:center;gap:10px">
-    <label class="apple-sw amber" title="Tự tách lời bài hát gốc bằng SONAIRE AI"><input type="checkbox" id="chkAutoSep" checked><span class="apple-track"></span>Tách lời AI</label>
-    <input type="file" id="karaokeFile" accept=".mp3,.wav,.flac,.ogg,.m4a" style="display:none" onchange="uploadKaraokeFile(this.files[0])">
-    <button class="action-btn amber" onclick="document.getElementById('karaokeFile').click()"><span data-sf="musicNote" class="sf-sm"></span> Chọn bài hát</button>
+    <input type="file" id="karaokeFile" accept=".mp4,.mkv,.webm,.mov,.mp3,.wav,.flac,.ogg,.m4a" style="display:none" onchange="uploadKaraokeFile(this.files[0])">
+    <button class="action-btn amber" onclick="document.getElementById('karaokeFile').click()"><span data-sf="musicNote" class="sf-sm"></span> Mở Video / Beat</button>
   </div>
 </footer>
 
@@ -2108,27 +2141,32 @@ let state = {
   autostart_enabled: false,
   params_rev: 0,
   mic_branding: null,
-  neural_status: null,
-  hq_sep_mode: false,
-  stage: { platform: 'ytmusic', title: '', artist: '', current_time: 0, duration: 0, paused: true, capture_active: false, drm_protected: false, logged_in: false, neural_delay_secs: 0, ads_blocked_script: 0, ads_blocked_net: 0 },
+  stage: { platform: 'idle', video_id: '', title: '', artist: '', current_time: 0, duration: 0, paused: true, ended: false, key_semitones: 0, tempo_rate: 1.0, volume: 0.9, logged_in: false, ads_blocked_script: 0, ads_blocked_net: 0 },
   stageLeftTab: 'search',
+  ktvDrawerOpen: true,
+  ktvFullscreen: false,
+  ktvFilter: { tone: 'all', style: 'beat_chuan', guide: 'beat' },
+  cinemaMode: 'idle', // 'idle' | 'youtube' | 'local_video' | 'local_audio'
+  cinemaKey: 0,
+  cinemaTempo: 1.0,
+  cinemaVol: 0.9,
+  lastEndedVid: '',
   searchResults: [],
   songQueue: [],
   activeSong: null,
   loginModalOpen: false,
-  loginPlatform: 'ytmusic',
   virtual_driver: { name: 'VB-Audio Virtual Cable', install_hint: 'VBCABLE_Setup_x64.exe' },
   params: null, routing: null, devices: null, eq_curve: [],
-  karaoke: { playing: false, duration_secs: 0 },
+  karaoke: { loaded: false, playing: false, duration_secs: 0, position_secs: 0, track_name: '' },
   viewMode: localStorage.getItem('sonaire_view') || 'simple',
   activeAppGuide: 'ai',
   activeActivity: 'ai_voice',
 };
 let isSyncingState = false;
-let lyricsData = { lines: [], synced: false, queryKey: '', offsetSecs: 0, activeIdx: -1 };
 let tourSlideIdx = 0;
 let tourVoiceHeard = false;
 let stageBoundsTimer = null;
+let localVideoCtx = null, localVideoSrc = null, localVideoPitch = null;
 let otaDismissedVer = '';
 let isRecording = false, pushTimer = null, dragEqNode = -1;
 let vizHistory = new Array(24).fill(0.04);
@@ -2178,8 +2216,11 @@ function setViewMode(mode) {
     if (state.searchResults.length === 0 && state.stageLeftTab === 'search') {
       renderStageDiscoveryList();
     }
+    scheduleStageBounds();
   } else {
+    if (state.ktvFullscreen) toggleKtvFullscreen(false);
     closeLoginModal();
+    hideStageWebview();
     applyAtmosphereScene(state.activeActivity || 'ai_voice');
   }
 }
@@ -2267,12 +2308,18 @@ function anyOverlayOpen() {
 function toggleDiag() {
   const pop = document.getElementById('diagPopover');
   pop.classList.toggle('open');
-  if (pop.classList.contains('open')) closeLoginModal();
+  if (pop.classList.contains('open')) {
+    closeLoginModal();
+    hideStageWebview();
+  } else {
+    scheduleStageBounds();
+  }
 }
 document.addEventListener('click', e => {
   const pop = document.getElementById('diagPopover'), btn = document.getElementById('btnHealth');
   if (pop.classList.contains('open') && !pop.contains(e.target) && !btn.contains(e.target)) {
     pop.classList.remove('open');
+    scheduleStageBounds();
   }
 });
 
@@ -2333,13 +2380,16 @@ async function openSoundSettings() {
 
 function openSignatureModal() {
   closeLoginModal();
+  hideStageWebview();
   document.getElementById('signatureModal').classList.add('open');
 }
 function closeSignatureModal() {
   document.getElementById('signatureModal').classList.remove('open');
+  scheduleStageBounds();
 }
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
+    if (state.ktvFullscreen) toggleKtvFullscreen(false);
     closeSignatureModal();
     closeTour(false);
     closeLoginModal();
@@ -2499,7 +2549,7 @@ async function saveOtaFeed() {
 }
 
 /* ============================================================================
-   NATIVE SONAIRE KARAOKE STAGE + STUDIO MDX-NET + ON-DEMAND LOGIN SHEET
+   FULL-STAGE HD KARAOKE CINEMA + SMART KARAOKE FILTERS + LOCAL VIDEO DECK (v4.0.0)
    ============================================================================ */
 function hideStageWebview() {
   if (!state.desktop_mode) return;
@@ -2510,16 +2560,38 @@ function hideStageWebview() {
   }).catch(() => {});
 }
 
-// WebView2 ONLY appears inside #loginModal when the user explicitly clicks Login!
 function syncStageBounds() {
   if (!state.desktop_mode) return;
-  if (!state.loginModalOpen) {
+  if (anyOverlayOpen()) {
     hideStageWebview();
     return;
   }
-  const slot = document.getElementById('loginWebviewSlot');
-  if (!slot) return;
-  const r = slot.getBoundingClientRect();
+  if (state.loginModalOpen) {
+    const slot = document.getElementById('loginWebviewSlot');
+    if (!slot) return;
+    const r = slot.getBoundingClientRect();
+    if (r.width >= 120 && r.height >= 120) {
+      fetch('/api/stage/bounds', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          visible: true,
+          x: Math.round(r.left),
+          y: Math.round(r.top),
+          width: Math.round(r.width),
+          height: Math.round(r.height),
+        }),
+      }).catch(() => {});
+    }
+    return;
+  }
+  if (state.viewMode !== 'karaoke' || state.cinemaMode !== 'youtube') {
+    hideStageWebview();
+    return;
+  }
+  const vp = document.getElementById('cinemaViewport');
+  if (!vp) return;
+  const r = vp.getBoundingClientRect();
   if (r.width < 120 || r.height < 120) {
     hideStageWebview();
     return;
@@ -2538,17 +2610,32 @@ function syncStageBounds() {
 }
 
 function scheduleStageBounds() {
-  if (!state.loginModalOpen) return;
   clearTimeout(stageBoundsTimer);
-  stageBoundsTimer = setTimeout(syncStageBounds, 60);
+  stageBoundsTimer = setTimeout(syncStageBounds, 55);
 }
 
-function openLoginModal(platform = 'ytmusic') {
+function toggleKtvDrawer(forceState) {
+  const next = typeof forceState === 'boolean' ? forceState : !state.ktvDrawerOpen;
+  state.ktvDrawerOpen = next;
+  const drawer = document.getElementById('ktvDrawer');
+  if (drawer) drawer.classList.toggle('collapsed', !next);
+  const btn = document.getElementById('btnToggleDrawer');
+  if (btn) btn.innerHTML = `${next ? '‹ Ẩn chọn bài' : '☰ Chọn bài'} (<span id="dockQueueBadge">${state.songQueue.length}</span>)`;
+  scheduleStageBounds();
+}
+
+function toggleKtvFullscreen(forceState) {
+  const next = typeof forceState === 'boolean' ? forceState : !state.ktvFullscreen;
+  state.ktvFullscreen = next;
+  document.body.classList.toggle('ktv-fullscreen', next);
+  const btn = document.getElementById('btnFullscreenKtv');
+  if (btn) btn.textContent = next ? 'Thoát toàn màn hình' : 'Toàn màn hình';
+  scheduleStageBounds();
+}
+
+function openLoginModal() {
   state.loginModalOpen = true;
-  state.loginPlatform = platform;
   document.getElementById('loginModal').classList.add('open');
-  document.getElementById('lbtn_ytmusic').classList.toggle('active', platform !== 'spotify');
-  document.getElementById('lbtn_spotify').classList.toggle('active', platform === 'spotify');
   setTimeout(() => {
     const slot = document.getElementById('loginWebviewSlot');
     const r = slot ? slot.getBoundingClientRect() : { left: 180, top: 120, width: 820, height: 540 };
@@ -2557,18 +2644,13 @@ function openLoginModal(platform = 'ytmusic') {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         open: true,
-        platform,
         x: Math.round(r.left),
         y: Math.round(r.top),
         width: Math.round(r.width),
         height: Math.round(r.height),
       }),
     }).catch(() => {});
-  }, 40);
-}
-
-function switchLoginPlatform(platform) {
-  openLoginModal(platform);
+  }, 45);
 }
 
 function closeLoginModal() {
@@ -2580,48 +2662,62 @@ function closeLoginModal() {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ open: false }),
   }).catch(() => {});
+  setTimeout(syncStageBounds, 80);
 }
 
-function renderNeuralStatus(ns) {
-  if (!ns) return;
-  state.neural_status = ns;
-  const pill = document.getElementById('neuralEnginePill');
-  if (!pill) return;
-  if (ns.state === 'downloading') {
-    pill.className = 'badge amber';
-    setText('neuralEngineTxt', `Đang tải AI MDX-Net...`);
-  } else if (ns.state === 'ready') {
-    pill.className = 'badge green';
-    setText('neuralEngineTxt', state.hq_sep_mode ? 'MDX-Net HQ-3' : 'MDX-Net KARA-2');
-  } else if (ns.state === 'error') {
-    pill.className = 'badge red';
-    setText('neuralEngineTxt', 'Chế độ Offline');
-  } else {
-    pill.className = 'badge blue';
-    setText('neuralEngineTxt', 'Tải AI lần đầu');
+function setCinemaVisualMode(mode, titleText) {
+  state.cinemaMode = mode;
+  const welcome = document.getElementById('cinemaWelcome');
+  const vidEl = document.getElementById('localCinemaVideo');
+  const audEl = document.getElementById('cinemaLocalAudio');
+  const brWrap = document.getElementById('cinemaBrowserIframeWrap');
+  const brIf = document.getElementById('cinemaBrowserIframe');
+
+  if (welcome) welcome.style.display = mode === 'idle' ? 'flex' : 'none';
+  if (vidEl) {
+    vidEl.classList.toggle('active', mode === 'local_video');
+    if (mode !== 'local_video') { try { vidEl.pause(); } catch (_) {} }
   }
+  if (audEl) audEl.classList.toggle('active', mode === 'local_audio');
+  if (brWrap) {
+    const showIframe = mode === 'youtube' && !state.desktop_mode;
+    brWrap.classList.toggle('active', showIframe);
+    if (!showIframe && brIf) brIf.src = 'about:blank';
+  }
+  if (titleText) setText('cinemaNowTitle', titleText);
+  scheduleStageBounds();
 }
 
-async function toggleNeuralHq() {
-  state.hq_sep_mode = !state.hq_sep_mode;
-  const btn = document.getElementById('btnHqToggle');
-  if (btn) btn.textContent = state.hq_sep_mode ? 'AI: HQ-3 Master' : 'AI: KARA-2 Nhanh';
-  const r = await fetch('/api/karaoke/model/prepare', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ hq_mode: state.hq_sep_mode }),
-  });
-  const d = await r.json();
-  if (d.neural_status) renderNeuralStatus(d.neural_status);
-}
-
-const CURATED_KTV_SONGS = [
-  { video_id: '32sYGCOYJUM', title: 'Chạy Ngay Đi', artist: 'Sơn Tùng M-TP', duration_text: '04:08', thumbnail: 'https://i.ytimg.com/vi/32sYGCOYJUM/hqdefault.jpg' },
-  { video_id: 'knW7-x7Y7RE', title: 'Hãy Trao Cho Anh', artist: 'Sơn Tùng M-TP ft. Snoop Dogg', duration_text: '04:06', thumbnail: 'https://i.ytimg.com/vi/knW7-x7Y7RE/hqdefault.jpg' },
-  { video_id: 'Llw9Q6akRo4', title: 'Lạc Trôi', artist: 'Sơn Tùng M-TP', duration_text: '04:33', thumbnail: 'https://i.ytimg.com/vi/Llw9Q6akRo4/hqdefault.jpg' },
-  { video_id: 'FN7ALfpGxiI', title: 'Nơi Này Có Anh', artist: 'Sơn Tùng M-TP', duration_text: '04:20', thumbnail: 'https://i.ytimg.com/vi/FN7ALfpGxiI/hqdefault.jpg' },
-  { video_id: 'xypzmu5mMPY', title: 'Muộn Rồi Mà Sao Còn', artist: 'Sơn Tùng M-TP', duration_text: '04:35', thumbnail: 'https://i.ytimg.com/vi/xypzmu5mMPY/hqdefault.jpg' },
+const CURATED_KTV_PRESETS = [
+  { label: 'Bolero Tone Nam · Beat Chuẩn', q: 'Bài Thánh Ca Buồn', tone: 'nam', style: 'beat_chuan', guide: 'beat', desc: 'Ưu tiên TAS Beat, Trần Lâm, Karaoke Beat Chuẩn' },
+  { label: 'Bolero Tone Nữ · Beat Chuẩn', q: 'Duyên Phận', tone: 'nu', style: 'bolero', guide: 'beat', desc: 'Nhạc trữ tình ngọt ngào, chữ chạy chuẩn 100%' },
+  { label: 'V-Pop Acoustic Guitar · Mộc', q: 'Nàng Thơ', tone: 'all', style: 'acoustic', guide: 'beat', desc: 'Ưu tiên Coda Music & guitar thùng phòng thu' },
+  { label: 'Song Ca Nam Nữ · Đổi Lời Màu', q: 'Sầu Tím Thiệp Hồng', tone: 'songca', style: 'bolero', guide: 'beat', desc: 'Chia sẵn màu chữ Nam / Nữ cực dễ hát đôi' },
+  { label: 'Nhạc Sống Organ · Tiệc Gia Đình', q: 'Vùng Lá Me Bay', tone: 'all', style: 'organ', guide: 'beat', desc: 'Ưu tiên Minh Lý Organ & Nhạc Sống KTV' },
+  { label: 'Piano Karaoke Ballad · Sâu Lắng', q: 'Chưa Bao Giờ', tone: 'all', style: 'piano', guide: 'beat', desc: 'Đệm piano phòng thu tinh tế' },
+  { label: 'Quốc Tế HD · Sing King & KaraFun', q: 'Perfect Ed Sheeran', tone: 'all', style: 'intl', guide: 'beat', desc: 'Nguồn Karaoke tiếng Anh 4K chuẩn phòng thu' },
 ];
+
+function setKaraokeFilter(axis, val, btnEl) {
+  state.ktvFilter[axis] = val;
+  const rowId = axis === 'tone' ? 'fltToneRow' : axis === 'style' ? 'fltStyleRow' : 'fltGuideRow';
+  document.querySelectorAll(`#${rowId} .ktv-pill`).forEach(b => b.classList.toggle('active', b.dataset.val === val));
+  const q = (document.getElementById('stageSearchInput')?.value || '').trim();
+  if (q) searchKaraokeSmart();
+}
+
+function quickSearchKaraoke(q, tone = 'all', style = 'beat_chuan', guide = 'beat') {
+  state.ktvFilter = { tone, style, guide };
+  ['tone', 'style', 'guide'].forEach(axis => {
+    const rowId = axis === 'tone' ? 'fltToneRow' : axis === 'style' ? 'fltStyleRow' : 'fltGuideRow';
+    document.querySelectorAll(`#${rowId} .ktv-pill`).forEach(b => b.classList.toggle('active', b.dataset.val === state.ktvFilter[axis]));
+  });
+  const inp = document.getElementById('stageSearchInput');
+  if (inp) inp.value = q;
+  toggleKtvDrawer(true);
+  setStageLeftTab('search');
+  searchKaraokeSmart();
+}
 
 function setStageLeftTab(tab) {
   state.stageLeftTab = tab;
@@ -2632,29 +2728,32 @@ function setStageLeftTab(tab) {
   renderStageDiscoveryList();
 }
 
-function quickSearchKtv(q) {
-  document.getElementById('stageSearchInput').value = q;
-  setStageLeftTab('search');
-  searchNativeSongs();
-}
-
-async function searchNativeSongs() {
+async function searchKaraokeSmart() {
   const q = (document.getElementById('stageSearchInput').value || '').trim();
   if (!q) return;
   setStageLeftTab('search');
   const btn = document.getElementById('btnStageSearch');
   const listEl = document.getElementById('stageSongList');
-  if (btn) { btn.disabled = true; btn.textContent = 'Đang tìm...'; }
-  listEl.innerHTML = `<div class="lyrics-empty" style="padding:28px 10px">Đang tìm kiếm <b>${esc(q)}</b> (0% quảng cáo)...</div>`;
+  if (btn) { btn.disabled = true; btn.textContent = '...'; }
+  listEl.innerHTML = `<div class="lyrics-empty" style="padding:26px 8px">Đang lọc beat Karaoke phòng thu cho <b>${esc(q)}</b>...</div>`;
   try {
-    const r = await fetch(`/api/karaoke/search?q=${encodeURIComponent(q)}`);
+    const qs = new URLSearchParams({
+      q,
+      tone: state.ktvFilter.tone,
+      style: state.ktvFilter.style,
+      guide: state.ktvFilter.guide,
+    });
+    const r = await fetch(`/api/karaoke/search?${qs.toString()}`);
     const d = await r.json();
     state.searchResults = d.items || [];
+    if (d.effective_query) {
+      setText('stageDiscoverFoot', `Lọc: "${d.effective_query}" (${state.searchResults.length} beat)`);
+    }
     renderStageDiscoveryList();
   } catch (_) {
-    listEl.innerHTML = `<div class="lyrics-empty">Không kết nối được máy chủ tìm kiếm. Hãy kiểm tra mạng hoặc nạp file trên máy.</div>`;
+    listEl.innerHTML = `<div class="lyrics-empty">Không kết nối được nguồn tìm kiếm Karaoke. Hãy kiểm tra mạng hoặc bấm <b>File máy</b> để hát offline!</div>`;
   } finally {
-    if (btn) { btn.disabled = false; btn.textContent = 'Tìm nhạc'; }
+    if (btn) { btn.disabled = false; btn.textContent = 'Tìm'; }
   }
 }
 
@@ -2662,37 +2761,47 @@ function renderStageDiscoveryList() {
   const listEl = document.getElementById('stageSongList');
   if (!listEl) return;
   setText('queueCount', state.songQueue.length);
+  setText('dockQueueBadge', state.songQueue.length);
 
-  let items = [];
-  if (state.stageLeftTab === 'queue') {
-    items = state.songQueue;
-    if (!items.length) {
-      listEl.innerHTML = `<div class="lyrics-empty" style="padding:28px 10px">Hàng đợi đang trống.<br/>Bấm dấu <b>+</b> trên bất kỳ bài hát nào để thêm vào danh sách hát kế tiếp.</div>`;
-      return;
-    }
-  } else if (state.stageLeftTab === 'ktv') {
-    items = CURATED_KTV_SONGS;
-  } else {
-    items = state.searchResults;
-    if (!items.length) {
-      listEl.innerHTML = `<div class="lyrics-empty" style="padding:24px 10px">
-        Nhập tên bài hát vào ô phía trên hoặc chọn nhanh một thể loại <b>V-Pop · Bolero · Ballad · Rap · Song Ca</b>.<br/><br/>
-        Tách lời chuẩn phòng thu bằng <b>Studio Neural AI (MDX-Net)</b> — không hiện trang web YouTube rườm rà, <b>0% quảng cáo</b>.
+  if (state.stageLeftTab === 'ktv') {
+    listEl.innerHTML = CURATED_KTV_PRESETS.map((p, idx) => `
+      <div class="song-item" onclick="quickSearchKaraoke('${esc(p.q)}','${p.tone}','${p.style}','${p.guide}')">
+        <div class="song-meta">
+          <div class="song-title">${esc(p.label)}</div>
+          <div class="song-sub">${esc(p.desc)}</div>
+        </div>
+        <button class="song-play-btn" type="button">Lọc ngay</button>
+      </div>
+    `).join('');
+    return;
+  }
+
+  let items = state.stageLeftTab === 'queue' ? state.songQueue : state.searchResults;
+  if (!items.length) {
+    if (state.stageLeftTab === 'queue') {
+      listEl.innerHTML = `<div class="lyrics-empty" style="padding:24px 8px">Hàng đợi KTV đang trống.<br/>Bấm dấu <b>+</b> trên bất kỳ beat nào để thêm vào danh sách tự chuyển bài.</div>`;
+    } else {
+      listEl.innerHTML = `<div class="lyrics-empty" style="padding:18px 8px">
+        Nhập tên bài hát phía trên và chọn bộ lọc <b>Tone · Phối khí · Kiểu hát</b>.<br/><br/>
+        SONAIRE tự ưu tiên các kênh <b>Beat Chuẩn phòng thu</b> (<i>TAS Beat, Trần Lâm, Bo Music, Coda, Sing King, KaraFun</i>) và loại bỏ MV gốc!
       </div>`;
-      return;
     }
+    return;
   }
 
   const activeVid = state.activeSong?.video_id || '';
   listEl.innerHTML = items.map((it, idx) => {
-    const isNow = it.video_id && it.video_id === activeVid;
+    const isNow = it.video_id && it.video_id === activeVid && state.cinemaMode === 'youtube';
     const isQ = state.stageLeftTab === 'queue';
+    const badgeHtml = it.quality_badge ? `<span class="song-badge-gold">${esc(it.quality_badge)}</span>` : '';
+    const toneHtml = it.tone_tag ? `<span class="song-badge-tone">${esc(it.tone_tag)}</span>` : '';
     return `
       <div class="song-item ${isNow ? 'playing' : ''}" onclick="playStageSongFromList(${idx}, '${state.stageLeftTab}')">
         <img class="song-thumb" src="${esc(it.thumbnail || '/assets/brand/symbol-champagne.svg')}" alt="" loading="lazy" />
         <div class="song-meta">
-          <div class="song-title">${esc(it.title)}</div>
-          <div class="song-sub">${esc(it.artist || 'YouTube')} · ${esc(it.duration_text || '')}</div>
+          <div class="song-title" title="${esc(it.title)}">${esc(it.title)}</div>
+          <div class="song-sub">${esc(it.artist || 'YouTube Karaoke')} · ${esc(it.duration_text || '')}</div>
+          ${(badgeHtml || toneHtml) ? `<div class="song-badges">${badgeHtml}${toneHtml}</div>` : ''}
         </div>
         <div class="song-actions" onclick="event.stopPropagation()">
           <button class="song-play-btn" onclick="playStageSongFromList(${idx}, '${state.stageLeftTab}')">${isNow ? 'Đang hát' : 'Hát ngay'}</button>
@@ -2707,7 +2816,7 @@ function renderStageDiscoveryList() {
 }
 
 function getListByTab(tab) {
-  return tab === 'queue' ? state.songQueue : tab === 'ktv' ? CURATED_KTV_SONGS : state.searchResults;
+  return tab === 'queue' ? state.songQueue : state.searchResults;
 }
 
 function addToQueue(idx, tab) {
@@ -2715,6 +2824,7 @@ function addToQueue(idx, tab) {
   if (!it) return;
   state.songQueue.push({ ...it });
   setText('queueCount', state.songQueue.length);
+  setText('dockQueueBadge', state.songQueue.length);
   setText('stageDiscoverFoot', `Đã thêm "${it.title}" vào hàng đợi`);
 }
 
@@ -2727,7 +2837,8 @@ function playNextInQueue() {
   if (!state.songQueue.length) return;
   const next = state.songQueue.shift();
   setText('queueCount', state.songQueue.length);
-  playNativeYoutubeTrack(next);
+  setText('dockQueueBadge', state.songQueue.length);
+  playYoutubeCinemaTrack(next);
   if (state.stageLeftTab === 'queue') renderStageDiscoveryList();
 }
 
@@ -2735,77 +2846,38 @@ function playStageSongFromList(idx, tab) {
   const it = getListByTab(tab)[idx];
   if (!it) return;
   if (tab === 'queue') state.songQueue.splice(idx, 1);
-  playNativeYoutubeTrack(it);
+  playYoutubeCinemaTrack(it);
 }
 
-async function playNativeYoutubeTrack(item) {
+async function playYoutubeCinemaTrack(item) {
   if (!item || !item.video_id) return;
   state.activeSong = item;
+  state.lastEndedVid = '';
   renderStageDiscoveryList();
 
-  const art = document.getElementById('npArtImg');
-  if (art) art.src = item.thumbnail || '/assets/brand/symbol-champagne.svg';
-  setText('lyricsTrackTitle', item.title);
-  setText('lyricsTrackArtist', item.artist || 'Đang chuẩn bị tách lời MDX-Net...');
-  setText('stageSepProgressTxt', 'Đang tải & tách lời Studio MDX-Net (~3 giây)...');
-  fetchLyricsForSong(item.title, item.artist || '', item.video_id || '', item.duration_secs || 0);
+  // Auto-collapse drawer so the HD Karaoke Video goes Full-Stage immediately!
+  toggleKtvDrawer(false);
+  setCinemaVisualMode('youtube', item.title);
+  setHtml('npPlayIcon', SF_ICONS.pause);
 
-  const r = await fetch('/api/karaoke/play-youtube', {
+  if (!state.desktop_mode) {
+    const brIf = document.getElementById('cinemaBrowserIframe');
+    if (brIf) brIf.src = `https://www.youtube.com/embed/${encodeURIComponent(item.video_id)}?autoplay=1&rel=0`;
+  }
+
+  await fetch('/api/karaoke/play-youtube', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       video_id: item.video_id,
       title: item.title,
       artist: item.artist,
-      thumbnail: item.thumbnail,
-      hq_mode: state.hq_sep_mode,
+      key_semitones: state.cinemaKey,
+      tempo_rate: state.cinemaTempo,
+      volume: state.cinemaVol,
     }),
-  });
-  const d = await r.json();
-  if (!d.ok) {
-    setText('stageSepProgressTxt', 'Lỗi: ' + (d.error || 'Không phát được bài này'));
-  }
-}
-
-function toggleManualLyricsBox() {
-  const f = document.getElementById('manualLyricsForm');
-  if (f) f.style.display = f.style.display === 'flex' ? 'none' : 'flex';
-}
-
-function togglePasteLyricsBox() {
-  const w = document.getElementById('pasteLyricsWrap');
-  if (w) w.style.display = w.style.display === 'flex' ? 'none' : 'flex';
-}
-
-async function submitPasteAutoSync() {
-  const ta = document.getElementById('lyricsPasteArea');
-  const text = (ta ? ta.value : '').trim();
-  if (!text) return;
-  const title = document.getElementById('lyricsTrackTitle')?.textContent || 'Bài hát đang phát';
-  const artist = document.getElementById('lyricsTrackArtist')?.textContent || '';
-  const dur = (state.karaoke && state.karaoke.duration_secs > 10)
-    ? state.karaoke.duration_secs
-    : (state.activeSong?.duration_secs || state.stage?.duration || 240);
-  try {
-    const r = await fetch('/api/lyrics/auto-sync', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text, title, artist, duration: dur }),
-    });
-    const d = await r.json();
-    if (d.ok && d.lines && d.lines.length) {
-      applyLyricsResponse(d, title, artist);
-      togglePasteLyricsBox();
-      toast('Đã tự đồng bộ lời bài hát theo sóng giọng AI!');
-    }
-  } catch (_) {}
-}
-
-function toggleLyricsFocus() {
-  const g = document.getElementById('stageGrid');
-  g.classList.toggle('lyrics-focus');
-  const focused = g.classList.contains('lyrics-focus');
-  document.getElementById('btnLyricsFocus').textContent = focused ? 'Chia đôi' : 'Tập trung Lời';
+  }).catch(() => {});
+  setTimeout(syncStageBounds, 90);
 }
 
 function stageAction(action, value) {
@@ -2816,20 +2888,92 @@ function stageAction(action, value) {
   }).catch(() => {});
 }
 
-function toggleUnifiedPlay() {
-  if (state.karaoke && state.karaoke.loaded) {
+/* Local Video WebAudio Dual-Head Hann Key Transpose (-6..+6 st, 0% CPU at 0 st!) */
+function syncLocalVideoAudio() {
+  const v = document.getElementById('localCinemaVideo');
+  if (!v) return;
+  v.volume = Math.max(0, Math.min(1, state.cinemaVol));
+  v.muted = state.cinemaVol <= 0.001;
+  v.playbackRate = state.cinemaTempo;
+  if ('preservesPitch' in v) v.preservesPitch = true;
+
+  const needPitch = Math.abs(state.cinemaKey) >= 0.05;
+  if (!needPitch && !localVideoCtx) return;
+
+  try {
+    if (!localVideoCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      localVideoCtx = new AC({ sampleRate: 48000 });
+      localVideoSrc = localVideoCtx.createMediaElementSource(v);
+    }
+    if (localVideoCtx.state === 'suspended') localVideoCtx.resume().catch(() => {});
+    try { localVideoSrc.disconnect(); } catch (_) {}
+    if (localVideoPitch) { try { localVideoPitch.disconnect(); } catch (_) {} }
+
+    if (needPitch) {
+      if (!localVideoPitch) {
+        const N = 8192, MASK = N - 1, W = 2048;
+        const bufL = new Float32Array(N), bufR = new Float32Array(N);
+        let wr = 0, ph = 0.0;
+        localVideoPitch = localVideoCtx.createScriptProcessor(2048, 2, 2);
+        localVideoPitch.onaudioprocess = ev => {
+          const inL = ev.inputBuffer.getChannelData(0);
+          const inR = ev.inputBuffer.numberOfChannels > 1 ? ev.inputBuffer.getChannelData(1) : inL;
+          const outL = ev.outputBuffer.getChannelData(0);
+          const outR = ev.outputBuffer.getChannelData(1);
+          if (Math.abs(state.cinemaKey) < 0.05) { outL.set(inL); outR.set(inR); return; }
+          const ratio = Math.pow(2.0, state.cinemaKey / 12.0);
+          const step = (1.0 - ratio) / W;
+          for (let i = 0; i < inL.length; i++) {
+            bufL[wr] = inL[i]; bufR[wr] = inR[i];
+            const p1 = ph; let p2 = ph + 0.5; if (p2 >= 1.0) p2 -= 1.0;
+            const w1 = 0.5 * (1.0 - Math.cos(6.28318530718 * p1)), w2 = 1.0 - w1;
+            const r1 = wr - (64.0 + p1 * W), i1a = Math.floor(r1), f1 = r1 - i1a;
+            const r2 = wr - (64.0 + p2 * W), i2a = Math.floor(r2), f2 = r2 - i2a;
+            const s1L = bufL[i1a & MASK] + (bufL[(i1a + 1) & MASK] - bufL[i1a & MASK]) * f1;
+            const s2L = bufL[i2a & MASK] + (bufL[(i2a + 1) & MASK] - bufL[i2a & MASK]) * f2;
+            const s1R = bufR[i1a & MASK] + (bufR[(i1a + 1) & MASK] - bufR[i1a & MASK]) * f1;
+            const s2R = bufR[i2a & MASK] + (bufR[(i2a + 1) & MASK] - bufR[i2a & MASK]) * f2;
+            outL[i] = s1L * w1 + s2L * w2;
+            outR[i] = s1R * w1 + s2R * w2;
+            wr = (wr + 1) & MASK;
+            ph += step; if (ph >= 1.0) ph -= 1.0; else if (ph < 0.0) ph += 1.0;
+          }
+        };
+      }
+      localVideoSrc.connect(localVideoPitch);
+      localVideoPitch.connect(localVideoCtx.destination);
+    } else {
+      localVideoSrc.connect(localVideoCtx.destination);
+    }
+  } catch (_) {}
+}
+
+function toggleCinemaPlay() {
+  if (state.cinemaMode === 'local_video') {
+    const v = document.getElementById('localCinemaVideo');
+    if (v) {
+      if (localVideoCtx && localVideoCtx.state === 'suspended') localVideoCtx.resume().catch(() => {});
+      if (v.paused) v.play().catch(() => {}); else v.pause();
+    }
+  } else if (state.cinemaMode === 'local_audio' || (state.karaoke && state.karaoke.loaded)) {
     toggleKaraokePlay();
-  } else {
+  } else if (state.cinemaMode === 'youtube') {
     stageAction('play_pause');
+  } else {
+    toggleKtvDrawer(true);
   }
 }
 
-function seekUnified(ev) {
+function seekCinema(ev) {
   const bar = document.getElementById('npScrubBar');
   if (!bar) return;
   const rect = bar.getBoundingClientRect();
   const frac = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
-  if (state.karaoke && state.karaoke.loaded && state.karaoke.duration_secs > 0) {
+  if (state.cinemaMode === 'local_video') {
+    const v = document.getElementById('localCinemaVideo');
+    if (v && isFinite(v.duration) && v.duration > 0) v.currentTime = frac * v.duration;
+  } else if (state.karaoke && state.karaoke.loaded && state.karaoke.duration_secs > 0) {
     fetch('/api/karaoke/control', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -2840,197 +2984,52 @@ function seekUnified(ev) {
   }
 }
 
-const VOCAL_MODE_LABELS = {
-  mute_all: 'Tắt tiếng gốc (Beat 100%)',
-  mute_rap: 'Tắt đoạn Rap · Giữ Hát',
-  mute_singing: 'Tắt đoạn Hát · Giữ Rap',
-  mute_male: 'Tắt giọng Nam · Giữ Nữ',
-  mute_female: 'Tắt giọng Nữ · Giữ Nam',
-  off: 'Giữ nguyên bản gốc',
-};
-
-function setVocalFilterMode(mode) {
-  if (!state.params) return;
-  state.params.vocal_filter_mode = mode;
-  syncVocalSculptorUi();
-  pushParams(true);
+function stepCinemaKey(delta) {
+  setCinemaKey(state.cinemaKey + delta);
 }
 
-function syncVocalSculptorUi() {
-  if (!state.params) return;
-  const mode = state.params.vocal_filter_mode || 'mute_all';
-  ['mute_all', 'mute_rap', 'mute_singing', 'mute_male', 'mute_female', 'off'].forEach(m => {
-    const el = document.getElementById('vf_' + m);
-    if (el) el.classList.toggle('active', m === mode);
-  });
-  const badge = document.getElementById('stageVocalModeBadge');
-  if (badge) badge.textContent = VOCAL_MODE_LABELS[mode] || mode;
-  const sensPct = Math.round((state.params.vocal_filter_sensitivity ?? 0.55) * 100);
-  const sEl = document.getElementById('stage_sens');
-  if (sEl) sEl.value = sensPct;
-  const vs = document.getElementById('v_stage_sens');
-  if (vs) vs.textContent = sensPct + '%';
-  const gPct = Math.round((state.params.music_vocal_guide ?? 0) * 100);
-  const gEl = document.getElementById('stage_guide');
-  if (gEl) gEl.value = gPct;
-  const vg = document.getElementById('v_stage_guide');
-  if (vg) vg.textContent = gPct + '%';
-  const keySt = Math.round(state.params.music_key_semitones ?? 0);
-  const kEl = document.getElementById('stage_key');
-  if (kEl) kEl.value = keySt;
-  const vk = document.getElementById('v_stage_key');
-  if (vk) vk.textContent = (keySt > 0 ? '+' : '') + keySt + ' st';
-}
-
-function onStageSens(v) {
-  if (!state.params) return;
-  state.params.vocal_filter_sensitivity = Number((parseFloat(v) / 100).toFixed(2));
-  document.getElementById('v_stage_sens').textContent = Math.round(v) + '%';
-  pushParams(true);
-}
-function onStageGuide(v) {
-  if (!state.params) return;
-  state.params.music_vocal_guide = Number((parseFloat(v) / 100).toFixed(2));
-  document.getElementById('v_stage_guide').textContent = Math.round(v) + '%';
-  const pEl = document.getElementById('p_music_vocal_guide');
-  if (pEl) pEl.value = state.params.music_vocal_guide;
-  pushParams(true);
-}
-function onStageKey(v) {
-  if (!state.params) return;
-  const st = parseInt(v, 10);
-  state.params.music_key_semitones = st;
-  document.getElementById('v_stage_key').textContent = (st > 0 ? '+' : '') + st + ' st';
-  const pEl = document.getElementById('p_music_key_semitones');
-  if (pEl) pEl.value = st;
-  pushParams(true);
-}
-
-/* Real-Time Synced Lyrics Fetcher + Apple Music Sing Champagne Sweep */
-function nudgeLyricsOffset(delta) {
-  lyricsData.offsetSecs = Number((lyricsData.offsetSecs + delta).toFixed(1));
-  document.getElementById('lyricsOffsetVal').textContent = (lyricsData.offsetSecs > 0 ? '+' : '') + lyricsData.offsetSecs.toFixed(1) + 's';
-}
-
-function manualSearchLyrics() {
-  const q = (document.getElementById('lyricsManualInput').value || '').trim();
-  if (!q) return;
-  lyricsData.queryKey = '';
-  const vid = state.activeSong?.video_id || '';
-  const dur = (state.karaoke && state.karaoke.duration_secs > 10)
-    ? state.karaoke.duration_secs
-    : (state.activeSong?.duration_secs || state.stage?.duration || 0);
-  fetchLyricsForSong(q, '', vid, dur);
-}
-
-function applyLyricsResponse(d, fallbackTitle, fallbackArtist) {
-  lyricsData.lines = d.lines || [];
-  lyricsData.synced = !!d.synced;
-  lyricsData.autoSynced = !!d.auto_synced;
-  lyricsData.plainLyrics = d.plain_lyrics || '';
-  lyricsData.vocalRealigned = false;
-  lyricsData.activeIdx = -1;
-  document.getElementById('lyricsTrackTitle').textContent = d.track_name || fallbackTitle;
-  document.getElementById('lyricsTrackArtist').textContent = d.artist_name || fallbackArtist || 'SONAIRE Multi-Source Lyrics';
-  const srcB = document.getElementById('lyricsSourceBadge');
-  if (srcB) {
-    srcB.className = d.auto_synced ? 'badge blue' : 'badge green';
-    srcB.textContent = (d.auto_synced ? '✦ ' : '● ') + (d.source || 'Lời chạy thật');
+function setCinemaKey(val) {
+  const st = Math.max(-6, Math.min(6, Math.round(val)));
+  state.cinemaKey = st;
+  setText('v_stage_key', (st > 0 ? '+' : '') + st + ' st');
+  if (state.params) {
+    state.params.music_key_semitones = st;
+    const pEl = document.getElementById('p_music_key_semitones');
+    if (pEl) pEl.value = st;
+    pushParams(true);
   }
-  renderLyricsList();
+  if (state.cinemaMode === 'youtube') stageAction('key', st);
+  if (state.cinemaMode === 'local_video') syncLocalVideoAudio();
 }
 
-async function fetchLyricsForSong(title, artist, videoId = '', durationSecs = 0) {
-  const key = `${title}||${artist}||${videoId}`.trim();
-  if (!title || key === lyricsData.queryKey) return;
-  lyricsData.queryKey = key;
-  lyricsData.activeIdx = -1;
-  document.getElementById('lyricsTrackTitle').textContent = title;
-  document.getElementById('lyricsTrackArtist').textContent = artist || 'Đang dò 6 nguồn lời đồng bộ...';
-  const srcB = document.getElementById('lyricsSourceBadge');
-  srcB.className = 'badge blue'; srcB.textContent = 'Đang tìm lời 6 nguồn...';
-  try {
-    const params = new URLSearchParams({ q: title });
-    if (artist) params.set('artist', artist);
-    if (videoId) params.set('video_id', videoId);
-    if (durationSecs > 10) params.set('duration', String(Math.round(durationSecs)));
-    const r = await fetch(`/api/lyrics/search?${params.toString()}`);
-    const d = await r.json();
-    if (d.ok && d.lines && d.lines.length) {
-      applyLyricsResponse(d, title, artist);
-    }
-  } catch (_) {
-    srcB.className = 'badge amber'; srcB.textContent = '✦ Sẵn sàng dán lời AI';
+function stepCinemaTempo(delta) {
+  setCinemaTempo(state.cinemaTempo + delta);
+}
+
+function setCinemaTempo(val) {
+  const r = Math.max(0.85, Math.min(1.15, Math.round(val * 20) / 20));
+  state.cinemaTempo = r;
+  setText('v_stage_tempo', r.toFixed(2) + '×');
+  if (state.params) {
+    state.params.music_tempo_rate = r;
+    pushParams(true);
   }
+  if (state.cinemaMode === 'youtube') stageAction('tempo', r);
+  if (state.cinemaMode === 'local_video') syncLocalVideoAudio();
 }
 
-async function realignAutoSyncedToVocalStem(dur) {
-  if (!lyricsData.autoSynced || !lyricsData.plainLyrics || lyricsData.vocalRealigned) return;
-  lyricsData.vocalRealigned = true;
-  try {
-    const title = document.getElementById('lyricsTrackTitle')?.textContent || '';
-    const artist = document.getElementById('lyricsTrackArtist')?.textContent || '';
-    const r = await fetch('/api/lyrics/auto-sync', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: lyricsData.plainLyrics, title, artist, duration: dur }),
-    });
-    const d = await r.json();
-    if (d.ok && d.lines && d.lines.length) {
-      applyLyricsResponse(d, title, artist);
-      lyricsData.vocalRealigned = true;
-    }
-  } catch (_) {}
-}
-
-function renderLyricsList() {
-  const vp = document.getElementById('lyricsViewport');
-  vp.innerHTML = lyricsData.lines.map((l, i) => `
-    <div class="lyric-line" id="lyr_${i}" onclick="seekToLyric(${l.time_ms / 1000})">${esc(l.text || '♪ · · · ♪')}</div>
-  `).join('');
-}
-
-function seekToLyric(sec) {
-  if (state.karaoke && state.karaoke.loaded) {
-    fetch('/api/karaoke/control', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'seek', position_secs: sec }) });
-  } else {
-    stageAction('seek', sec);
-  }
-}
-
-function updateLiveLyricSweep(currentSecs) {
-  if (!lyricsData.lines.length) return;
-  const nowMs = Math.max(0, (currentSecs + lyricsData.offsetSecs) * 1000);
-  let idx = -1;
-  for (let i = 0; i < lyricsData.lines.length; i++) {
-    if (nowMs >= lyricsData.lines[i].time_ms) idx = i;
-    else break;
-  }
-  if (idx !== lyricsData.activeIdx) {
-    lyricsData.activeIdx = idx;
-    for (let i = 0; i < lyricsData.lines.length; i++) {
-      const el = document.getElementById('lyr_' + i);
-      if (!el) continue;
-      el.classList.toggle('active', i === idx);
-      el.classList.toggle('past', i < idx);
-      if (i !== idx) el.style.setProperty('--sweep', i < idx ? '100%' : '0%');
-    }
-    if (idx >= 0) {
-      // Scroll ONLY the inner .lyrics-viewport (never outer window.scroll -> ZERO page jump!)
-      const vp = document.getElementById('lyricsViewport');
-      const activeEl = document.getElementById('lyr_' + idx);
-      if (vp && activeEl) {
-        const targetTop = Math.max(0, activeEl.offsetTop - vp.clientHeight * 0.40);
-        vp.scrollTo({ top: targetTop, behavior: 'smooth' });
-      }
-    }
-  }
-  if (idx >= 0) {
-    const line = lyricsData.lines[idx];
-    const span = Math.max(300, line.end_ms - line.time_ms);
-    const pct = Math.max(0, Math.min(100, ((nowMs - line.time_ms) / span) * 100));
-    const activeEl = document.getElementById('lyr_' + idx);
-    if (activeEl) activeEl.style.setProperty('--sweep', pct.toFixed(1) + '%');
+function onCinemaVolume(pct) {
+  const v = Math.max(0, Math.min(1, parseFloat(pct) / 100));
+  state.cinemaVol = v;
+  setText('v_cinema_vol', Math.round(pct) + '%');
+  if (state.cinemaMode === 'youtube') stageAction('volume', v);
+  if (state.cinemaMode === 'local_video') syncLocalVideoAudio();
+  if (state.params) {
+    const db = v <= 0.01 ? -36 : Math.max(-36, Math.min(6, 20 * Math.log10(v) + 2));
+    state.params.music_volume_db = Number(db.toFixed(1));
+    const pEl = document.getElementById('p_music_volume_db');
+    if (pEl) pEl.value = state.params.music_volume_db;
+    pushParams(true);
   }
 }
 
@@ -3107,9 +3106,9 @@ function renderProvenance(prov) {
   const seal = document.getElementById('hallmarkSeal');
   if (seal) seal.textContent = prov.seal_code || 'BNX-VERIFIED';
   const ed = document.getElementById('hallmarkEdition');
-  if (ed) ed.textContent = `${(prov.edition || 'EDITION 3.3').toUpperCase()} · v${prov.version || '3.3.2'}`;
+  if (ed) ed.textContent = `${(prov.edition || 'EDITION 4.0').toUpperCase()} · v${prov.version || '4.0.0'}`;
   const sv = document.getElementById('sigVersion');
-  if (sv) sv.textContent = `${prov.full_name || 'SONAIRE by BenniX'} (v${prov.version || '3.3.2'})`;
+  if (sv) sv.textContent = `${prov.full_name || 'SONAIRE by BenniX'} (v${prov.version || '4.0.0'})`;
   const sc = document.getElementById('sigSealCode');
   if (sc) sc.textContent = prov.seal_code || 'BNX-VERIFIED';
   const sp = document.getElementById('sigPublisher');
@@ -3170,13 +3169,8 @@ async function syncFromServer() {
     renderDevices(data.devices, data.routing);
     renderMicBranding(data.mic_branding);
     renderUpdater(data.updater);
-    renderNeuralStatus(data.neural_status);
-    state.hq_sep_mode = !!data.hq_sep_mode;
-    const hqBtn = document.getElementById('btnHqToggle');
-    if (hqBtn) hqBtn.textContent = state.hq_sep_mode ? 'AI: HQ-3 Master' : 'AI: KARA-2 Nhanh';
     renderProvenance(data.provenance);
     syncUiFromParams(data.params);
-    syncVocalSculptorUi();
     drawEqCurve(state.eq_curve);
   } finally {
     isSyncingState = false;
@@ -3343,8 +3337,33 @@ async function init() {
   drawVoiceVisualizer(-60);
   connectWs();
 
-  // Only reposition Child WebView2 when the On-Demand Login Modal is open (zero scroll thrashing!)
+  // Sync Cinema Viewport & Login Modal Child WebView2 cleanly (zero scroll thrashing!)
   window.addEventListener('resize', scheduleStageBounds);
+  const cvp = document.getElementById('cinemaViewport');
+  if (cvp && typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(scheduleStageBounds).observe(cvp);
+  }
+  // Bind local HD Video Cinema events (Scrub bar, Clock, Play/Pause icon & Auto-Advance!)
+  const lvid = document.getElementById('localCinemaVideo');
+  if (lvid) {
+    lvid.addEventListener('timeupdate', () => {
+      if (state.cinemaMode !== 'local_video') return;
+      const pos = lvid.currentTime || 0, dur = isFinite(lvid.duration) ? lvid.duration : 0;
+      setText('npPos', fmtTime(pos));
+      setText('npDur', fmtTime(dur));
+      const sf = document.getElementById('npScrubFill');
+      if (sf) sf.style.transform = `scaleX(${dur > 0 ? Math.min(1, pos / dur).toFixed(4) : 0})`;
+    });
+    lvid.addEventListener('play', () => {
+      if (state.cinemaMode === 'local_video') setHtml('npPlayIcon', SF_ICONS.pause);
+    });
+    lvid.addEventListener('pause', () => {
+      if (state.cinemaMode === 'local_video') setHtml('npPlayIcon', SF_ICONS.play);
+    });
+    lvid.addEventListener('ended', () => {
+      if (state.cinemaMode === 'local_video' && state.songQueue.length > 0) playNextInQueue();
+    });
+  }
 
   // Auto-open First-Run Guided Setup & Marketing Tour once on fresh install!
   if (!localStorage.getItem('sonaire_tour_v21_done')) {
@@ -3415,11 +3434,20 @@ function syncUiFromParams(p) {
   });
   ['ai_model','ai_suppression_pct','ai_voice_lock_mode','reverb_damping','vocal_pitch_semitones',
    'vocal_fader_db','monitor_volume_db','virtual_mic_volume_db','music_volume_db',
-   'music_vocal_guide','music_key_semitones','music_ducking','limiter_ceiling_db'].forEach(k => {
+   'music_key_semitones','music_ducking','limiter_ceiling_db'].forEach(k => {
     const el = document.getElementById('p_' + k); if (el && p[k] !== undefined) el.value = p[k];
   });
   syncKnobsOnly();
   updateSliderLabels(p);
+
+  // Sync Cinema Reverb slider & Key/Tempo badges
+  const revPct = Math.round(Math.min(100, (p.reverb_enabled ? (p.reverb_mix / 0.48) * 100 : 0)));
+  const cr = document.getElementById('cinemaReverbSlider');
+  if (cr) cr.value = revPct;
+  state.cinemaKey = Math.round(p.music_key_semitones ?? 0);
+  setText('v_stage_key', (state.cinemaKey > 0 ? '+' : '') + state.cinemaKey + ' st');
+  state.cinemaTempo = Number((p.music_tempo_rate ?? 1.0).toFixed(2));
+  setText('v_stage_tempo', state.cinemaTempo.toFixed(2) + '×');
 
   // Sync Simple Mode controls cleanly
   document.getElementById('s_gain').value = Math.max(-6, Math.min(20, p.input_gain_db));
@@ -3472,7 +3500,6 @@ function updateSliderLabels(p) {
   set('v_monitor_volume_db', sdb(p.monitor_volume_db));
   set('v_virtual_mic_volume_db', sdb(p.virtual_mic_volume_db));
   set('v_music_volume_db', sdb(p.music_volume_db));
-  set('v_music_vocal_guide', Math.round(p.music_vocal_guide * 100) + '%');
   set('v_music_key_semitones', (p.music_key_semitones > 0 ? '+' : '') + Math.round(p.music_key_semitones) + ' st');
   set('v_limiter_ceiling_db', Number(p.limiter_ceiling_db).toFixed(1) + ' dBFS');
   const map = { se_base_48k:'48k Studio', se_pro_48k:'Pro Dereverb', base_16k:'Ultra-Light', voice_lock_16k:'VoiceLock-48', bypass:'Bypass' };
@@ -3490,7 +3517,7 @@ function pushParams(fromDirect = false) {
       const el = document.getElementById('p_' + k); if (el) p[k] = el.checked;
     });
     ['ai_suppression_pct','reverb_damping','vocal_pitch_semitones','vocal_fader_db','monitor_volume_db',
-     'virtual_mic_volume_db','music_volume_db','music_vocal_guide','music_key_semitones','music_ducking','limiter_ceiling_db'].forEach(k => {
+     'virtual_mic_volume_db','music_volume_db','music_key_semitones','music_ducking','limiter_ceiling_db'].forEach(k => {
       const el = document.getElementById('p_' + k); if (el) p[k] = parseFloat(el.value);
     });
     p.ai_model = document.getElementById('p_ai_model').value;
@@ -3563,13 +3590,32 @@ async function toggleRecord() {
 
 async function uploadKaraokeFile(file) {
   if (!file) return;
-  document.getElementById('kTrackName').textContent = 'Đang nạp ' + file.name + '...';
+  setText('kTrackName', 'Đang nạp ' + file.name + '...');
+  setText('cinemaNowTitle', 'Đang nạp ' + file.name + '...');
   const fd = new FormData();
   fd.append('file', file);
-  fd.append('auto_separate', document.getElementById('chkAutoSep').checked ? 'true' : 'false');
   const r = await fetch('/api/karaoke/upload', { method:'POST', body: fd });
   const d = await r.json();
-  document.getElementById('kTrackName').textContent = d.ok ? d.track_name : ('Lỗi: ' + d.error);
+  if (!d.ok) {
+    setText('kTrackName', 'Lỗi: ' + (d.error || 'Không đọc được file'));
+    setText('cinemaNowTitle', 'Lỗi: ' + (d.error || 'Không đọc được file'));
+    return;
+  }
+  setText('kTrackName', d.track_name);
+  if (d.media_kind === 'video') {
+    if (state.viewMode !== 'karaoke') setViewMode('karaoke');
+    toggleKtvDrawer(false);
+    setCinemaVisualMode('local_video', d.track_name);
+    const v = document.getElementById('localCinemaVideo');
+    if (v) {
+      v.src = d.stream_url;
+      syncLocalVideoAudio();
+      v.play().catch(() => {});
+    }
+  } else {
+    setText('cinemaLocalAudioTitle', d.track_name);
+    setCinemaVisualMode('local_audio', d.track_name);
+  }
   updateDockVisibility();
 }
 async function toggleKaraokePlay() {
@@ -3793,10 +3839,6 @@ function connectWs() {
       }
     }
 
-    if (d.neural_status && doTextTick) {
-      renderNeuralStatus(d.neural_status);
-    }
-
     if (d.stage) {
       state.stage = d.stage;
       if (doTextTick) {
@@ -3806,17 +3848,21 @@ function connectWs() {
           setText('accountLoginTxt', '✓ Đã đăng nhập');
         }
       }
-      // If fallback hidden WebView2 is driving playback (local KaraokePlayer not loaded)
-      if ((!state.karaoke || !state.karaoke.loaded) && d.stage.title) {
-        fetchLyricsForSong(d.stage.title, d.stage.artist || '', state.activeSong?.video_id || '', d.stage.duration || 0);
-        const adjTime = Math.max(0, (d.stage.current_time || 0) - (d.stage.neural_delay_secs || 0));
-        updateLiveLyricSweep(adjTime);
+      if (state.cinemaMode === 'youtube') {
+        const cur = d.stage.current_time || 0;
+        const dur = d.stage.duration || 0;
+        const sf = document.getElementById('npScrubFill');
+        if (sf) sf.style.transform = `scaleX(${dur > 0 ? Math.min(1, cur / dur).toFixed(4) : 0})`;
         if (doTextTick) {
-          setText('npPos', fmtTime(adjTime));
-          setText('npDur', fmtTime(d.stage.duration || 0));
-          const sf = document.getElementById('npScrubFill');
-          if (sf) sf.style.transform = `scaleX(${d.stage.duration > 0 ? Math.min(1, adjTime / d.stage.duration).toFixed(4) : 0})`;
+          setText('npPos', fmtTime(cur));
+          setText('npDur', fmtTime(dur));
           setHtml('npPlayIcon', SF_ICONS[d.stage.paused ? 'play' : 'pause']);
+          if (d.stage.title) setText('cinemaNowTitle', d.stage.title);
+        }
+        // Auto-advance KTV Queue when YouTube Cinema finishes cleanly!
+        if (d.stage.ended && d.stage.video_id && d.stage.video_id !== state.lastEndedVid && state.songQueue.length > 0) {
+          state.lastEndedVid = d.stage.video_id;
+          playNextInQueue();
         }
       }
     }
@@ -3831,77 +3877,33 @@ function connectWs() {
     if (d.karaoke) {
       const prevPlaying = state.karaoke.playing;
       const prevLoaded = state.karaoke.loaded;
-      const prevSep = state.karaoke.separating;
       state.karaoke = d.karaoke;
 
       if (d.karaoke.loaded) {
-        const cleanTitle = d.karaoke.track_name.replace(/\.[^.]+$/, '');
-        if (d.karaoke.track_thumbnail) {
-          const art = document.getElementById('npArtImg');
-          if (art && art.getAttribute('src') !== d.karaoke.track_thumbnail) art.src = d.karaoke.track_thumbnail;
-        }
-        const vid = (state.activeSong && state.activeSong.title === d.karaoke.track_name) ? (state.activeSong.video_id || '') : '';
-        fetchLyricsForSong(cleanTitle, d.karaoke.track_artist || '', vid, d.karaoke.duration_secs || 0);
-        if (prevSep && !d.karaoke.separating && d.karaoke.has_stems) {
-          realignAutoSyncedToVocalStem(d.karaoke.duration_secs || 0);
-        }
-        updateLiveLyricSweep(d.karaoke.position_secs || 0);
-
         const frac = d.karaoke.duration_secs > 0 ? Math.min(1, d.karaoke.position_secs / d.karaoke.duration_secs) : 0;
-        const sf = document.getElementById('npScrubFill');
-        if (sf) sf.style.transform = `scaleX(${frac.toFixed(4)})`;
-
+        if (state.cinemaMode === 'local_audio') {
+          const sf = document.getElementById('npScrubFill');
+          if (sf) sf.style.transform = `scaleX(${frac.toFixed(4)})`;
+        }
         if (doTextTick) {
-          const lbl = (d.karaoke.has_stems ? '[Studio AI] ' : '') + d.karaoke.track_name;
-          setText('kTrackName', lbl);
+          setText('kTrackName', d.karaoke.track_name);
           setText('kPos', fmtTime(d.karaoke.position_secs));
           setText('kDur', fmtTime(d.karaoke.duration_secs));
-          setText('npPos', fmtTime(d.karaoke.position_secs));
-          setText('npDur', fmtTime(d.karaoke.duration_secs));
           const kp = document.getElementById('kProg');
           if (kp) kp.style.width = (frac * 100).toFixed(1) + '%';
           const iconHtml = SF_ICONS[d.karaoke.playing ? 'pause' : 'play'];
           setHtml('kPlayIcon', iconHtml);
-          setHtml('npPlayIcon', iconHtml);
+          if (state.cinemaMode === 'local_audio') {
+            setText('npPos', fmtTime(d.karaoke.position_secs));
+            setText('npDur', fmtTime(d.karaoke.duration_secs));
+            setHtml('npPlayIcon', iconHtml);
+          }
         }
-
-        // Auto-advance queue when a track finishes cleanly!
-        if (prevPlaying && !d.karaoke.playing && d.karaoke.position_secs < 0.5 && state.songQueue.length > 0 && !d.karaoke.separating) {
+        if (prevPlaying && !d.karaoke.playing && d.karaoke.position_secs < 0.5 && state.songQueue.length > 0) {
           playNextInQueue();
         }
       }
       if (prevLoaded !== d.karaoke.loaded) updateDockVisibility();
-
-      if (doTextTick) {
-        const customStatus = (d.karaoke.stem_engine_label && d.karaoke.stem_engine_label.startsWith('Đang '))
-          ? d.karaoke.stem_engine_label : '';
-        const sepMsg = d.karaoke.separating
-          ? (customStatus || `Đang tách lời MDX-Net ${Math.round(d.karaoke.separate_progress * 100)}%`)
-          : (d.karaoke.has_stems ? (d.karaoke.stem_engine_label || '● Beat Studio MDX-Net sẵn sàng') : 'Studio MDX-Net sẵn sàng');
-        setText('kSepInfo', sepMsg);
-        setText('stageSepProgressTxt', sepMsg);
-        if (d.karaoke.separating && !d.karaoke.loaded && customStatus) {
-          setText('lyricsTrackArtist', customStatus);
-        }
-      }
-
-      const va = d.karaoke.vocal_analysis;
-      if (va) {
-        const rFill = document.getElementById('radarGainFill');
-        if (rFill) rFill.style.transform = `scaleX(${Math.max(0, Math.min(1, va.vocal_gain || 0)).toFixed(3)})`;
-        if (doTextTick) {
-          if (va.detected_gender === 'silent' && va.detected_style === 'silent') {
-            setText('radarStatusText', d.karaoke.stage_stream_active || d.karaoke.has_stems
-              ? 'AI Radar: Đang chờ giọng ca sĩ trong bài...'
-              : 'AI Radar: Chọn bài hát bên trái hoặc nạp file nhạc để tách lời MDX-Net');
-          } else {
-            const gLbl = va.detected_gender === 'male' ? 'Giọng Nam' : va.detected_gender === 'female' ? 'Giọng Nữ' : 'Song ca';
-            const sLbl = va.detected_style === 'rap' ? 'Đoạn Rap' : 'Hát giai điệu';
-            const hz = va.pitch_hz > 50 ? ` · ${Math.round(va.pitch_hz)} Hz` : '';
-            setHtml('radarStatusText', `<b>AI Radar:</b> <span style="color:var(--gold-hi)">${gLbl}</span> · <b>${sLbl}</b>${hz}`);
-          }
-        }
-      }
     }
   };
 }

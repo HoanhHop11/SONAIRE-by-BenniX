@@ -5,13 +5,13 @@ All Rights Reserved.
 
 1. EXCLUSIVE OWNERSHIP
    This software, source code, documentation, acoustic DSP algorithms
-   (including SONAIRE Core 48 kHz, BenniX VoicePrint-48, SONAIRE Stem Engine,
-   Vocal Sculptor, Vang So Anti-Feedback DSP, Studio Vocal Strip, Ad-Blocked
-   Karaoke Stage, Tailscale Funnel OTA Updater, and cryptographic provenance
-   mechanisms), visual interfaces, installer scripts, and all SONAIRE and
-   BenniX brand assets, logos, icons, and trademarks (collectively, the
-   "Software") are the sole and exclusive intellectual property of BenniX
-   (BenniX Acoustic Labs).
+   (including SONAIRE Core 48 kHz, BenniX VoicePrint-48, Vang So
+   Anti-Feedback DSP, Studio Vocal Strip, Smart Karaoke Filter Engine,
+   Ad-Blocked Full-Stage HD Karaoke Cinema, Tailscale Funnel OTA Updater,
+   and cryptographic provenance mechanisms), visual interfaces, installer
+   scripts, and all SONAIRE and BenniX brand assets, logos, icons, and
+   trademarks (collectively, the "Software") are the sole and exclusive
+   intellectual property of BenniX (BenniX Acoustic Labs).
 
 2. NO LICENSE GRANTED (SOURCE-AVAILABLE VIEWING ONLY)
    Public visibility of this repository is provided solely for portfolio
@@ -34,14 +34,12 @@ All Rights Reserved.
        distill machine learning or generative AI models.
 
 4. THIRD-PARTY INTEROPERABILITY NOTICE
-   SONAIRE by BenniX compiles against standard open-source Rust crates listed
-   in `soundcard/Cargo.toml` (including MIT-licensed ONNX Runtime via `ort`
-   for optional Studio Neural Karaoke vocal separation, with MIT-licensed UVR
-   MDX-Net models downloaded on demand locally to the user's device upon first
-   Karaoke use) and optionally interfaces with user-installed operating system
-   virtual audio cable drivers (such as VB-Audio Virtual Cable on Windows,
-   BlackHole on macOS, or PipeWire on Linux). No third-party proprietary
-   binaries or non-commercial AI model weights are bundled in this repository.
+   SONAIRE by BenniX compiles purely against standard open-source Rust crates
+   listed in `soundcard/Cargo.toml` and optionally interfaces with
+   user-installed operating system virtual audio cable drivers (such as
+   VB-Audio Virtual Cable on Windows, BlackHole on macOS, or PipeWire on
+   Linux). Zero external ML runtimes, zero third-party proprietary binaries,
+   and zero non-commercial AI model weights are bundled in this repository.
 
 5. DISCLAIMER OF WARRANTY & LIMITATION OF LIABILITY
    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR

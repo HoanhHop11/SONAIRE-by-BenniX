@@ -1,35 +1,36 @@
-//! Axum HTTP + 30fps WebSocket Soundcard Console Server.
+//! Axum HTTP + 20fps WebSocket Soundcard & Instant Studio KTV Cinema Server (v4.0.0).
 
-pub mod lyrics;
 pub mod stage_bridge;
 pub mod yt_search;
 
+use std::io::{Read, Seek, SeekFrom};
 use std::path::PathBuf;
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use axum::body::Body;
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
 use axum::extract::{DefaultBodyLimit, Multipart, Path as AxumPath, Query, State};
-use axum::http::{StatusCode, header};
-use axum::response::{Html, IntoResponse, Json};
+use axum::http::{HeaderMap, StatusCode, header};
+use axum::response::{Html, IntoResponse, Json, Response};
 use axum::routing::{get, post};
 use axum::Router;
 use futures_util::StreamExt;
 use serde::{Deserialize, Serialize};
 use tokio::time::interval;
 
-use crate::dsp::{SoundcardParams, VocalFilterMode, VocalStrip};
+use crate::dsp::{SoundcardParams, VocalStrip};
 use crate::engine::audio_io::{
-    AudioCommand, RoutingConfig, SoundcardRuntime, current_platform, enumerate_devices,
-    open_os_sound_settings, recommended_virtual_driver,
+    AudioCommand, RoutingConfig, SoundcardRuntime, StageTelemetry, current_platform,
+    enumerate_devices, open_os_sound_settings, recommended_virtual_driver,
 };
-use crate::engine::neural_stem::{MdxModelKind, ensure_model_downloaded};
 use crate::provenance::provenance_info;
 use crate::system::mic_brand::{apply_sonaire_mic_branding, inspect_mic_branding};
 use crate::system::updater::{
     UpdaterConfig, check_for_update_now, download_and_install_update, save_updater_config,
 };
+use yt_search::KaraokeFilter;
 
 const UI_HTML: &str = include_str!("ui.html");
 const APP_ICON_PNG: &[u8] = include_bytes!("../../assets/app_icon_256.png");
@@ -57,32 +58,8 @@ pub enum AppControlCmd {
         width: f64,
         height: f64,
     },
-    StageSetCapture(bool),
     StageEval(String),
     StageDestroy,
-}
-
-#[derive(Deserialize)]
-struct LyricsQuery {
-    q: String,
-    artist: Option<String>,
-    video_id: Option<String>,
-    duration: Option<f32>,
-}
-
-#[derive(Deserialize)]
-struct LyricsAutoSyncReq {
-    text: String,
-    title: Option<String>,
-    artist: Option<String>,
-    duration: Option<f32>,
-}
-
-#[derive(Deserialize)]
-struct StageNavReq {
-    url: Option<String>,
-    platform: Option<String>,
-    query: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -103,6 +80,9 @@ struct StageActionReq {
 #[derive(Deserialize)]
 struct KaraokeSearchQuery {
     q: String,
+    tone: Option<String>,
+    style: Option<String>,
+    guide: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -110,19 +90,14 @@ struct PlayYoutubeReq {
     video_id: String,
     title: Option<String>,
     artist: Option<String>,
-    thumbnail: Option<String>,
-    hq_mode: Option<bool>,
-}
-
-#[derive(Deserialize)]
-struct ModelPrepareReq {
-    hq_mode: Option<bool>,
+    key_semitones: Option<f32>,
+    tempo_rate: Option<f32>,
+    volume: Option<f32>,
 }
 
 #[derive(Deserialize)]
 struct StageLoginReq {
     open: bool,
-    platform: Option<String>,
     x: Option<f64>,
     y: Option<f64>,
     width: Option<f64>,
@@ -159,7 +134,7 @@ struct PresetItem {
 
 #[derive(Deserialize)]
 struct KaraokeControlReq {
-    action: String, // "play" | "pause" | "seek"
+    action: String, // "play" | "pause" | "seek" | "unload"
     position_secs: Option<f32>,
 }
 
@@ -190,13 +165,12 @@ pub fn build_router_with_control(
         .route("/api/updater/check", post(updater_check))
         .route("/api/updater/install", post(updater_install))
         .route("/api/updater/config", post(updater_config))
-        .route("/api/lyrics/search", get(search_lyrics))
-        .route("/api/lyrics/auto-sync", post(auto_sync_lyrics_api))
         .route("/api/karaoke/search", get(search_karaoke_songs))
         .route("/api/karaoke/play-youtube", post(play_youtube_song))
-        .route("/api/karaoke/model/prepare", post(prepare_neural_model))
+        .route("/api/karaoke/upload", post(upload_karaoke_media))
+        .route("/api/karaoke/local-media", get(stream_local_media))
+        .route("/api/karaoke/control", post(control_karaoke))
         .route("/api/stage/login", post(stage_login_modal))
-        .route("/api/stage/navigate", post(stage_navigate))
         .route("/api/stage/bounds", post(stage_bounds))
         .route("/api/stage/action", post(stage_action))
         .route("/api/window/show", post(window_show))
@@ -204,15 +178,13 @@ pub fn build_router_with_control(
         .route("/api/app/quit", post(app_quit))
         .route("/api/voicelock/enroll", post(enroll_voicelock))
         .route("/api/voicelock/clear", post(clear_voicelock))
-        .route("/api/karaoke/upload", post(upload_karaoke))
-        .route("/api/karaoke/control", post(control_karaoke))
         .route("/api/record/start", post(start_record))
         .route("/api/record/stop", post(stop_record))
         .route("/api/fx/reset", post(reset_fx))
         .route("/api/feedback/clear", post(clear_feedback_notches))
         .route("/ws", get(ws_handler))
-        // Allow uploading full FLAC/WAV karaoke songs up to 150 MB locally
-        .layer(DefaultBodyLimit::max(150 * 1024 * 1024))
+        // Support uploading full HD local Karaoke videos (.mp4/.mkv/.webm) or FLAC beats up to 1 GB!
+        .layer(DefaultBodyLimit::max(1024 * 1024 * 1024))
         .with_state(state)
 }
 
@@ -444,7 +416,6 @@ async fn brand_virtual_mic(State(st): State<AppState>) -> impl IntoResponse {
         .unwrap_or_else(|e| Err(anyhow::anyhow!(e)));
     match res {
         Ok(status) => {
-            // Re-sync Bus A virtual mic name cleanly after rename
             let devs = enumerate_devices();
             let mut need_restart = false;
             {
@@ -477,12 +448,25 @@ async fn brand_virtual_mic(State(st): State<AppState>) -> impl IntoResponse {
 
 async fn search_karaoke_songs(Query(q): Query<KaraokeSearchQuery>) -> impl IntoResponse {
     let query = q.q;
-    let res = tokio::task::spawn_blocking(move || yt_search::search_youtube_tracks(&query))
+    let filter = KaraokeFilter {
+        tone: q.tone.unwrap_or_else(|| "all".to_string()),
+        style: q.style.unwrap_or_else(|| "beat_chuan".to_string()),
+        guide: q.guide.unwrap_or_else(|| "beat".to_string()),
+    };
+    let res = tokio::task::spawn_blocking(move || yt_search::search_karaoke_tracks(&query, &filter))
         .await
         .unwrap_or_else(|e| Err(anyhow::anyhow!(e)));
     match res {
-        Ok(items) => Json(serde_json::json!({ "ok": true, "items": items })),
-        Err(e) => Json(serde_json::json!({ "ok": false, "items": [], "error": e.to_string() })),
+        Ok((effective_query, items)) => Json(serde_json::json!({
+            "ok": true,
+            "effective_query": effective_query,
+            "items": items
+        })),
+        Err(e) => Json(serde_json::json!({
+            "ok": false,
+            "items": [],
+            "error": e.to_string()
+        })),
     }
 }
 
@@ -492,81 +476,55 @@ async fn play_youtube_song(
 ) -> impl IntoResponse {
     let vid = req.video_id.trim().to_string();
     if vid.len() != 11 {
-        return Json(serde_json::json!({ "ok": false, "error": "Mã bài hát YouTube không hợp lệ" }));
+        return Json(serde_json::json!({ "ok": false, "error": "Mã video YouTube không hợp lệ" }));
     }
-    if let Some(hq) = req.hq_mode {
-        st.rt.hq_sep_mode.store(hq, Ordering::Relaxed);
+
+    // Unload any local audio beat / local video cleanly first
+    st.rt.unload_karaoke();
+    if let Ok(mut lp) = st.rt.local_media_path.write() {
+        *lp = None;
     }
+
+    let key = req.key_semitones.unwrap_or(0.0).clamp(-6.0, 6.0);
+    let tempo = req.tempo_rate.unwrap_or(1.0).clamp(0.75, 1.25);
+    let vol = req.volume.unwrap_or(0.90).clamp(0.0, 1.0);
     let title = req.title.unwrap_or_default();
     let artist = req.artist.unwrap_or_default();
-    let thumb = req
-        .thumbnail
-        .unwrap_or_else(|| format!("https://i.ytimg.com/vi/{}/hqdefault.jpg", vid));
 
-    if let Ok(mut meta) = st.rt.active_yt_meta.write() {
-        *meta = (vid.clone(), title.clone(), artist.clone(), thumb.clone());
-    }
-    st.rt.clear_stage_audio();
-
-    // Fast path: if this track was already cached locally (`.m4a` or `.wav`), destroy stage WebView & run pure Rust MDX-Net!
-    if let Some(cached) = st.rt.find_cached_youtube_track(&vid) {
-        st.emit(AppControlCmd::StageDestroy);
-        let rt_bg = Arc::clone(&st.rt);
-        let t_opt = if title.is_empty() { None } else { Some(title.clone()) };
-        let a_opt = if artist.is_empty() { None } else { Some(artist.clone()) };
-        let th_opt = Some(thumb.clone());
-        let load_res = tokio::task::spawn_blocking(move || {
-            rt_bg.load_karaoke_file_with_meta(&cached, t_opt, a_opt, th_opt, true, true)
-        })
-        .await
-        .unwrap_or_else(|e| Err(anyhow::anyhow!(e)));
-        if load_res.is_ok() {
-            return Json(serde_json::json!({
-                "ok": true,
-                "mode": "cached_mdx",
-                "video_id": vid,
-            }));
-        }
+    if let Ok(mut t) = st.rt.stage_telemetry.write() {
+        *t = StageTelemetry {
+            platform: "youtube".to_string(),
+            video_id: vid.clone(),
+            title,
+            artist,
+            current_time: 0.0,
+            duration: 0.0,
+            paused: false,
+            ended: false,
+            key_semitones: key,
+            tempo_rate: tempo,
+            volume: vol,
+            logged_in: t.logged_in,
+            ads_blocked_script: t.ads_blocked_script,
+            ads_blocked_net: st.rt.ads_blocked_net.load(Ordering::Relaxed),
+        };
     }
 
-    // Navigate ephemeral off-screen active WebView2 to regular YouTube watch page (supports 100% of MVs, PBN, Bolero & YTM!)
-    // In-browser authenticated fetch downloads full audio with genuine PO Token (0% 403), then destroys WebView immediately!
     let watch_url = format!("https://www.youtube.com/watch?v={}&autoplay=1", vid);
-    st.rt.set_stage_download_progress(0.05, "Đang kết nối luồng âm thanh YouTube...");
-    if let Ok(mut ks) = st.rt.karaoke_status.write() {
-        ks.separating = true;
-        ks.separate_progress = 0.05;
-        ks.track_name = title;
-        ks.track_artist = artist;
-        ks.track_thumbnail = thumb;
-    }
     st.emit(AppControlCmd::StageNavigate(watch_url));
-    st.emit(AppControlCmd::StageSetCapture(true));
+    st.emit(AppControlCmd::StageEval(format!(
+        "if(window.__SONAIRE_SET_CINEMA__) window.__SONAIRE_SET_CINEMA__(true); \
+         if(window.__SONAIRE_SET_KEY__) window.__SONAIRE_SET_KEY__({}); \
+         if(window.__SONAIRE_SET_TEMPO__) window.__SONAIRE_SET_TEMPO__({}); \
+         if(window.__SONAIRE_SET_VOLUME__) window.__SONAIRE_SET_VOLUME__({});",
+        key, tempo, vol
+    )));
 
     Json(serde_json::json!({
         "ok": true,
-        "mode": "hidden_capture",
+        "mode": "youtube_cinema",
         "video_id": vid,
     }))
-}
-
-async fn prepare_neural_model(
-    State(st): State<AppState>,
-    Json(req): Json<ModelPrepareReq>,
-) -> impl IntoResponse {
-    let hq = req.hq_mode.unwrap_or(false);
-    st.rt.hq_sep_mode.store(hq, Ordering::Relaxed);
-    let kind = if hq {
-        MdxModelKind::InstHq3
-    } else {
-        MdxModelKind::Kara2
-    };
-    let st_lock = Arc::clone(&st.rt.neural_status);
-    std::thread::spawn(move || {
-        let _ = ensure_model_downloaded(kind, Some(&st_lock));
-    });
-    let ns = st.rt.neural_status.read().unwrap().clone();
-    Json(serde_json::json!({ "ok": true, "hq_mode": hq, "neural_status": ns }))
 }
 
 async fn stage_login_modal(
@@ -574,16 +532,30 @@ async fn stage_login_modal(
     Json(req): Json<StageLoginReq>,
 ) -> impl IntoResponse {
     if !req.open {
-        // Immediately destroy ephemeral stage WebView when closing login modal (cookies stay saved on disk!)
-        st.emit(AppControlCmd::StageDestroy);
+        let active_vid = st
+            .rt
+            .stage_telemetry
+            .read()
+            .map(|t| (t.platform.clone(), t.video_id.clone()))
+            .unwrap_or_default();
+        if active_vid.0 == "youtube" && active_vid.1.len() == 11 {
+            // Restore Cinema Mode seamlessly back to the active song!
+            let watch_url = format!("https://www.youtube.com/watch?v={}&autoplay=1", active_vid.1);
+            st.emit(AppControlCmd::StageEval(
+                "window.__SONAIRE_SET_CINEMA__ && window.__SONAIRE_SET_CINEMA__(true);".to_string(),
+            ));
+            st.emit(AppControlCmd::StageNavigate(watch_url));
+        } else {
+            st.emit(AppControlCmd::StageDestroy);
+        }
         return Json(serde_json::json!({ "ok": true, "open": false }));
     }
-    let url = match req.platform.as_deref().unwrap_or("ytmusic") {
-        "spotify" => "https://accounts.spotify.com/login?continue=https%3A%2F%2Fopen.spotify.com%2F",
-        "youtube" => "https://www.youtube.com",
-        _ => "https://music.youtube.com",
-    };
-    st.emit(AppControlCmd::StageNavigate(url.to_string()));
+
+    // Open full standard YouTube login view inside the Login Modal
+    st.emit(AppControlCmd::StageEval(
+        "window.__SONAIRE_SET_CINEMA__ && window.__SONAIRE_SET_CINEMA__(false);".to_string(),
+    ));
+    st.emit(AppControlCmd::StageNavigate("https://www.youtube.com".to_string()));
     st.emit(AppControlCmd::StageBounds {
         visible: true,
         x: req.x.unwrap_or(180.0),
@@ -591,106 +563,7 @@ async fn stage_login_modal(
         width: req.width.unwrap_or(820.0),
         height: req.height.unwrap_or(560.0),
     });
-    Json(serde_json::json!({ "ok": true, "open": true, "url": url }))
-}
-
-async fn search_lyrics(
-    State(st): State<AppState>,
-    Query(q): Query<LyricsQuery>,
-) -> impl IntoResponse {
-    let vocal_phrases = st.rt.vocal_phrases.read().map(|v| v.clone()).unwrap_or_default();
-    let embedded_lyrics = st.rt.embedded_lyrics.read().map(|v| v.clone()).unwrap_or(None);
-    let fallback_dur = st
-        .rt
-        .karaoke_status
-        .read()
-        .ok()
-        .filter(|k| k.loaded && k.duration_secs > 10.0)
-        .map(|k| k.duration_secs);
-    let opts = lyrics::LyricsSearchOptions {
-        raw_query: q.q,
-        artist_hint: q.artist,
-        video_id: q.video_id,
-        duration_secs: q.duration.filter(|&d| d > 10.0).or(fallback_dur),
-        embedded_lyrics,
-        vocal_phrases,
-    };
-    let resp = tokio::task::spawn_blocking(move || lyrics::search_synced_lyrics_rich(&opts))
-        .await
-        .unwrap_or_else(|_| lyrics::LyricsResponse {
-            ok: false,
-            synced: false,
-            auto_synced: false,
-            track_name: String::new(),
-            artist_name: String::new(),
-            duration_secs: 0.0,
-            source: "error".to_string(),
-            lines: Vec::new(),
-            plain_lyrics: String::new(),
-        });
-    Json(resp)
-}
-
-async fn auto_sync_lyrics_api(
-    State(st): State<AppState>,
-    Json(req): Json<LyricsAutoSyncReq>,
-) -> impl IntoResponse {
-    let vocal_phrases = st.rt.vocal_phrases.read().map(|v| v.clone()).unwrap_or_default();
-    let dur = req.duration.filter(|&d| d > 10.0).unwrap_or_else(|| {
-        st.rt
-            .karaoke_status
-            .read()
-            .ok()
-            .filter(|k| k.loaded && k.duration_secs > 10.0)
-            .map(|k| k.duration_secs)
-            .unwrap_or(240.0)
-    });
-    let title = req.title.unwrap_or_else(|| "Bài hát đang phát".to_string());
-    let artist = req.artist.unwrap_or_default();
-    let resp = lyrics::auto_sync_user_lyrics(&req.text, &title, &artist, dur, &vocal_phrases);
-    Json(resp)
-}
-
-async fn stage_navigate(
-    State(st): State<AppState>,
-    Json(req): Json<StageNavReq>,
-) -> impl IntoResponse {
-    let url = if let Some(u) = req.url {
-        u
-    } else {
-        let q_enc = req
-            .query
-            .as_deref()
-            .unwrap_or("")
-            .trim()
-            .replace(' ', "+");
-        match req.platform.as_deref().unwrap_or("ytmusic") {
-            "youtube" => {
-                if q_enc.is_empty() {
-                    "https://www.youtube.com".to_string()
-                } else {
-                    format!("https://www.youtube.com/results?search_query={}", q_enc)
-                }
-            }
-            "spotify" => {
-                if q_enc.is_empty() {
-                    "https://open.spotify.com".to_string()
-                } else {
-                    format!("https://open.spotify.com/search/{}", q_enc)
-                }
-            }
-            _ => {
-                if q_enc.is_empty() {
-                    "https://music.youtube.com".to_string()
-                } else {
-                    format!("https://music.youtube.com/search?q={}", q_enc)
-                }
-            }
-        }
-    };
-    st.rt.clear_stage_audio();
-    st.emit(AppControlCmd::StageNavigate(url.clone()));
-    Json(serde_json::json!({ "ok": true, "url": url }))
+    Json(serde_json::json!({ "ok": true, "open": true }))
 }
 
 async fn stage_bounds(
@@ -714,7 +587,15 @@ async fn stage_action(
     match req.action.as_str() {
         "back" => st.emit(AppControlCmd::StageEval("window.history.back()".to_string())),
         "reload" => st.emit(AppControlCmd::StageEval("window.location.reload()".to_string())),
-        "play_pause" => st.emit(AppControlCmd::StageEval("window.__SONAIRE_PLAY_PAUSE__ && window.__SONAIRE_PLAY_PAUSE__()".to_string())),
+        "play_pause" => st.emit(AppControlCmd::StageEval(
+            "window.__SONAIRE_PLAY_PAUSE__ && window.__SONAIRE_PLAY_PAUSE__()".to_string(),
+        )),
+        "play" => st.emit(AppControlCmd::StageEval(
+            "window.__SONAIRE_PLAY__ && window.__SONAIRE_PLAY__()".to_string(),
+        )),
+        "pause" => st.emit(AppControlCmd::StageEval(
+            "window.__SONAIRE_PAUSE__ && window.__SONAIRE_PAUSE__()".to_string(),
+        )),
         "seek" => {
             if let Some(sec) = req.value {
                 st.emit(AppControlCmd::StageEval(format!(
@@ -723,14 +604,306 @@ async fn stage_action(
                 )));
             }
         }
-        "capture_on" => st.emit(AppControlCmd::StageSetCapture(true)),
-        "capture_off" => {
-            st.rt.clear_stage_audio();
-            st.emit(AppControlCmd::StageSetCapture(false));
+        "volume" => {
+            if let Some(v) = req.value {
+                let vc = v.clamp(0.0, 1.0);
+                if let Ok(mut t) = st.rt.stage_telemetry.write() {
+                    t.volume = vc;
+                }
+                st.emit(AppControlCmd::StageEval(format!(
+                    "window.__SONAIRE_SET_VOLUME__ && window.__SONAIRE_SET_VOLUME__({})",
+                    vc
+                )));
+            }
+        }
+        "key" => {
+            if let Some(k) = req.value {
+                let kc = k.clamp(-6.0, 6.0);
+                if let Ok(mut t) = st.rt.stage_telemetry.write() {
+                    t.key_semitones = kc;
+                }
+                st.emit(AppControlCmd::StageEval(format!(
+                    "window.__SONAIRE_SET_KEY__ && window.__SONAIRE_SET_KEY__({})",
+                    kc
+                )));
+            }
+        }
+        "tempo" => {
+            if let Some(r) = req.value {
+                let rc = r.clamp(0.75, 1.25);
+                if let Ok(mut t) = st.rt.stage_telemetry.write() {
+                    t.tempo_rate = rc;
+                }
+                st.emit(AppControlCmd::StageEval(format!(
+                    "window.__SONAIRE_SET_TEMPO__ && window.__SONAIRE_SET_TEMPO__({})",
+                    rc
+                )));
+            }
+        }
+        "cinema_on" => st.emit(AppControlCmd::StageEval(
+            "window.__SONAIRE_SET_CINEMA__ && window.__SONAIRE_SET_CINEMA__(true)".to_string(),
+        )),
+        "cinema_off" => st.emit(AppControlCmd::StageEval(
+            "window.__SONAIRE_SET_CINEMA__ && window.__SONAIRE_SET_CINEMA__(false)".to_string(),
+        )),
+        "stop" => st.emit(AppControlCmd::StageEval(
+            "window.__SONAIRE_STOP__ && window.__SONAIRE_STOP__()".to_string(),
+        )),
+        "destroy" => {
+            st.emit(AppControlCmd::StageDestroy);
+            if let Ok(mut t) = st.rt.stage_telemetry.write() {
+                t.platform = "idle".to_string();
+                t.video_id.clear();
+                t.paused = true;
+            }
         }
         _ => {}
     }
     Json(serde_json::json!({ "ok": true }))
+}
+
+async fn upload_karaoke_media(
+    State(st): State<AppState>,
+    mut multipart: Multipart,
+) -> impl IntoResponse {
+    let rt = Arc::clone(&st.rt);
+    let mut saved_path: Option<PathBuf> = None;
+    let mut display_name = String::new();
+
+    while let Ok(Some(mut field)) = multipart.next_field().await {
+        if field.name() != Some("file") {
+            continue;
+        }
+        let fname = field
+            .file_name()
+            .map(|s| s.to_string())
+            .unwrap_or_else(|| "karaoke_media.mp4".to_string());
+        display_name = fname.clone();
+        let ext_lower = PathBuf::from(&fname)
+            .extension()
+            .and_then(|e| e.to_str())
+            .unwrap_or("mp3")
+            .to_lowercase();
+        let ts = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_millis())
+            .unwrap_or(0);
+        let dir = rt.local_media_dir();
+        let dst = dir.join(format!("media_{}.{}", ts, ext_lower));
+
+        // Stream chunks directly to disk so even 500 MB HD .mp4 Karaoke videos use ~2 MB RAM!
+        let mut f = match std::fs::File::create(&dst) {
+            Ok(f) => f,
+            Err(e) => {
+                return (
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    Json(serde_json::json!({ "ok": false, "error": e.to_string() })),
+                );
+            }
+        };
+        use std::io::Write;
+        while let Ok(Some(chunk)) = field.chunk().await {
+            if let Err(e) = f.write_all(&chunk) {
+                let _ = std::fs::remove_file(&dst);
+                return (
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    Json(serde_json::json!({ "ok": false, "error": e.to_string() })),
+                );
+            }
+        }
+        saved_path = Some(dst);
+        break;
+    }
+
+    let Some(path) = saved_path else {
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(serde_json::json!({ "ok": false, "error": "Chưa chọn file Video (MP4/MKV/WEBM) hoặc Beat (MP3/WAV/FLAC)" })),
+        );
+    };
+
+    // Destroy YouTube WebView immediately -> 0% Chromium overhead while playing local files!
+    st.emit(AppControlCmd::StageDestroy);
+
+    let ext = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or("")
+        .to_lowercase();
+    let is_video = matches!(ext.as_str(), "mp4" | "webm" | "mkv" | "mov" | "m4v");
+
+    if is_video {
+        rt.unload_karaoke();
+        // Clean up any previous cached local video so disk space stays tidy
+        let old_path = {
+            let mut guard = rt.local_media_path.write().unwrap();
+            guard.replace(path.clone())
+        };
+        if let Some(old) = old_path {
+            if old != path {
+                let _ = std::fs::remove_file(old);
+            }
+        }
+        let ts = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_millis())
+            .unwrap_or(0);
+        if let Ok(mut t) = rt.stage_telemetry.write() {
+            t.platform = "local_video".to_string();
+            t.video_id.clear();
+            t.title = display_name.clone();
+            t.artist = "Video Karaoke trên máy".to_string();
+            t.paused = false;
+            t.ended = false;
+        }
+        return (
+            StatusCode::OK,
+            Json(serde_json::json!({
+                "ok": true,
+                "media_kind": "video",
+                "track_name": display_name,
+                "stream_url": format!("/api/karaoke/local-media?t={}", ts),
+            })),
+        );
+    }
+
+    // Pure Audio Beat (MP3/WAV/FLAC/OGG/M4A) -> load into SONAIRE Dual-Bus Rust DSP!
+    if let Ok(mut lp) = rt.local_media_path.write() {
+        *lp = None;
+    }
+    let rt_bg = Arc::clone(&rt);
+    let p_clone = path.clone();
+    let res = tokio::task::spawn_blocking(move || rt_bg.load_karaoke_file(&p_clone))
+        .await
+        .unwrap_or_else(|e| Err(anyhow::anyhow!(e)));
+
+    match res {
+        Ok(_) => {
+            if let Ok(mut t) = rt.stage_telemetry.write() {
+                t.platform = "local_audio".to_string();
+                t.video_id.clear();
+                t.title = display_name.clone();
+                t.artist = "Beat nhạc trên máy".to_string();
+                t.paused = false;
+                t.ended = false;
+            }
+            (
+                StatusCode::OK,
+                Json(serde_json::json!({
+                    "ok": true,
+                    "media_kind": "audio",
+                    "track_name": display_name,
+                })),
+            )
+        }
+        Err(e) => (
+            StatusCode::BAD_REQUEST,
+            Json(serde_json::json!({ "ok": false, "error": e.to_string() })),
+        ),
+    }
+}
+
+/// HTTP Range-capable local HD video streamer (206 Partial Content for instant seeking!).
+async fn stream_local_media(
+    State(st): State<AppState>,
+    headers: HeaderMap,
+) -> Response {
+    let path_opt = st.rt.local_media_path.read().unwrap().clone();
+    let Some(path) = path_opt else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    let Ok(meta) = std::fs::metadata(&path) else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    let file_size = meta.len();
+    if file_size == 0 {
+        return StatusCode::NOT_FOUND.into_response();
+    }
+
+    let mime = match path
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or("")
+        .to_lowercase()
+        .as_str()
+    {
+        "webm" => "video/webm",
+        "mkv" => "video/x-matroska",
+        "mov" => "video/quicktime",
+        _ => "video/mp4",
+    };
+
+    let range_hdr = headers
+        .get(header::RANGE)
+        .and_then(|v| v.to_str().ok())
+        .map(|s| s.to_string());
+
+    let (start, end, is_partial) = if let Some(ref rh) = range_hdr {
+        if let Some(spec) = rh.strip_prefix("bytes=") {
+            let mut parts = spec.split('-');
+            let s = parts.next().and_then(|x| x.parse::<u64>().ok()).unwrap_or(0);
+            let e_req = parts.next().and_then(|x| x.parse::<u64>().ok());
+            // Cap single range chunk to 4 MB so seeking stays instantaneous & memory stays flat!
+            let max_chunk = (s + 4 * 1024 * 1024 - 1).min(file_size - 1);
+            let e = e_req.map(|v| v.min(file_size - 1)).unwrap_or(max_chunk);
+            if s >= file_size || s > e {
+                return StatusCode::RANGE_NOT_SATISFIABLE.into_response();
+            }
+            (s, e, true)
+        } else {
+            (0, (4 * 1024 * 1024 - 1).min(file_size - 1), false)
+        }
+    } else {
+        (0, (4 * 1024 * 1024 - 1).min(file_size - 1), file_size > 4 * 1024 * 1024)
+    };
+
+    let len = (end - start + 1) as usize;
+    let p_read = path.clone();
+    let bytes = tokio::task::spawn_blocking(move || -> std::io::Result<Vec<u8>> {
+        let mut f = std::fs::File::open(&p_read)?;
+        f.seek(SeekFrom::Start(start))?;
+        let mut buf = vec![0u8; len];
+        let mut read_total = 0usize;
+        while read_total < len {
+            let n = f.read(&mut buf[read_total..])?;
+            if n == 0 {
+                break;
+            }
+            read_total += n;
+        }
+        buf.truncate(read_total);
+        Ok(buf)
+    })
+    .await;
+
+    let Ok(Ok(buf)) = bytes else {
+        return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+    };
+    let actual_end = start + buf.len().saturating_sub(1) as u64;
+
+    if is_partial {
+        Response::builder()
+            .status(StatusCode::PARTIAL_CONTENT)
+            .header(header::CONTENT_TYPE, mime)
+            .header(header::ACCEPT_RANGES, "bytes")
+            .header(header::CONTENT_LENGTH, buf.len())
+            .header(
+                header::CONTENT_RANGE,
+                format!("bytes {}-{}/{}", start, actual_end, file_size),
+            )
+            .header(header::CACHE_CONTROL, "no-store")
+            .body(Body::from(buf))
+            .unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response())
+    } else {
+        Response::builder()
+            .status(StatusCode::OK)
+            .header(header::CONTENT_TYPE, mime)
+            .header(header::ACCEPT_RANGES, "bytes")
+            .header(header::CONTENT_LENGTH, buf.len())
+            .header(header::CACHE_CONTROL, "no-store")
+            .body(Body::from(buf))
+            .unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response())
+    }
 }
 
 async fn get_state(State(st): State<AppState>) -> impl IntoResponse {
@@ -755,8 +928,6 @@ async fn get_state(State(st): State<AppState>) -> impl IntoResponse {
     let prov = provenance_info(UI_HTML);
     let mic_branding = inspect_mic_branding();
     let updater = rt.updater.read().unwrap().clone();
-    let neural_status = rt.neural_status.read().unwrap().clone();
-    let hq_sep_mode = rt.hq_sep_mode.load(Ordering::Relaxed);
     let mut stage = rt.stage_telemetry.read().unwrap().clone();
     stage.ads_blocked_net = rt.ads_blocked_net.load(Ordering::Relaxed);
 
@@ -765,8 +936,6 @@ async fn get_state(State(st): State<AppState>) -> impl IntoResponse {
         "provenance": prov,
         "mic_branding": mic_branding,
         "updater": updater,
-        "neural_status": neural_status,
-        "hq_sep_mode": hq_sep_mode,
         "stage": stage,
         "desktop_mode": st.control.is_some(),
         "autostart_enabled": is_autostart_enabled(),
@@ -797,12 +966,6 @@ async fn update_params(
     }
     let rev = rt.bump_params_rev();
     st.emit(AppControlCmd::SyncTray);
-    st.emit(AppControlCmd::StageSetCapture(
-        new_params.vocal_filter_mode != VocalFilterMode::Off,
-    ));
-    if new_params.vocal_filter_mode == VocalFilterMode::Off {
-        rt.clear_stage_audio();
-    }
     Json(serde_json::json!({
         "ok": true,
         "params": new_params,
@@ -818,12 +981,10 @@ async fn apply_preset(
     let rt = &st.rt;
     let cur = rt.params.read().unwrap().clone();
     let mut next = SoundcardParams::preset(&id);
-    // Preserve user's music volume & key when switching vocal presets
+    // Preserve user's music volume, key & tempo when switching vocal presets
     next.music_volume_db = cur.music_volume_db;
     next.music_key_semitones = cur.music_key_semitones;
-    next.music_vocal_guide = cur.music_vocal_guide;
-    next.vocal_filter_mode = cur.vocal_filter_mode;
-    next.vocal_filter_sensitivity = cur.vocal_filter_sensitivity;
+    next.music_tempo_rate = cur.music_tempo_rate;
     let eq_curve = VocalStrip::eq_curve_points(&next, 48_000.0);
     {
         let mut p = rt.params.write().unwrap();
@@ -831,12 +992,6 @@ async fn apply_preset(
     }
     let rev = rt.bump_params_rev();
     st.emit(AppControlCmd::SyncTray);
-    st.emit(AppControlCmd::StageSetCapture(
-        next.vocal_filter_mode != VocalFilterMode::Off,
-    ));
-    if next.vocal_filter_mode == VocalFilterMode::Off {
-        rt.clear_stage_audio();
-    }
     Json(serde_json::json!({
         "ok": true,
         "params": next,
@@ -866,7 +1021,6 @@ async fn update_routing(
 async fn refresh_devices(State(st): State<AppState>) -> impl IntoResponse {
     let rt = &st.rt;
     let devs = enumerate_devices();
-    // Auto-attach VB-Cable if user just installed it!
     if devs.vb_cable_installed {
         let mut need_restart = false;
         {
@@ -903,78 +1057,6 @@ async fn clear_voicelock(State(st): State<AppState>) -> impl IntoResponse {
     Json(serde_json::json!({ "ok": true }))
 }
 
-async fn upload_karaoke(
-    State(st): State<AppState>,
-    mut multipart: Multipart,
-) -> impl IntoResponse {
-    let rt = Arc::clone(&st.rt);
-    let mut saved_path: Option<PathBuf> = None;
-    let mut auto_separate = true;
-
-    while let Ok(Some(field)) = multipart.next_field().await {
-        let name = field.name().unwrap_or("").to_string();
-        if name == "auto_separate" {
-            if let Ok(txt) = field.text().await {
-                auto_separate = txt == "true" || txt == "1";
-            }
-        } else if name == "file" {
-            let fname = field
-                .file_name()
-                .map(|s| s.to_string())
-                .unwrap_or_else(|| "song.mp3".to_string());
-            let clean_name: String = fname
-                .chars()
-                .map(|c| if c.is_alphanumeric() || c == '.' || c == '-' || c == '_' || c == ' ' { c } else { '_' })
-                .collect();
-            let dir = std::env::var_os("LOCALAPPDATA")
-                .map(|p| PathBuf::from(p).join("SONAIRE by BenniX").join("karaoke_cache"))
-                .unwrap_or_else(|| rt.root_dir.join("karaoke_cache"));
-            let _ = std::fs::create_dir_all(&dir);
-            let dst = dir.join(clean_name);
-            match field.bytes().await {
-                Ok(bytes) => {
-                    if let Err(e) = std::fs::write(&dst, &bytes) {
-                        return (
-                            StatusCode::INTERNAL_SERVER_ERROR,
-                            Json(serde_json::json!({ "ok": false, "error": e.to_string() })),
-                        );
-                    }
-                    saved_path = Some(dst);
-                }
-                Err(e) => {
-                    return (
-                        StatusCode::BAD_REQUEST,
-                        Json(serde_json::json!({ "ok": false, "error": e.to_string() })),
-                    );
-                }
-            }
-        }
-    }
-
-    let Some(path) = saved_path else {
-        return (
-            StatusCode::BAD_REQUEST,
-            Json(serde_json::json!({ "ok": false, "error": "Chưa chọn file nhạc (MP3/WAV/FLAC/OGG)" })),
-        );
-    };
-
-    let rt_bg = Arc::clone(&rt);
-    let res = tokio::task::spawn_blocking(move || rt_bg.load_karaoke_file(&path, auto_separate))
-        .await
-        .unwrap_or_else(|e| Err(anyhow::anyhow!(e)));
-
-    match res {
-        Ok(track_name) => (
-            StatusCode::OK,
-            Json(serde_json::json!({ "ok": true, "track_name": track_name })),
-        ),
-        Err(e) => (
-            StatusCode::BAD_REQUEST,
-            Json(serde_json::json!({ "ok": false, "error": e.to_string() })),
-        ),
-    }
-}
-
 async fn control_karaoke(
     State(st): State<AppState>,
     Json(req): Json<KaraokeControlReq>,
@@ -988,6 +1070,7 @@ async fn control_karaoke(
                 rt.push_direct_cmd(AudioCommand::KaraokeSeek(sec));
             }
         }
+        "unload" => rt.unload_karaoke(),
         _ => {}
     }
     Json(serde_json::json!({ "ok": true }))
@@ -1034,7 +1117,7 @@ impl Drop for WsClientGuard {
 async fn handle_ws(mut socket: WebSocket, rt: Arc<SoundcardRuntime>) {
     rt.active_ws_clients.fetch_add(1, Ordering::Relaxed);
     let _guard = WsClientGuard(Arc::clone(&rt));
-    let mut tick = interval(Duration::from_millis(50)); // 20 fps crisp meters, 33% less CPU/GPU churn!
+    let mut tick = interval(Duration::from_millis(50)); // 20 fps crisp meters
     loop {
         tokio::select! {
             _ = tick.tick() => {
@@ -1045,7 +1128,6 @@ async fn handle_ws(mut socket: WebSocket, rt: Arc<SoundcardRuntime>) {
                     let last_rec = rt.last_recording_path.read().unwrap().clone();
                     let params_rev = rt.params_rev.load(Ordering::Relaxed);
                     let updater = rt.updater.read().unwrap().clone();
-                    let neural_status = rt.neural_status.read().unwrap().clone();
                     let mut stage = rt.stage_telemetry.read().unwrap().clone();
                     stage.ads_blocked_net = rt.ads_blocked_net.load(Ordering::Relaxed);
                     serde_json::json!({
@@ -1053,7 +1135,6 @@ async fn handle_ws(mut socket: WebSocket, rt: Arc<SoundcardRuntime>) {
                         "karaoke": karaoke,
                         "stage": stage,
                         "updater": updater,
-                        "neural_status": neural_status,
                         "enroll_status": enroll,
                         "last_recording": last_rec,
                         "params_rev": params_rev,

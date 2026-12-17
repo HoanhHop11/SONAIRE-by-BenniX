@@ -5,7 +5,6 @@ pub mod dynamics;
 pub mod feedback;
 pub mod fx;
 pub mod karaoke;
-pub mod vocal_sculptor;
 
 use serde::{Deserialize, Serialize};
 
@@ -13,10 +12,9 @@ use biquad::{Biquad, FilterKind};
 use dynamics::{DeEsser, NoiseGate, SoftLimiter, TubeWarmth, VocalCompressor, db_to_lin, lin_to_db};
 use feedback::AntiFeedback;
 use fx::{PingPongEcho, PitchShifter, StudioReverb};
-pub use vocal_sculptor::{VocalAnalysis, VocalFilterMode};
 
-fn default_sculptor_sens() -> f32 {
-    0.55
+fn default_music_tempo() -> f32 {
+    1.0
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -124,13 +122,10 @@ pub struct SoundcardParams {
 
     // Karaoke Deck Controls
     pub music_volume_db: f32,       // -48 .. +6 dB
-    pub music_vocal_guide: f32,     // 0.0 (pure karaoke beat) .. 1.0 (original vocals)
     pub music_key_semitones: f32,   // -6 .. +6 semitones
+    #[serde(default = "default_music_tempo")]
+    pub music_tempo_rate: f32,      // 0.85 .. 1.15x
     pub music_ducking: f32,         // 0.0 .. 0.85 (auto-duck music when talking on stream)
-    #[serde(default)]
-    pub vocal_filter_mode: VocalFilterMode,
-    #[serde(default = "default_sculptor_sens")]
-    pub vocal_filter_sensitivity: f32, // 0.0 .. 1.0
 
     // Master Safety Limiter
     pub limiter_ceiling_db: f32,    // -3.0 .. -0.2 dBFS
@@ -204,11 +199,9 @@ impl SoundcardParams {
             send_music_to_virtual_mic: true,
             music_latency_sync: true,
             music_volume_db: -4.0,
-            music_vocal_guide: 0.0,
             music_key_semitones: 0.0,
+            music_tempo_rate: 1.0,
             music_ducking: 0.0,
-            vocal_filter_mode: VocalFilterMode::MuteAll,
-            vocal_filter_sensitivity: 0.55,
             limiter_ceiling_db: -0.5,
         };
 

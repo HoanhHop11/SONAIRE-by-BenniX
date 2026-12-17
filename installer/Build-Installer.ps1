@@ -1,4 +1,4 @@
-﻿# Stage SONAIRE by BenniX v3.3.2 payload (Silent GUI OTA Daemon + Zero-403 YouTube + Multi-Source Lyrics) and compile Windows Setup .exe with Inno Setup 6
+﻿# Stage ultra-light 100% Native Rust SONAIRE by BenniX v4.0.0 payload (Zero external ML runtime!) and compile Windows Setup .exe with Inno Setup 6
 # Copyright (c) 2026 BenniX Acoustic Labs. All Rights Reserved.
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
@@ -7,7 +7,7 @@ $root = Split-Path -Parent $PSScriptRoot
 $payload = Join-Path $root "dist\payload"
 $relDir = Join-Path $root "soundcard\target\release"
 
-Write-Host "=== 1. STAGING SONAIRE by BenniX v3.3.2 PAYLOAD ===" -ForegroundColor Cyan
+Write-Host "=== 1. STAGING PURE RUST SONAIRE by BenniX v4.0.0 PAYLOAD ===" -ForegroundColor Cyan
 # Stop any OTA server running out of dist\payload so staging never hits a file lock
 Get-CimInstance Win32_Process -Filter "Name='sonaire-cli.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.ExecutablePath -like "$payload*" } | ForEach-Object {
     Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue
@@ -16,12 +16,9 @@ Start-Sleep -Milliseconds 250
 if (Test-Path $payload) { Remove-Item $payload -Recurse -Force }
 New-Item -ItemType Directory -Force -Path "$payload\drivers\vb-cable", "$payload\scripts" | Out-Null
 
-# Copy native Windows GUI app + CLI + ONNX Runtime CPU DLL (MIT, for Studio MDX-Net Karaoke Separation)
+# Copy 100% pure native Rust Windows GUI app + CLI (zero external ML DLLs!)
 Copy-Item "$relDir\SONAIRE.exe" "$payload\" -Force
 Copy-Item "$relDir\sonaire-cli.exe" "$payload\" -Force
-Get-ChildItem "$relDir\onnxruntime*.dll" -ErrorAction SilentlyContinue | ForEach-Object {
-    Copy-Item $_.FullName "$payload\" -Force
-}
 
 # Optional: Copy VB-Cable driver helper pack if available locally (not required in Git repo)
 $vbSrc = Join-Path $root "drivers\vb-cable\extracted"
@@ -165,7 +162,7 @@ if ($isAdmin) {
 
 # Proprietary All Rights Reserved License Notice displayed in Setup Wizard
 @"
-SONAIRE by BenniX — Edition 3.3 (v3.3.2)
+SONAIRE by BenniX — Edition 4.0 (v4.0.0)
 PROPRIETARY SOFTWARE LICENSE — ALL RIGHTS RESERVED
 ==================================================
 Copyright (c) 2026 BenniX (BenniX Acoustic Labs). All Rights Reserved.
@@ -185,11 +182,11 @@ Copyright (c) 2026 BenniX (BenniX Acoustic Labs). All Rights Reserved.
    or its source code commercially or non-commercially without prior explicit
    written permission from BenniX.
 
-3. COMMERCIAL-SAFE MIT NEURAL KARAOKE & SYSTEM VIRTUAL AUDIO INTEROP:
-   Optional Studio Neural Karaoke separation uses ONNX Runtime and UVR MDX-Net
-   (MIT License, downloaded on demand locally on first Karaoke use). SONAIRE
-   also interfaces with standard OS virtual audio cable drivers (VB-Audio
-   Virtual Cable on Windows, BlackHole on macOS, PipeWire on Linux).
+3. SYSTEM VIRTUAL AUDIO INTEROP:
+   SONAIRE is 100% native Rust with zero third-party AI runtimes or external
+   model weights. SONAIRE interfaces with standard OS virtual audio cable
+   drivers (VB-Audio Virtual Cable on Windows, BlackHole on macOS, PipeWire
+   on Linux).
 "@ | Set-Content -Path "$payload\LICENSE_NOTICE.txt" -Encoding UTF8
 
 $payloadMB = ((Get-ChildItem $payload -Recurse -File | Measure-Object -Property Length -Sum).Sum / 1MB)
@@ -210,7 +207,7 @@ if (-not $iscc) {
 & $iscc "$root\installer\SONAIRE.iss"
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-$appVersion = "3.3.2"
+$appVersion = "4.0.0"
 $setupFileName = "SONAIRE-by-BenniX-Setup-$appVersion-x64.exe"
 $setupExe = Join-Path $root "dist\$setupFileName"
 if (Test-Path $setupExe) {
@@ -233,7 +230,7 @@ if (Test-Path $setupExe) {
         author          = "BenniX"
         channel         = "stable"
         version         = $appVersion
-        edition         = "Edition 3.3"
+        edition         = "Edition 4.0"
         released_at     = (Get-Date).ToString("yyyy-MM-ddTHH:mm:sszzz")
         filename        = $setupFileName
         download_url    = "https://$funnelHost/sonaire-updates/downloads/$setupFileName"
@@ -241,15 +238,16 @@ if (Test-Path $setupExe) {
         sha256          = $hash
         provenance_seal = "BENNIX-ACOUSTIC-LABS-ALL-RIGHTS-RESERVED"
         notes           = @(
-            "Nang cap OTA Daemon chay ngam 100% khong cua so terminal (GUI-subsystem --ota-serve, ~4 MB RAM, tu dong khoi dong cung Windows)",
-            "Chuan hoa thu muc du an duy nhat SONAIRE-by-BenniX & xoa sach 100% dau vet cu",
-            "Giu nguyen phat Karaoke YouTube Live MDX-Net KARA-2 khong dung 00:00, loi dong bo 6 tang & chay ngam Zero-WebView Tray (8.9 MB RAM)"
+            "Edition 4.0 Instant Studio KTV Cinema: bo hoan toan tach loi AI cham & giam dung luong SONAIRE.exe tu 28.8 MB xuong ~7 MB thuan Rust!",
+            "Bo loc Karaoke thong minh ngay tu dau (Tone Nam/Nu/Tram/Song Ca · Beat Chuan Studio/Acoustic/Piano/Organ/Bolero/Remix/Quoc te · Beat 100%/Ca si moi) tu uu tien kenh phoi khi uy tin va loai bo MV goc",
+            "Man hinh Video Karaoke HD Cinema toan khung sach 100% (an sach rac YouTube, chan QC 2 lop, chu chay goc khop 100%, bam la hat tuc thi 0.3s) + ngan keo chon bai & hang doi KTV truot gon",
+            "Ho tro phat Video/Beat Karaoke cuc bo (MP4/MKV/WEBM/MP3/WAV) + Chinh Tong nhac (+-6 st) & Toc do (0.85x-1.15x) truc tiep tren video!"
         )
     }
     $manifestPath = Join-Path $root "dist\latest.json"
     [System.IO.File]::WriteAllText($manifestPath, ($manifest | ConvertTo-Json -Depth 4), [System.Text.UTF8Encoding]::new($false))
 
-    Write-Host "`nSUCCESS! SONAIRE by BenniX v3.3.2 Installer & OTA Manifest ready:" -ForegroundColor Green
+    Write-Host "`nSUCCESS! SONAIRE by BenniX v4.0.0 Installer & OTA Manifest ready:" -ForegroundColor Green
     Write-Host "  File     : $setupExe"
     Write-Host ("  Size     : {0:N2} MB" -f $sz)
     Write-Host "  SHA256   : $hash"

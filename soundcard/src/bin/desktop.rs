@@ -1,8 +1,9 @@
-//! SONAIRE by BenniX — Native Windows Desktop Application (v3.2.0 Ultra-Light Architecture)
-//! - **Zero-WebView Background Tray Mode**: Closing to tray destroys WebView2 completely (~15-22 MB RAM, 1 process, <0.4% CPU!)
-//! - **Single Shared WebContext + Truly Lazy Ephemeral Stage WebView**: Never spawns a second Chromium instance at boot;
-//!   `stage_webview` is created ONLY when logging into YT/Spotify or capturing an uncached YouTube M4A stream,
-//!   shares the exact same Chromium environment, and destroys itself immediately once capture/login completes!
+//! SONAIRE by BenniX — Native Windows Desktop Application (v4.0.0 Ultra-Light Cinema Architecture)
+//! - **Zero-WebView Background Tray Mode**: Closing to tray destroys WebView2 completely (~9 MB RAM, 1 process, <0.5% CPU!)
+//! - **Single Shared WebContext + Lazy Cinema Stage WebView**: Never spawns a second Chromium instance at boot;
+//!   `stage_webview` is created ONLY when playing a YouTube Studio Karaoke HD video or signing into YouTube,
+//!   shares the exact same Chromium environment, and destroys itself immediately when switching to Local Files or idle!
+//! - **Silent GUI OTA Daemon (`--ota-serve`)**: Runs with zero console windows (`windows_subsystem = "windows"`).
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
@@ -14,15 +15,14 @@ use std::sync::Arc;
 use std::thread;
 use std::time::Duration;
 
-use base64::Engine as _;
 use sonaire::dsp::SoundcardParams;
 use sonaire::engine::audio_io::{SoundcardRuntime, StageTelemetry};
 use sonaire::provenance::{PRODUCT_FULL_NAME, PRODUCT_NAME};
-use sonaire::server::stage_bridge::{ADBLOCK_URL_FILTERS, STAGE_ADBLOCK_AND_CAPTURE_JS};
+use sonaire::server::stage_bridge::{ADBLOCK_URL_FILTERS, STAGE_CINEMA_JS};
 use sonaire::server::{AppControlCmd, build_router_with_control};
 use tao::dpi::LogicalSize;
 use tao::event::{Event, StartCause, WindowEvent};
-use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy};
+use tao::event_loop::{ControlFlow, EventLoopBuilder};
 use tao::window::{Icon as WindowIcon, Window, WindowBuilder};
 use tray_icon::menu::{CheckMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem};
 use tray_icon::{
@@ -47,7 +47,7 @@ fn resolve_port() -> (u16, bool) {
     (DEFAULT_PORT, false)
 }
 
-/// Identical lean Chromium arguments shared by main console & ephemeral stage WebView so Edge WebView2
+/// Identical lean Chromium arguments shared by main console & Cinema Stage WebView so Edge WebView2
 /// ALWAYS reuses ONE single Browser/GPU/Network environment with tight cache & renderer process caps.
 #[cfg(target_os = "windows")]
 const SONAIRE_WEBVIEW_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,OptimizationHints,Translate --autoplay-policy=no-user-gesture-required --disk-cache-size=16777216 --media-cache-size=8388608 --renderer-process-limit=2";
@@ -68,8 +68,6 @@ fn resolve_app_root() -> PathBuf {
     std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."))
 }
 
-/// Single-Instance Guard: if SONAIRE by BenniX is already running in the background on `:7890`,
-/// either quietly exit (when launched with `--minimized`) or wake/focus the existing window!
 fn try_wake_existing_instance(start_minimized: bool) -> bool {
     let addr = SocketAddr::from(([127, 0, 0, 1], DEFAULT_PORT));
     let Ok(mut stream) = TcpStream::connect_timeout(&addr, Duration::from_millis(250)) else {
@@ -95,9 +93,7 @@ fn apply_tray_preset(rt: &Arc<SoundcardRuntime>, preset_id: &str) {
     let mut next = SoundcardParams::preset(preset_id);
     next.music_volume_db = cur.music_volume_db;
     next.music_key_semitones = cur.music_key_semitones;
-    next.music_vocal_guide = cur.music_vocal_guide;
-    next.vocal_filter_mode = cur.vocal_filter_mode;
-    next.vocal_filter_sensitivity = cur.vocal_filter_sensitivity;
+    next.music_tempo_rate = cur.music_tempo_rate;
     if let Ok(mut p) = rt.params.write() {
         *p = next;
     }
@@ -123,12 +119,10 @@ fn build_tray_tooltip(rt: &Arc<SoundcardRuntime>) -> String {
     }
 }
 
-/// Attach native Chromium WebView2 Network-Layer uBlock Ad-Shield directly to the ephemeral Stage WebView2.
+/// Attach native Chromium WebView2 Network-Layer uBlock Ad-Shield directly to Cinema Stage WebView2.
 #[cfg(target_os = "windows")]
 fn attach_webview2_network_adblock(stage_wv: &WebView, counter: Arc<AtomicU64>) {
-    use webview2_com::Microsoft::Web::WebView2::Win32::{
-        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL,
-    };
+    use webview2_com::Microsoft::Web::WebView2::Win32::COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL;
     use webview2_com::WebResourceRequestedEventHandler;
     use windows_core::{HSTRING, w};
     use wry::WebViewExtWindows;
@@ -210,12 +204,10 @@ fn ensure_stage_webview<'a>(
     web_data: &Path,
     stage_webview: &'a mut Option<WebView>,
     soundcard: &Arc<SoundcardRuntime>,
-    proxy_ipc: &EventLoopProxy<UserEvent>,
 ) -> Option<&'a WebView> {
     if stage_webview.is_none() {
         let ctx = ensure_web_ctx(web_ctx, web_data);
         let sc_ipc = Arc::clone(soundcard);
-        let p_ipc = proxy_ipc.clone();
         #[cfg(target_os = "windows")]
         let builder = {
             use wry::WebViewBuilderExtWindows;
@@ -227,16 +219,14 @@ fn ensure_stage_webview<'a>(
 
         if let Ok(swv) = builder
             .with_url("about:blank")
-            // Position OFF-SCREEN ACTIVE (-3200, -3200) with visible=true so Chromium NEVER throttles
-            // YouTube <video> autoplay, fetch, or AudioContext while staying 100% invisible to the user!
-            .with_visible(true)
+            .with_visible(false)
             .with_bounds(WryRect {
-                position: WryLogicalPosition::new(-3200.0, -3200.0).into(),
+                position: WryLogicalPosition::new(0.0, 0.0).into(),
                 size: WryLogicalSize::new(640.0, 360.0).into(),
             })
-            .with_initialization_script(STAGE_ADBLOCK_AND_CAPTURE_JS)
+            .with_initialization_script(STAGE_CINEMA_JS)
             .with_ipc_handler(move |req| {
-                handle_stage_ipc(&sc_ipc, &p_ipc, req.body());
+                handle_stage_ipc(&sc_ipc, req.body());
             })
             .with_devtools(cfg!(debug_assertions))
             .build_as_child(window)
@@ -256,113 +246,24 @@ fn hide_to_tray_ultralight(
     web_ctx: &mut Option<WebContext>,
 ) {
     window.set_visible(false);
-    // Keep hidden stage_webview ONLY if actively streaming fallback live audio from YouTube/Spotify;
-    // in all other cases (AI Voice, Meeting, Local Karaoke, Downloaded MDX-Net Karaoke, Idle),
-    // destroy ALL WebViews + WebContext so 100% of msedgewebview2.exe processes exit (~15-22 MB total RAM!).
-    let live_stage_streaming = soundcard
-        .stage_telemetry
-        .read()
-        .map(|t| t.capture_active && !t.paused)
-        .unwrap_or(false);
-
+    // Destroy ALL WebViews + WebContext cleanly so 100% of msedgewebview2.exe processes exit (~9 MB RAM!)
     *main_webview = None;
-    if !live_stage_streaming {
-        *stage_webview = None;
-        *web_ctx = None;
+    *stage_webview = None;
+    *web_ctx = None;
+    if let Ok(mut t) = soundcard.stage_telemetry.write() {
+        if t.platform == "youtube" {
+            t.paused = true;
+        }
     }
 }
 
-fn handle_stage_ipc(
-    soundcard: &Arc<SoundcardRuntime>,
-    proxy: &EventLoopProxy<UserEvent>,
-    msg: &str,
-) {
-    if let Some(json_str) = msg.strip_prefix("DLPROG:") {
-        if let Ok(val) = serde_json::from_str::<serde_json::Value>(json_str) {
-            let pct = val.get("pct").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
-            let text = val.get("msg").and_then(|v| v.as_str()).unwrap_or("");
-            soundcard.set_stage_download_progress(pct, text);
-        }
-        return;
-    }
-
-    if let Some(json_str) = msg.strip_prefix("AFILE_START:") {
-        if let Ok(val) = serde_json::from_str::<serde_json::Value>(json_str) {
-            let vid = val.get("video_id").and_then(|v| v.as_str()).unwrap_or("");
-            let ext = val.get("ext").and_then(|v| v.as_str()).unwrap_or("m4a");
-            soundcard.begin_stage_audio_upload(vid, ext, 48_000, 2);
-        }
-        return;
-    }
-
-    if let Some(rest) = msg.strip_prefix("AFILE_CHUNK:") {
-        if let Some((vid, b64)) = rest.split_once(':') {
-            if let Ok(bytes) = base64::engine::general_purpose::STANDARD.decode(b64) {
-                soundcard.append_stage_audio_chunk(vid, &bytes);
+fn handle_stage_ipc(soundcard: &Arc<SoundcardRuntime>, msg: &str) {
+    if let Some(vid) = msg.strip_prefix("ENDED:") {
+        if let Ok(mut t) = soundcard.stage_telemetry.write() {
+            if t.video_id.is_empty() || t.video_id == vid.trim() {
+                t.ended = true;
+                t.paused = true;
             }
-        }
-        return;
-    }
-
-    if let Some(vid) = msg.strip_prefix("AFILE_END:") {
-        let p_done = proxy.clone();
-        soundcard.finish_stage_audio_upload(vid.trim().to_string(), move || {
-            let _ = p_done.send_event(UserEvent::AppCmd(AppControlCmd::StageDestroy));
-        });
-        return;
-    }
-
-    if let Some(json_str) = msg.strip_prefix("APCM_START:") {
-        if let Ok(val) = serde_json::from_str::<serde_json::Value>(json_str) {
-            let vid = val.get("video_id").and_then(|v| v.as_str()).unwrap_or("");
-            let sr = val.get("sample_rate").and_then(|v| v.as_u64()).unwrap_or(48_000) as u32;
-            let ch = val.get("channels").and_then(|v| v.as_u64()).unwrap_or(2) as u16;
-            soundcard.begin_stage_audio_upload(vid, "pcm16", sr, ch);
-        }
-        return;
-    }
-
-    if let Some(rest) = msg.strip_prefix("APCM_CHUNK:") {
-        if let Some((vid, b64)) = rest.split_once(':') {
-            if let Ok(bytes) = base64::engine::general_purpose::STANDARD.decode(b64) {
-                soundcard.append_stage_audio_chunk(vid, &bytes);
-            }
-        }
-        return;
-    }
-
-    if let Some(vid) = msg.strip_prefix("APCM_END:") {
-        let p_done = proxy.clone();
-        soundcard.finish_stage_audio_upload(vid.trim().to_string(), move || {
-            let _ = p_done.send_event(UserEvent::AppCmd(AppControlCmd::StageDestroy));
-        });
-        return;
-    }
-
-    if let Some(json_str) = msg.strip_prefix("AURL:") {
-        if let Ok(val) = serde_json::from_str::<serde_json::Value>(json_str) {
-            let vid = val.get("video_id").and_then(|v| v.as_str()).unwrap_or("").to_string();
-            let url = val.get("url").and_then(|v| v.as_str()).unwrap_or("").to_string();
-            let ua = val.get("ua").and_then(|v| v.as_str()).unwrap_or("").to_string();
-            if vid.len() == 11 && !url.is_empty() {
-                let p_stop = proxy.clone();
-                soundcard.ingest_youtube_audio_url(vid, url, ua, move || {
-                    // Destroy ephemeral stage WebView immediately once M4A is cached (0 MB Chrome RAM!)
-                    let _ = p_stop.send_event(UserEvent::AppCmd(AppControlCmd::StageDestroy));
-                });
-            }
-        }
-        return;
-    }
-
-    if let Some(b64) = msg.strip_prefix("PCM:") {
-        if let Ok(bytes) = base64::engine::general_purpose::STANDARD.decode(b64) {
-            let mut floats = Vec::with_capacity(bytes.len() / 2);
-            for pair in bytes.chunks_exact(2) {
-                let v = i16::from_le_bytes([pair[0], pair[1]]) as f32 / 32768.0;
-                floats.push(v);
-            }
-            soundcard.push_stage_pcm(&floats);
         }
         return;
     }
@@ -371,13 +272,24 @@ fn handle_stage_ipc(
         if let Ok(val) = serde_json::from_str::<serde_json::Value>(json_str) {
             if let Ok(mut t) = soundcard.stage_telemetry.write() {
                 if let Some(p) = val.get("platform").and_then(|v| v.as_str()) {
-                    t.platform = p.to_string();
+                    if p == "youtube" {
+                        t.platform = "youtube".to_string();
+                    }
+                }
+                if let Some(v) = val.get("video_id").and_then(|v| v.as_str()) {
+                    if v.len() == 11 {
+                        t.video_id = v.to_string();
+                    }
                 }
                 if let Some(s) = val.get("title").and_then(|v| v.as_str()) {
-                    t.title = s.to_string();
+                    if !s.is_empty() {
+                        t.title = s.to_string();
+                    }
                 }
                 if let Some(s) = val.get("artist").and_then(|v| v.as_str()) {
-                    t.artist = s.to_string();
+                    if !s.is_empty() {
+                        t.artist = s.to_string();
+                    }
                 }
                 if let Some(f) = val.get("current_time").and_then(|v| v.as_f64()) {
                     t.current_time = f as f32;
@@ -388,11 +300,19 @@ fn handle_stage_ipc(
                 if let Some(b) = val.get("paused").and_then(|v| v.as_bool()) {
                     t.paused = b;
                 }
-                if let Some(b) = val.get("capture_active").and_then(|v| v.as_bool()) {
-                    t.capture_active = b;
+                if let Some(b) = val.get("ended").and_then(|v| v.as_bool()) {
+                    if b {
+                        t.ended = true;
+                    }
                 }
-                if let Some(b) = val.get("drm_protected").and_then(|v| v.as_bool()) {
-                    t.drm_protected = b;
+                if let Some(f) = val.get("key_semitones").and_then(|v| v.as_f64()) {
+                    t.key_semitones = f as f32;
+                }
+                if let Some(f) = val.get("tempo_rate").and_then(|v| v.as_f64()) {
+                    t.tempo_rate = f as f32;
+                }
+                if let Some(f) = val.get("volume").and_then(|v| v.as_f64()) {
+                    t.volume = f as f32;
                 }
                 if let Some(b) = val.get("logged_in").and_then(|v| v.as_bool()) {
                     t.logged_in = b;
@@ -409,7 +329,7 @@ fn handle_stage_ipc(
 fn main() {
     let args: Vec<String> = std::env::args().collect();
 
-    // Pure-silent GUI-subsystem OTA release server mode (0 console window, 0 WebView2, ~4 MB RAM, 0.0% CPU!)
+    // Pure-silent GUI-subsystem OTA release server mode (0 console window, 0 WebView2, ~3.5 MB RAM, 0.0% CPU!)
     if args.iter().any(|a| a == "--ota-serve" || a == "ota-serve") {
         let port: u16 = args
             .windows(2)
@@ -432,7 +352,6 @@ fn main() {
     let start_minimized = args.iter().any(|a| a == "--minimized" || a == "--background");
     let (bind_port, custom_port) = resolve_port();
 
-    // If an instance is already running in the tray on default port, restore its window instead of duplicating
     if !custom_port && try_wake_existing_instance(start_minimized) {
         return;
     }
@@ -441,7 +360,6 @@ fn main() {
 
     let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
     let proxy_http = event_loop.create_proxy();
-    let proxy_ipc = event_loop.create_proxy();
     let proxy_tray = event_loop.create_proxy();
     let proxy_menu = event_loop.create_proxy();
 
@@ -452,7 +370,6 @@ fn main() {
         let _ = proxy_menu.send_event(UserEvent::Menu(event));
     })));
 
-    // Build shared SoundcardRuntime + lean 2-worker Tokio/Axum local console thread
     let (ready_tx, ready_rx) = std::sync::mpsc::channel::<(u16, Arc<SoundcardRuntime>)>();
     let root_bg = root.clone();
 
@@ -502,7 +419,6 @@ fn main() {
         .build(&event_loop)
         .expect("Failed to create application window");
 
-    // Unified single WebView2 user-data directory (1 shared Chromium environment, 0 duplicate GPU/Network processes!)
     let app_data_root = std::env::var_os("LOCALAPPDATA")
         .or_else(|| std::env::var_os("XDG_DATA_HOME"))
         .or_else(|| {
@@ -518,13 +434,10 @@ fn main() {
     let mut main_webview: Option<WebView> = None;
     let mut stage_webview: Option<WebView> = None;
 
-    // When launched with `--minimized` (Windows autostart), spawn ZERO WebView2 processes (~15 MB total RAM!).
-    // When launched normally, spawn ONLY main_webview (`stage_webview` stays `None` until actually needed!).
     if !start_minimized {
         ensure_main_webview(&window, &url, &mut web_ctx, &web_data, &mut main_webview);
     }
 
-    // Build System Tray Context Menu (accessible even when WebView2 is completely unloaded!)
     let mi_show = MenuItem::new(format!("Mở bảng điều khiển {}", PRODUCT_FULL_NAME), true, None);
     let mi_ai = MenuItem::new("Chế độ: Nói chuyện với AI (Lọc ồn 48k)", true, None);
     let mi_meeting = MenuItem::new("Chế độ: Họp Online & Gọi Thoại", true, None);
@@ -577,7 +490,6 @@ fn main() {
                 }
             }
 
-            // Intercept X button -> Hide cleanly to System Tray AND drop WebView2 to ~15 MB RAM!
             Event::WindowEvent {
                 event: WindowEvent::CloseRequested,
                 ..
@@ -698,15 +610,8 @@ fn main() {
                         &web_data,
                         &mut stage_webview,
                         &soundcard,
-                        &proxy_ipc,
                     ) {
                         let _ = swv.load_url(&target_url);
-                        if let Ok(mut t) = soundcard.stage_telemetry.write() {
-                            *t = StageTelemetry {
-                                ads_blocked_net: soundcard.ads_blocked_net.load(Ordering::Relaxed),
-                                ..Default::default()
-                            };
-                        }
                     }
                 }
                 AppControlCmd::StageBounds {
@@ -723,7 +628,6 @@ fn main() {
                             &web_data,
                             &mut stage_webview,
                             &soundcard,
-                            &proxy_ipc,
                         ) {
                             let _ = swv.set_bounds(WryRect {
                                 position: WryLogicalPosition::new(x.max(0.0), y.max(0.0)).into(),
@@ -732,20 +636,7 @@ fn main() {
                             let _ = swv.set_visible(true);
                         }
                     } else if let Some(ref swv) = stage_webview {
-                        // Keep off-screen active instead of put_IsVisible(FALSE) so background capture never freezes
-                        let _ = swv.set_bounds(WryRect {
-                            position: WryLogicalPosition::new(-3200.0, -3200.0).into(),
-                            size: WryLogicalSize::new(640.0, 360.0).into(),
-                        });
-                    }
-                }
-                AppControlCmd::StageSetCapture(enable) => {
-                    if let Some(ref swv) = stage_webview {
-                        let js = format!(
-                            "window.__SONAIRE_SET_CAPTURE__ && window.__SONAIRE_SET_CAPTURE__({});",
-                            if enable { "true" } else { "false" }
-                        );
-                        let _ = swv.evaluate_script(&js);
+                        let _ = swv.set_visible(false);
                     }
                 }
                 AppControlCmd::StageEval(js) => {
@@ -756,8 +647,11 @@ fn main() {
                 AppControlCmd::StageDestroy => {
                     stage_webview = None;
                     if let Ok(mut t) = soundcard.stage_telemetry.write() {
-                        t.capture_active = false;
-                        t.paused = true;
+                        *t = StageTelemetry {
+                            logged_in: t.logged_in,
+                            ads_blocked_net: soundcard.ads_blocked_net.load(Ordering::Relaxed),
+                            ..Default::default()
+                        };
                     }
                 }
                 AppControlCmd::QuitApp => {
