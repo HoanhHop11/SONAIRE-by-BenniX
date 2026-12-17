@@ -2,7 +2,7 @@
 ; Crafted & Signed by BenniX Acoustic Labs
 #define MyAppName "SONAIRE by BenniX"
 #define MyAppShort "SONAIRE"
-#define MyAppVersion "3.3.0"
+#define MyAppVersion "3.3.1"
 #define MyAppPublisher "BenniX Acoustic Labs"
 #define MyAppExeName "SONAIRE.exe"
 

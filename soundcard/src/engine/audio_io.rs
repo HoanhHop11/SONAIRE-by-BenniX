@@ -317,7 +317,15 @@ fn find_output_device(name: Option<&str>, prefer_vb_cable: bool) -> Option<Devic
         }
         return None;
     }
-    // For monitor headphones, avoid VB-Cable/SONAIRE Bus and pick Headphones / default output
+    // Always prefer Windows Default Playback Device (as long as it is not our own virtual cable!)
+    if let Some(def) = host.default_output_device() {
+        let is_virt = device_friendly_name(&def)
+            .map(|n| is_any_virtual_cable_output_name(&n.to_lowercase()))
+            .unwrap_or(false);
+        if !is_virt {
+            return Some(def);
+        }
+    }
     if let Ok(devs) = host.output_devices() {
         for d in devs {
             if let Some(n) = device_friendly_name(&d) {
@@ -391,6 +399,14 @@ fn pick_best_config(device: &Device, is_input: bool) -> Result<(StreamConfig, Sa
     ))
 }
 
+struct StageAudioUpload {
+    video_id: String,
+    ext: String, // "m4a" | "pcm16"
+    sample_rate: u32,
+    channels: u16,
+    data: Vec<u8>,
+}
+
 pub struct SoundcardRuntime {
     pub root_dir: PathBuf,
     pub recordings_dir: PathBuf,
@@ -416,8 +432,10 @@ pub struct SoundcardRuntime {
     stage_pcm_cv: Arc<Condvar>,
     stage_stems_out: Arc<Mutex<VecDeque<(f32, f32, f32, f32)>>>,
     stage_preroll_open: Arc<AtomicBool>,
+    stage_reset_flag: Arc<AtomicBool>,
     sep_cancel: Arc<Mutex<Arc<AtomicBool>>>,
     stem_engine_label: Arc<RwLock<String>>,
+    stage_upload: Mutex<Option<StageAudioUpload>>,
 
     cmd_tx_direct: Arc<Mutex<Vec<AudioCommand>>>,
     cmd_tx_ai: Arc<Mutex<Vec<AudioCommand>>>,
@@ -482,8 +500,9 @@ impl SoundcardRuntime {
         let default_mon = devs
             .outputs
             .iter()
-            .find(|d| d.name.to_lowercase().contains("headphone") && !d.is_vb_cable)
-            .or_else(|| devs.outputs.iter().find(|d| d.is_default && !d.is_vb_cable))
+            .find(|d| d.is_default && !d.is_vb_cable)
+            .or_else(|| devs.outputs.iter().find(|d| d.name.to_lowercase().contains("headphone") && !d.is_vb_cable))
+            .or_else(|| devs.outputs.iter().find(|d| !d.is_vb_cable))
             .map(|d| d.name.clone());
 
         let routing = RoutingConfig {
@@ -517,8 +536,10 @@ impl SoundcardRuntime {
             stage_pcm_cv: Arc::new(Condvar::new()),
             stage_stems_out: Arc::new(Mutex::new(VecDeque::new())),
             stage_preroll_open: Arc::new(AtomicBool::new(false)),
+            stage_reset_flag: Arc::new(AtomicBool::new(false)),
             sep_cancel: Arc::new(Mutex::new(Arc::new(AtomicBool::new(false)))),
             stem_engine_label: Arc::new(RwLock::new(String::new())),
+            stage_upload: Mutex::new(None),
             cmd_tx_direct: Arc::new(Mutex::new(Vec::new())),
             cmd_tx_ai: Arc::new(Mutex::new(Vec::new())),
             running: Arc::new(AtomicBool::new(true)),
@@ -619,6 +640,12 @@ impl SoundcardRuntime {
                         continue;
                     }
 
+                    if rt_stage.stage_reset_flag.swap(false, Ordering::SeqCst) {
+                        if let Some(ref mut ns) = neural_streamer {
+                            ns.reset();
+                        }
+                    }
+
                     if neural_streamer.is_none() && !neural_attempted {
                         neural_attempted = true;
                         if let Ok(mp) = ensure_model_downloaded(MdxModelKind::Kara2, Some(&rt_stage.neural_status)) {
@@ -629,7 +656,7 @@ impl SoundcardRuntime {
                                 }
                                 neural_streamer = Some(LiveNeuralStemStreamer::new(eng));
                                 if let Ok(mut t) = rt_stage.stage_telemetry.write() {
-                                    t.neural_delay_secs = 6.2;
+                                    t.neural_delay_secs = 9.2;
                                 }
                             }
                         }
@@ -637,12 +664,30 @@ impl SoundcardRuntime {
 
                     if let Some(ref mut ns) = neural_streamer {
                         neural_out.clear();
+                        let was_active = ns.is_active();
+                        if !was_active {
+                            let bp = ns.buffer_progress();
+                            let pct = (0.10 + bp * 0.85).clamp(0.10, 0.95);
+                            let rem_s = ((1.0 - bp) * 7.4 + 1.8).ceil() as u32;
+                            let msg = format!("Đang đệm & tách lời Studio MDX-Net ({:.0}% · ~{}s)...", pct * 100.0, rem_s);
+                            rt_stage.set_stage_download_progress(pct, &msg);
+                        }
                         if ns.push_48k_interleaved(&chunk, &mut neural_out).is_ok() && !neural_out.is_empty() {
                             if let Ok(mut out_q) = rt_stage.stage_stems_out.lock() {
                                 while out_q.len() > 48_000 * 14 {
                                     out_q.pop_front();
                                 }
                                 out_q.extend(neural_out.iter().copied());
+                            }
+                            if let Ok(mut l) = rt_stage.stem_engine_label.write() {
+                                *l = "Studio Neural MDX-Net KARA-2 (Live)".to_string();
+                            }
+                            if let Ok(mut ks) = rt_stage.karaoke_status.write() {
+                                ks.separating = false;
+                                ks.separate_progress = 1.0;
+                                ks.has_stems = true;
+                                ks.stage_stream_active = true;
+                                ks.stem_engine_label = "Studio Neural MDX-Net KARA-2 (Live)".to_string();
                             }
                         }
                     } else {
@@ -712,6 +757,7 @@ impl SoundcardRuntime {
 
     pub fn clear_stage_audio(&self) {
         self.stage_preroll_open.store(false, Ordering::SeqCst);
+        self.stage_reset_flag.store(true, Ordering::SeqCst);
         if let Ok(mut q) = self.stage_pcm_in.lock() {
             q.clear();
             q.shrink_to_fit();
@@ -978,6 +1024,7 @@ impl SoundcardRuntime {
         // 4. Spawn Fast Direct DSP + Karaoke Player Thread (2.5 ms blocks -> <15ms Monitor!)
         let rt_direct = Arc::clone(self);
         let stop_direct = Arc::clone(&stop_flag);
+        let has_mic_input = in_stream.is_some();
         let direct_thread = thread::Builder::new()
             .name("dsp-direct-monitor".into())
             .spawn(move || {
@@ -987,8 +1034,10 @@ impl SoundcardRuntime {
                 let mut enrolling = false;
                 let mut enroll_buf = Vec::<f32>::new();
                 let mut last_meter_push = Instant::now();
+                let mut next_no_mic_tick = Instant::now();
                 let mut local_params = rt_direct.params.read().unwrap().clone();
                 let mut local_rev = rt_direct.params_rev.load(Ordering::Relaxed);
+                let mut prev_karaoke_active = false;
                 strip.sync_filters(&local_params);
 
                 while !stop_direct.load(Ordering::Relaxed) {
@@ -1105,21 +1154,33 @@ impl SoundcardRuntime {
                         continue;
                     }
 
-                    if mic_direct_rx.slots() < DIRECT_HOP {
-                        // Still drive karaoke playback if no mic input stream is open
-                        if !karaoke.playing && !has_stage_ready {
-                            thread::sleep(Duration::from_millis(2));
+                    if has_mic_input {
+                        // Strictly pace Karaoke & Direct Monitor to the 48 kHz hardware mic clock
+                        // so we NEVER over-drain `stage_stems_out` or `karaoke` between 10ms WASAPI bursts!
+                        if mic_direct_rx.slots() < DIRECT_HOP {
+                            thread::sleep(Duration::from_millis(1));
                             continue;
                         }
-                        raw_blk.fill(0.0);
-                    } else {
-                        // Keep latency ultra-low: if backlog > 15ms, drop oldest samples
-                        while mic_direct_rx.slots() > DIRECT_HOP * 6 {
+                        // Keep latency ultra-low: if backlog > 20ms, drop oldest mic samples
+                        while mic_direct_rx.slots() > DIRECT_HOP * 8 {
                             let _ = mic_direct_rx.pop();
                         }
                         for s in &mut raw_blk {
                             *s = mic_direct_rx.pop().unwrap_or(0.0);
                         }
+                    } else {
+                        // No physical mic attached: pace Karaoke precisely at 48 kHz (2.5 ms / 120 frames)
+                        let now = Instant::now();
+                        if now < next_no_mic_tick {
+                            thread::sleep(Duration::from_millis(1));
+                            continue;
+                        }
+                        next_no_mic_tick = if now.duration_since(next_no_mic_tick) > Duration::from_millis(50) {
+                            now + Duration::from_micros(2500)
+                        } else {
+                            next_no_mic_tick + Duration::from_micros(2500)
+                        };
+                        raw_blk.fill(0.0);
                     }
 
                     let in_gain = if p.input_mute {
@@ -1208,6 +1269,13 @@ impl SoundcardRuntime {
                     }
                     let music_mon_gain = db_to_lin(p.monitor_volume_db);
                     let karaoke_active = karaoke.playing || has_stage_audio;
+                    // Seed a 20 ms stereo cushion on karaoke start so `sonaire-core-worker` never races ahead by 0.5 ms!
+                    if karaoke_active && !prev_karaoke_active {
+                        for _ in 0..(960 * 2) {
+                            let _ = music_sync_tx.push(0.0);
+                        }
+                    }
+                    prev_karaoke_active = karaoke_active;
 
                     for i in 0..DIRECT_HOP {
                         let x = (raw_blk[i] * in_gain).clamp(-1.0, 1.0);
@@ -1249,7 +1317,7 @@ impl SoundcardRuntime {
                     let dsp_ms = t_dsp.elapsed().as_secs_f32() * 1000.0;
 
                     if last_meter_push.elapsed() >= Duration::from_millis(50)
-                        && rt_direct.active_ws_clients.load(Ordering::Relaxed) > 0
+                        && (rt_direct.active_ws_clients.load(Ordering::Relaxed) > 0 || karaoke_active)
                     {
                         last_meter_push = Instant::now();
                         let (in_pk, in_rms) = block_peak_rms_db(&in_scaled);
@@ -1363,11 +1431,16 @@ impl SoundcardRuntime {
                     }
 
                     if accum_48k.len() < needed_48k {
-                        // Adaptive sleep cuts wakeups by 4x compared to 1ms spin!
-                        let rem = needed_48k - accum_48k.len();
-                        let sleep_ms = if rem > 240 { 4 } else { 2 };
-                        thread::sleep(Duration::from_millis(sleep_ms));
-                        continue;
+                        // Even when no physical mic stream is producing samples, keep Karaoke music playing smoothly!
+                        if music_sync_rx.slots() >= needed_48k * 2 {
+                            accum_48k.resize(needed_48k, 0.0);
+                        } else {
+                            // Adaptive sleep cuts wakeups by 4x compared to 1ms spin!
+                            let rem = needed_48k - accum_48k.len();
+                            let sleep_ms = if rem > 240 { 4 } else { 2 };
+                            thread::sleep(Duration::from_millis(sleep_ms));
+                            continue;
+                        }
                     }
 
                     // Sync cached SoundcardParams ONLY when params_rev changes! (0 heap clones/sec idle!)
@@ -1500,6 +1573,8 @@ impl SoundcardRuntime {
                     let (ai_pk, _) = block_peak_rms_db(&cleaned_48k);
                     let mut v_pk_l = 0.0_f32;
                     let mut v_pk_r = 0.0_f32;
+                    let mut pm_pk_l = 0.0_f32;
+                    let mut pm_pk_r = 0.0_f32;
 
                     for &x in &cleaned_48k {
                         let (vl, vr) = strip.process_vocal(x, &p);
@@ -1529,6 +1604,8 @@ impl SoundcardRuntime {
                                 vr * mon_gain + smr * music_mon_gain,
                                 p.limiter_ceiling_db,
                             );
+                            pm_pk_l = pm_pk_l.max(pm_l.abs());
+                            pm_pk_r = pm_pk_r.max(pm_r.abs());
                             let _ = mon_ai_tx.push(pm_l);
                             let _ = mon_ai_tx.push(pm_r);
                         }
@@ -1540,9 +1617,9 @@ impl SoundcardRuntime {
                         }
                     }
 
-                    // Update live telemetry meters ONLY at 20Hz when UI is open (0 lock/sort overhead in tray!)
+                    // Update live telemetry meters ONLY at 20Hz when UI is open OR karaoke/recorder active!
                     if last_meter_push.elapsed() >= Duration::from_millis(50)
-                        && (rt_ai.active_ws_clients.load(Ordering::Relaxed) > 0 || recorder.is_some())
+                        && (rt_ai.active_ws_clients.load(Ordering::Relaxed) > 0 || recorder.is_some() || pm_pk_l > 0.001)
                     {
                         last_meter_push = Instant::now();
                         let p95 = if recent_ms.is_empty() {
@@ -1563,8 +1640,8 @@ impl SoundcardRuntime {
                             if p.monitor_source == MonitorSource::PostAi {
                                 m.gate_open = strip.gate_open();
                                 m.comp_gr_db = strip.comp_gr_db();
-                                m.mon_peak_l_db = m.vmic_peak_l_db;
-                                m.mon_peak_r_db = m.vmic_peak_r_db;
+                                m.mon_peak_l_db = crate::dsp::dynamics::lin_to_db(pm_pk_l);
+                                m.mon_peak_r_db = crate::dsp::dynamics::lin_to_db(pm_pk_r);
                                 m.monitor_latency_ms = m.total_latency_ms;
                             }
                             if let Some((_, fw)) = &recorder {
@@ -1723,13 +1800,157 @@ impl SoundcardRuntime {
         });
     }
 
-    /// Cache path for downloaded authenticated YouTube M4A streams (re-plays instantly on second sing!).
-    pub fn youtube_cache_path(&self, video_id: &str) -> PathBuf {
+    /// Cache directory for downloaded authenticated YouTube Karaoke tracks.
+    fn karaoke_cache_dir(&self) -> PathBuf {
         let dir = std::env::var_os("LOCALAPPDATA")
             .map(|p| PathBuf::from(p).join("SONAIRE by BenniX").join("karaoke_cache"))
             .unwrap_or_else(|| self.root_dir.join("karaoke_cache"));
         let _ = std::fs::create_dir_all(&dir);
-        dir.join(format!("yt_{}.m4a", video_id))
+        dir
+    }
+
+    pub fn youtube_cache_path(&self, video_id: &str) -> PathBuf {
+        self.karaoke_cache_dir().join(format!("yt_{}.m4a", video_id))
+    }
+
+    /// Check if this YouTube track is already cached locally (`.m4a` or Chromium-decoded `.wav`).
+    pub fn find_cached_youtube_track(&self, video_id: &str) -> Option<PathBuf> {
+        let dir = self.karaoke_cache_dir();
+        for ext in ["m4a", "wav"] {
+            let p = dir.join(format!("yt_{}.{}", video_id, ext));
+            if let Ok(meta) = std::fs::metadata(&p) {
+                if meta.len() >= 40_000 {
+                    return Some(p);
+                }
+            }
+        }
+        None
+    }
+
+    pub fn set_stage_download_progress(&self, pct: f32, msg: &str) {
+        if let Ok(mut l) = self.stem_engine_label.write() {
+            *l = msg.to_string();
+        }
+        if let Ok(mut ks) = self.karaoke_status.write() {
+            ks.separating = true;
+            ks.separate_progress = pct.clamp(0.02, 0.95);
+            ks.stem_engine_label = msg.to_string();
+        }
+    }
+
+    pub fn begin_stage_audio_upload(&self, video_id: &str, ext: &str, sample_rate: u32, channels: u16) {
+        if let Ok(mut g) = self.stage_upload.lock() {
+            *g = Some(StageAudioUpload {
+                video_id: video_id.to_string(),
+                ext: ext.to_string(),
+                sample_rate,
+                channels,
+                data: Vec::with_capacity(4 * 1024 * 1024),
+            });
+        }
+    }
+
+    pub fn append_stage_audio_chunk(&self, video_id: &str, chunk: &[u8]) {
+        if let Ok(mut g) = self.stage_upload.lock() {
+            if let Some(ref mut up) = *g {
+                if up.video_id == video_id {
+                    up.data.extend_from_slice(chunk);
+                }
+            }
+        }
+    }
+
+    /// Finalize in-browser authenticated audio upload (M4A or Chromium-decoded 48 kHz PCM16 WAV),
+    /// destroy the ephemeral WebView2 immediately (0 MB Chrome RAM!), and start MDX-Net progressive playback!
+    pub fn finish_stage_audio_upload<F>(self: &Arc<Self>, video_id: String, on_done: F)
+    where
+        F: FnOnce() + Send + 'static,
+    {
+        let upload = self
+            .stage_upload
+            .lock()
+            .ok()
+            .and_then(|mut g| {
+                if g.as_ref().map(|u| u.video_id == video_id).unwrap_or(false) {
+                    g.take()
+                } else {
+                    None
+                }
+            });
+        let Some(up) = upload else { return };
+        if up.data.len() < 16_000 {
+            return;
+        }
+
+        let rt = Arc::clone(self);
+        thread::spawn(move || {
+            let (expected_vid, title, artist, thumb) = rt
+                .active_yt_meta
+                .read()
+                .map(|m| m.clone())
+                .unwrap_or_default();
+            if !expected_vid.is_empty() && expected_vid != up.video_id {
+                return;
+            }
+
+            let dir = rt.karaoke_cache_dir();
+            let dst = if up.ext == "pcm16" {
+                let wav_path = dir.join(format!("yt_{}.wav", up.video_id));
+                let part_path = dir.join(format!("yt_{}.wav.part", up.video_id));
+                let spec = hound::WavSpec {
+                    channels: up.channels.max(1),
+                    sample_rate: up.sample_rate.max(8_000),
+                    bits_per_sample: 16,
+                    sample_format: hound::SampleFormat::Int,
+                };
+                match hound::WavWriter::create(&part_path, spec) {
+                    Ok(mut w) => {
+                        for pair in up.data.chunks_exact(2) {
+                            let s = i16::from_le_bytes([pair[0], pair[1]]);
+                            let _ = w.write_sample(s);
+                        }
+                        if w.finalize().is_ok() {
+                            let _ = std::fs::remove_file(&wav_path);
+                            if std::fs::rename(&part_path, &wav_path).is_err() {
+                                let _ = std::fs::remove_file(&part_path);
+                                return;
+                            }
+                        } else {
+                            let _ = std::fs::remove_file(&part_path);
+                            return;
+                        }
+                    }
+                    Err(e) => {
+                        tracing::error!("Failed creating cached WAV: {}", e);
+                        return;
+                    }
+                }
+                wav_path
+            } else {
+                let m4a_path = dir.join(format!("yt_{}.m4a", up.video_id));
+                let part_path = dir.join(format!("yt_{}.m4a.part", up.video_id));
+                if std::fs::write(&part_path, &up.data).is_err() {
+                    return;
+                }
+                let _ = std::fs::remove_file(&m4a_path);
+                if std::fs::rename(&part_path, &m4a_path).is_err() {
+                    let _ = std::fs::remove_file(&part_path);
+                    return;
+                }
+                m4a_path
+            };
+
+            // Destroy ephemeral stage WebView immediately -> 0% Chrome CPU & 0 MB YouTube RAM!
+            on_done();
+            rt.set_stage_download_progress(0.12, "Đang tách lời Studio Neural MDX-Net (~2.5 giây)...");
+
+            let t_opt = if title.is_empty() { None } else { Some(title) };
+            let a_opt = if artist.is_empty() { None } else { Some(artist) };
+            let th_opt = if thumb.is_empty() { None } else { Some(thumb) };
+            if let Err(e) = rt.load_karaoke_file_with_meta(&dst, t_opt, a_opt, th_opt, true, true) {
+                tracing::error!("Failed decoding in-browser captured track {:?}: {}", dst, e);
+            }
+        });
     }
 
     /// Download an authenticated `googlevideo.com` M4A stream captured from hidden WebView2,

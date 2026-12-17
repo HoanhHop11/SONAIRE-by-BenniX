@@ -1,4 +1,4 @@
-﻿# Stage SONAIRE by BenniX v3.3.0 payload (Zero-WebView Tray + Multi-Source Auto-Sync Lyrics + MIT MDX-Net) and compile Windows Setup .exe with Inno Setup 6
+﻿# Stage SONAIRE by BenniX v3.3.1 payload (Zero-403 In-Browser YouTube Audio + Multi-Source Lyrics + Zero-WebView Tray) and compile Windows Setup .exe with Inno Setup 6
 # Copyright (c) 2026 BenniX Acoustic Labs. All Rights Reserved.
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
@@ -7,7 +7,7 @@ $root = Split-Path -Parent $PSScriptRoot
 $payload = Join-Path $root "dist\payload"
 $relDir = Join-Path $root "soundcard\target\release"
 
-Write-Host "=== 1. STAGING SONAIRE by BenniX v3.3.0 PAYLOAD ===" -ForegroundColor Cyan
+Write-Host "=== 1. STAGING SONAIRE by BenniX v3.3.1 PAYLOAD ===" -ForegroundColor Cyan
 # Stop any OTA server running out of dist\payload so staging never hits a file lock
 Get-CimInstance Win32_Process -Filter "Name='sonaire-cli.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.ExecutablePath -like "$payload*" } | ForEach-Object {
     Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue
@@ -165,7 +165,7 @@ if ($isAdmin) {
 
 # Proprietary All Rights Reserved License Notice displayed in Setup Wizard
 @"
-SONAIRE by BenniX — Edition 3.3 (v3.3.0)
+SONAIRE by BenniX — Edition 3.3 (v3.3.1)
 PROPRIETARY SOFTWARE LICENSE — ALL RIGHTS RESERVED
 ==================================================
 Copyright (c) 2026 BenniX (BenniX Acoustic Labs). All Rights Reserved.
@@ -210,7 +210,7 @@ if (-not $iscc) {
 & $iscc "$root\installer\SONAIRE.iss"
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-$appVersion = "3.3.0"
+$appVersion = "3.3.1"
 $setupFileName = "SONAIRE-by-BenniX-Setup-$appVersion-x64.exe"
 $setupExe = Join-Path $root "dist\$setupFileName"
 if (Test-Path $setupExe) {
@@ -241,15 +241,16 @@ if (Test-Path $setupExe) {
         sha256          = $hash
         provenance_seal = "BENNIX-ACOUSTIC-LABS-ALL-RIGHTS-RESERVED"
         notes           = @(
-            "Loi bai hat dong bo da nguon 6 tang (khong bao gio tra 'Chua thay loi'): LRCLIB da chien luoc xep hang thoi luong -> NetEase Cloud LRC -> The nhung file nhac -> YouTube Music MPLYt -> Trich loi mo ta YouTube MV -> Lyrics.ovh",
-            "Loi AI Tu Dong Bo theo song giong MDX-Net (< 3 ms): tu bo qua nhac dao/giang tau va khop nhip chinh xac cho moi bai hat khong co file .lrc + tinh nang Dan loi AI 1 cham",
-            "Giu nguyen kien truc sieu nhe Zero-WebView Tray (8.9 MB RAM / 0.49% CPU / 1 tien trinh khi chay ngam), tach loi Studio Neural MDX-Net KARA-2 / HQ-3 va San Khau Karaoke thuan SONAIRE 0px co giat"
+            "Sua triet de loi dung 00:00 khong phat nhac YouTube: tai am thanh MP4/WebM Opus ngay ben trong WebView2 da dang nhap (0% loi 403), tu giai ma 48 kHz + tach loi MDX-Net va huy ngay WebView2 (0 MB RAM)!",
+            "Uu tien chinh xac thiet bi phat mac dinh cua Windows (tai nghe/loa dang dung) & phat Karaoke muot ngay ca khi tat/rut micro",
+            "Loi bai hat dong bo 6 tang (khong bao gio tra 'Chua thay loi'): tu dong tach PBN/MV, LRCLIB da chien luoc, NetEase LRC, YouTube Music MPLYt, mo ta MV & khop song giong MDX-Net",
+            "Giu nguyen chay ngam Zero-WebView Tray (8.9 MB RAM / 0.49% CPU / 1 tien trinh) va giao dien 0px co giat"
         )
     }
     $manifestPath = Join-Path $root "dist\latest.json"
     [System.IO.File]::WriteAllText($manifestPath, ($manifest | ConvertTo-Json -Depth 4), [System.Text.UTF8Encoding]::new($false))
 
-    Write-Host "`nSUCCESS! SONAIRE by BenniX v3.3.0 Installer & OTA Manifest ready:" -ForegroundColor Green
+    Write-Host "`nSUCCESS! SONAIRE by BenniX v3.3.1 Installer & OTA Manifest ready:" -ForegroundColor Green
     Write-Host "  File     : $setupExe"
     Write-Host ("  Size     : {0:N2} MB" -f $sz)
     Write-Host "  SHA256   : $hash"

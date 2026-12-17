@@ -1,16 +1,15 @@
-//! SONAIRE by BenniX — Hidden Background Media Engine, uBlock Ad-Shield & Authenticated Stream Bridge.
+//! SONAIRE by BenniX — Authenticated Background Media Engine, uBlock Ad-Shield & In-Browser Audio Extractor (v3.3.1).
 //!
-//! Operates inside the hidden background WebView2 (which ONLY becomes visible when the user
-//! explicitly opens the On-Demand YouTube / Spotify Login Sheet!):
+//! Runs inside the ephemeral off-screen active WebView2 (only visible inside `#loginModal` when signing in):
 //! 1. `ADBLOCK_URL_FILTERS`: Native Chromium WebView2 network-level 204 ad/tracker blocking.
 //! 2. `STAGE_ADBLOCK_AND_CAPTURE_JS`:
 //!    - Strips YouTube `adPlacements`/`playerAds`/`adSlots` & hides all cosmetic ads
-//!    - Intercepts authenticated `googlevideo.com/videoplayback` `audio/mp4` URLs from YouTube's
-//!      own player and emits `AURL:{...}` to Rust for fast direct M4A download + Studio MDX-Net
-//!      progressive separation (0% Chromium CPU while singing!)
-//!    - Fallback: captures 48 kHz stereo PCM in clean `4096`-sample blocks (`muteGain = 0.0`)
-//!      for Live Buffered Studio MDX-Net separation
-//!    - Reports account login state (`logged_in: bool`) and Spotify/YouTube now-playing metadata!
+//!    - Intercepts ANY authenticated `googlevideo.com/videoplayback` audio URL (`audio/mp4` OR `audio/webm`!)
+//!      carrying YouTube's genuine PO Token + cookies, fetches the complete audio in 512 KB Range chunks
+//!      RIGHT INSIDE Chromium (0% HTTP 403 errors!), and streams either raw M4A (`AFILE_*`) or Chromium-decoded
+//!      48 kHz stereo PCM (`APCM_*`) directly to Rust via native Win32 IPC — after which Rust destroys the
+//!      ephemeral WebView2 immediately (0 MB Chrome RAM!) and runs Studio MDX-Net KARA-2 progressively!
+//!    - Safety-net fallback: clean 4096-frame `ScriptProcessorNode` live PCM capture (`PCM:`) for live streams!
 
 pub const ADBLOCK_URL_FILTERS: &[&str] = &[
     "*://*.doubleclick.net/*",
@@ -49,12 +48,18 @@ pub const STAGE_ADBLOCK_AND_CAPTURE_JS: &str = r#"
   const sourceMap = new WeakMap();
   let lastSavedVol = 1.0;
   let spotifyAdMuted = false;
-  const sentAudioIds = new Set();
+
+  // Track which videoIds we are downloading or already sent via full in-browser authenticated fetch
+  const downloadingVids = new Set();
+  const completedVids = new Set();
+  let abortCurrentDownload = false;
 
   const host = (location.hostname || '').toLowerCase();
   const isYT = host.includes('youtube.com');
   const isYTM = host.includes('music.youtube.com');
   const isSpotify = host.includes('spotify.com');
+
+  const rawOrigFetch = typeof window.fetch === 'function' ? window.fetch.bind(window) : null;
 
   function sendIpc(msg) {
     try {
@@ -71,23 +76,172 @@ pub const STAGE_ADBLOCK_AND_CAPTURE_JS: &str = r#"
     } catch (_) { return ''; }
   }
 
-  function reportAudioStreamUrl(url) {
-    if (!isYT || !url || typeof url !== 'string') return;
-    if (!url.includes('googlevideo.com/videoplayback')) return;
-    const isMp4Audio = url.includes('mime=audio%2Fmp4') || url.includes('mime=audio/mp4') || url.includes('itag=140');
-    if (!isMp4Audio) return;
-    const vid = currentVideoId();
-    if (!vid || sentAudioIds.has(vid)) return;
-    sentAudioIds.add(vid);
-    sendIpc('AURL:' + JSON.stringify({
-      video_id: vid,
-      url: url,
-      ua: navigator.userAgent || ''
-    }));
+  function bytesToBase64(u8) {
+    let bin = '';
+    const chunk = 0x4000;
+    for (let i = 0; i < u8.length; i += chunk) {
+      bin += String.fromCharCode.apply(null, u8.subarray(i, i + chunk));
+    }
+    return btoa(bin);
+  }
+
+  function int16ToBase64(int16Arr) {
+    const bytes = new Uint8Array(int16Arr.buffer, int16Arr.byteOffset, int16Arr.byteLength);
+    return bytesToBase64(bytes);
   }
 
   /* =========================================================================
-     1. uBlock-Style YouTube Ad Stripper + Authenticated Audio URL Interceptor
+     1. IN-BROWSER AUTHENTICATED FULL AUDIO EXTRACTOR (ZERO 403, MP4 + WEBM OPUS!)
+     ========================================================================= */
+  async function downloadAndSendAudioInBrowser(vid, rawUrl, isMp4) {
+    if (!rawOrigFetch || !vid || vid.length !== 11) return;
+    if (downloadingVids.has(vid) || completedVids.has(vid)) return;
+    downloadingVids.add(vid);
+    abortCurrentDownload = false;
+
+    try {
+      const parsed = new URL(rawUrl);
+      const clen = parseInt(parsed.searchParams.get('clen') || '0', 10) || 0;
+      if (clen < 30000 || clen > 35000000) {
+        // Live stream or invalid length -> let live PCM fallback handle it cleanly
+        downloadingVids.delete(vid);
+        return;
+      }
+
+      // Preserve ALL YouTube auth/PO-token params (`pot`, `n`, `sig`, `c`, `cver`, `ip`, `expire`...)
+      // Strip ONLY transient player chunk cursors (`range`, `rn`, `rbuf`, `ump`, `srfvp`)
+      parsed.searchParams.delete('range');
+      parsed.searchParams.delete('rn');
+      parsed.searchParams.delete('rbuf');
+      parsed.searchParams.delete('ump');
+      parsed.searchParams.delete('srfvp');
+      const baseUrl = parsed.toString();
+
+      sendIpc('DLPROG:' + JSON.stringify({ video_id: vid, pct: 0.08, msg: 'Đang tải luồng âm thanh gốc từ YouTube...' }));
+
+      // Fetch in 512 KB Range chunks right inside Chromium (matches YouTube player's own requests -> 0% 403!)
+      const chunkSize = 524288;
+      const parts = [];
+      let received = 0;
+      let rn = 0;
+
+      while (received < clen) {
+        if (abortCurrentDownload || currentVideoId() !== vid) {
+          downloadingVids.delete(vid);
+          return;
+        }
+        const end = Math.min(received + chunkSize - 1, clen - 1);
+        const sep = baseUrl.includes('?') ? '&' : '?';
+        const chunkUrl = `${baseUrl}${sep}range=${received}-${end}&rn=${rn++}`;
+
+        let resp = await rawOrigFetch(chunkUrl, { method: 'GET', credentials: 'include' });
+        if (!resp.ok) {
+          // Retry once with HTTP Range header instead of query param
+          resp = await rawOrigFetch(baseUrl, {
+            method: 'GET',
+            credentials: 'include',
+            headers: { 'Range': `bytes=${received}-${end}` }
+          });
+        }
+        if (!resp.ok) {
+          throw new Error('HTTP ' + resp.status);
+        }
+        const buf = new Uint8Array(await resp.arrayBuffer());
+        if (!buf.length) break;
+        parts.push(buf);
+        received += buf.length;
+
+        const pct = Math.min(0.88, 0.08 + (received / clen) * 0.78);
+        sendIpc('DLPROG:' + JSON.stringify({
+          video_id: vid,
+          pct,
+          msg: `Đang tải âm thanh gốc (${Math.round((received / clen) * 100)}%)...`
+        }));
+      }
+
+      if (received < Math.min(30000, clen * 0.6)) {
+        throw new Error('Incomplete audio download: ' + received);
+      }
+
+      // Concatenate into single ArrayBuffer
+      const full = new Uint8Array(received);
+      let off = 0;
+      for (const p of parts) {
+        full.set(p, off);
+        off += p.length;
+      }
+
+      // Pause hidden <video> immediately so browser audio stops before Rust takes over
+      const v = document.querySelector('video');
+      if (v) { try { v.pause(); v.muted = true; } catch (_) {} }
+
+      if (isMp4) {
+        // Fast path: stream compact ~3-4 MB M4A directly to Rust (Symphonia decodes in ~40 ms!)
+        sendIpc('AFILE_START:' + JSON.stringify({ video_id: vid, ext: 'm4a' }));
+        const pkt = 196608; // 192 KB per IPC message
+        for (let i = 0; i < full.length; i += pkt) {
+          const slice = full.subarray(i, Math.min(i + pkt, full.length));
+          sendIpc('AFILE_CHUNK:' + vid + ':' + bytesToBase64(slice));
+        }
+        completedVids.add(vid);
+        sendIpc('AFILE_END:' + vid);
+      } else {
+        // WebM Opus path: decode natively in Chromium's C++ Opus decoder into crisp 48 kHz Stereo Int16 PCM!
+        sendIpc('DLPROG:' + JSON.stringify({ video_id: vid, pct: 0.92, msg: 'Đang giải mã Opus 48 kHz phòng thu...' }));
+        const AC = window.OfflineAudioContext || window.AudioContext || window.webkitAudioContext;
+        const decCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 48000 });
+        const decoded = await decCtx.decodeAudioData(full.buffer.slice(0));
+        try { decCtx.close(); } catch (_) {}
+
+        const sr = decoded.sampleRate || 48000;
+        const len = decoded.length;
+        const chL = decoded.getChannelData(0);
+        const chR = decoded.numberOfChannels > 1 ? decoded.getChannelData(1) : chL;
+
+        sendIpc('APCM_START:' + JSON.stringify({ video_id: vid, sample_rate: sr, channels: 2, frames: len }));
+        const blockFrames = 48000; // 1 second = 192 KB int16 stereo per IPC packet
+        const i16 = new Int16Array(blockFrames * 2);
+        for (let pos = 0; pos < len; pos += blockFrames) {
+          const n = Math.min(blockFrames, len - pos);
+          const outView = n === blockFrames ? i16 : new Int16Array(n * 2);
+          for (let i = 0; i < n; i++) {
+            const l = Math.max(-1, Math.min(1, chL[pos + i]));
+            const r = Math.max(-1, Math.min(1, chR[pos + i]));
+            outView[i * 2] = (l * 32767) | 0;
+            outView[i * 2 + 1] = (r * 32767) | 0;
+          }
+          sendIpc('APCM_CHUNK:' + vid + ':' + int16ToBase64(outView));
+        }
+        completedVids.add(vid);
+        sendIpc('APCM_END:' + vid);
+      }
+    } catch (err) {
+      downloadingVids.delete(vid);
+      // Fallback: let live <video> ScriptProcessorNode PCM capture stream seamlessly
+      try {
+        const v = document.querySelector('video');
+        if (v && captureWanted) {
+          v.muted = false;
+          v.play().catch(() => {});
+        }
+      } catch (_) {}
+    }
+  }
+
+  function inspectAudioUrl(url) {
+    if (!isYT || !url || typeof url !== 'string') return;
+    if (!url.includes('googlevideo.com/videoplayback')) return;
+    const isMp4 = url.includes('mime=audio%2Fmp4') || url.includes('mime=audio/mp4') || url.includes('itag=140') || url.includes('itag=139');
+    const isWebm = url.includes('mime=audio%2Fwebm') || url.includes('mime=audio/webm') || url.includes('itag=251') || url.includes('itag=250') || url.includes('itag=249');
+    if (!isMp4 && !isWebm) return;
+    const vid = currentVideoId();
+    if (!vid || downloadingVids.has(vid) || completedVids.has(vid)) return;
+    // Kick off in-browser authenticated full download immediately!
+    downloadAndSendAudioInBrowser(vid, url, isMp4);
+  }
+
+  /* =========================================================================
+     2. uBlock-Style YouTube Ad Stripper + Request Hooks
      ========================================================================= */
   const AD_KEYS = [
     'adPlacements', 'playerAds', 'adSlots', 'adBreakHeartbeatParams',
@@ -147,16 +301,15 @@ pub const STAGE_ADBLOCK_AND_CAPTURE_JS: &str = r#"
       });
     } catch (_) {}
 
-    const origFetch = window.fetch;
-    if (typeof origFetch === 'function') {
+    if (rawOrigFetch) {
       window.fetch = async function(input, init) {
         const url = typeof input === 'string' ? input : (input && input.url ? input.url : '');
         if (url.includes('/pagead/') || url.includes('/api/stats/ads') || url.includes('/ptracking')) {
           adsBlocked++;
           return new Response('', { status: 204 });
         }
-        reportAudioStreamUrl(url);
-        const resp = await origFetch.apply(this, arguments);
+        inspectAudioUrl(url);
+        const resp = await rawOrigFetch.apply(this, arguments);
         if (url.includes('/youtubei/v1/player') || url.includes('/youtubei/v1/next') || url.includes('/youtubei/v1/browse')) {
           try {
             const clone = resp.clone();
@@ -181,7 +334,7 @@ pub const STAGE_ADBLOCK_AND_CAPTURE_JS: &str = r#"
     const origSend = XMLHttpRequest.prototype.send;
     XMLHttpRequest.prototype.open = function(method, url) {
       this.__snUrl = String(url || '');
-      reportAudioStreamUrl(this.__snUrl);
+      inspectAudioUrl(this.__snUrl);
       return origOpen.apply(this, arguments);
     };
     XMLHttpRequest.prototype.send = function() {
@@ -194,7 +347,7 @@ pub const STAGE_ADBLOCK_AND_CAPTURE_JS: &str = r#"
   }
 
   /* =========================================================================
-     2. Cosmetic Ad Shield
+     3. Cosmetic Ad Shield
      ========================================================================= */
   function injectCosmeticCss() {
     if (document.getElementById('__sonaire_adshield_css__')) return;
@@ -225,18 +378,8 @@ pub const STAGE_ADBLOCK_AND_CAPTURE_JS: &str = r#"
   }
 
   /* =========================================================================
-     3. Clean 4096-Frame Fallback Stereo PCM Capture (Zero Raw Speaker Bleed)
+     4. Safety-Net Fallback Stereo PCM Capture (Zero Raw Speaker Bleed)
      ========================================================================= */
-  function int16ToBase64(int16Arr) {
-    const bytes = new Uint8Array(int16Arr.buffer, int16Arr.byteOffset, int16Arr.byteLength);
-    let bin = '';
-    const chunk = 0x4000;
-    for (let i = 0; i < bytes.length; i += chunk) {
-      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
-    }
-    return btoa(bin);
-  }
-
   function applyAudioRouting() {
     if (!isYT) return;
     const v = document.querySelector('video');
@@ -266,7 +409,9 @@ pub const STAGE_ADBLOCK_AND_CAPTURE_JS: &str = r#"
             muteGain.gain.value = 0.0;
             const i16 = new Int16Array(4096 * 2);
             scriptNode.onaudioprocess = function(ev) {
-              if (!captureWanted || !activeVideo || activeVideo.paused) return;
+              const vid = currentVideoId();
+              // Do not push duplicate live PCM if in-browser full download already succeeded!
+              if (!captureWanted || !activeVideo || activeVideo.paused || completedVids.has(vid) || downloadingVids.has(vid)) return;
               const chL = ev.inputBuffer.getChannelData(0);
               const chR = ev.inputBuffer.numberOfChannels > 1 ? ev.inputBuffer.getChannelData(1) : chL;
               for (let i = 0; i < chL.length; i++) {
@@ -298,6 +443,7 @@ pub const STAGE_ADBLOCK_AND_CAPTURE_JS: &str = r#"
   };
 
   window.__SONAIRE_STOP_HIDDEN__ = function() {
+    abortCurrentDownload = true;
     captureWanted = false;
     const v = document.querySelector('video');
     if (v) {
@@ -329,7 +475,7 @@ pub const STAGE_ADBLOCK_AND_CAPTURE_JS: &str = r#"
   }, true);
 
   /* =========================================================================
-     4. Watchdog: Ad Skip + Performance Resource Sniff + Login & Track Telemetry
+     5. Watchdog: Ad Skip + Resource Sniff + Auto-Play Kick + Login Telemetry
      ========================================================================= */
   function parseClock(txt) {
     if (!txt) return 0;
@@ -344,18 +490,19 @@ pub const STAGE_ADBLOCK_AND_CAPTURE_JS: &str = r#"
     injectCosmeticCss();
 
     if (isYT) {
-      // Also scan PerformanceResourceTiming in case audio fetch happened before our fetch hook!
+      // Scan PerformanceResourceTiming in case YouTube fetched audio before our JS fetch wrapper attached!
       try {
         const entries = performance.getEntriesByType('resource');
-        for (let i = entries.length - 1; i >= Math.max(0, entries.length - 40); i--) {
+        for (let i = entries.length - 1; i >= Math.max(0, entries.length - 50); i--) {
           if (entries[i] && entries[i].name && entries[i].name.includes('googlevideo.com/videoplayback')) {
-            reportAudioStreamUrl(entries[i].name);
+            inspectAudioUrl(entries[i].name);
           }
         }
       } catch (_) {}
 
       const player = document.querySelector('.html5-video-player');
       const v = document.querySelector('video');
+      const vid = currentVideoId();
       const isAd = player && (player.classList.contains('ad-showing') || player.classList.contains('ad-interrupting'));
       if (isAd && v) {
         adsBlocked++;
@@ -363,9 +510,15 @@ pub const STAGE_ADBLOCK_AND_CAPTURE_JS: &str = r#"
         if (isFinite(v.duration) && v.duration > 0) v.currentTime = v.duration;
         const skip = document.querySelector('.ytp-skip-ad-button, .ytp-ad-skip-button, .ytp-ad-skip-button-modern');
         if (skip) skip.click();
-      } else if (v && captureWanted) {
+      } else if (v && captureWanted && !completedVids.has(vid)) {
         applyAudioRouting();
-        if (v.paused && currentVideoId()) {
+        // Always ensure unmuted full volume into ScriptProcessorNode (speaker bleed is impossible because muteGain=0.0!)
+        if (v.muted) v.muted = false;
+        if (v.volume < 0.99) v.volume = 1.0;
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        if (v.paused && vid) {
           v.play().catch(() => {});
         }
       }
@@ -396,7 +549,7 @@ pub const STAGE_ADBLOCK_AND_CAPTURE_JS: &str = r#"
         current_time: v && isFinite(v.currentTime) ? v.currentTime : 0,
         duration: v && isFinite(v.duration) ? v.duration : 0,
         paused: v ? v.paused : true,
-        capture_active: !!(captureWanted && activeSource && v && !v.paused),
+        capture_active: !!(captureWanted && activeSource && v && !v.paused && !downloadingVids.has(vid) && !completedVids.has(vid)),
         drm_protected: false,
         logged_in: ytLoggedIn,
         ads_blocked_script: adsBlocked

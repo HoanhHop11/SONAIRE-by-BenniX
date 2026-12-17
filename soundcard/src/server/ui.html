@@ -3107,9 +3107,9 @@ function renderProvenance(prov) {
   const seal = document.getElementById('hallmarkSeal');
   if (seal) seal.textContent = prov.seal_code || 'BNX-VERIFIED';
   const ed = document.getElementById('hallmarkEdition');
-  if (ed) ed.textContent = `${(prov.edition || 'EDITION 3.3').toUpperCase()} · v${prov.version || '3.3.0'}`;
+  if (ed) ed.textContent = `${(prov.edition || 'EDITION 3.3').toUpperCase()} · v${prov.version || '3.3.1'}`;
   const sv = document.getElementById('sigVersion');
-  if (sv) sv.textContent = `${prov.full_name || 'SONAIRE by BenniX'} (v${prov.version || '3.3.0'})`;
+  if (sv) sv.textContent = `${prov.full_name || 'SONAIRE by BenniX'} (v${prov.version || '3.3.1'})`;
   const sc = document.getElementById('sigSealCode');
   if (sc) sc.textContent = prov.seal_code || 'BNX-VERIFIED';
   const sp = document.getElementById('sigPublisher');
@@ -3873,11 +3873,16 @@ function connectWs() {
       if (prevLoaded !== d.karaoke.loaded) updateDockVisibility();
 
       if (doTextTick) {
+        const customStatus = (d.karaoke.stem_engine_label && d.karaoke.stem_engine_label.startsWith('Đang '))
+          ? d.karaoke.stem_engine_label : '';
         const sepMsg = d.karaoke.separating
-          ? `Đang tách lời MDX-Net ${Math.round(d.karaoke.separate_progress * 100)}%`
+          ? (customStatus || `Đang tách lời MDX-Net ${Math.round(d.karaoke.separate_progress * 100)}%`)
           : (d.karaoke.has_stems ? (d.karaoke.stem_engine_label || '● Beat Studio MDX-Net sẵn sàng') : 'Studio MDX-Net sẵn sàng');
         setText('kSepInfo', sepMsg);
         setText('stageSepProgressTxt', sepMsg);
+        if (d.karaoke.separating && !d.karaoke.loaded && customStatus) {
+          setText('lyricsTrackArtist', customStatus);
+        }
       }
 
       const va = d.karaoke.vocal_analysis;

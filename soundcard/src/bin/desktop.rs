@@ -36,6 +36,17 @@ const TRAY_RGBA_64: &[u8] = include_bytes!("../../assets/tray_64.rgba");
 const TRAY_GUID: u128 = 0x50AA_1E26_BE11_1CA0_B3AA_1C50_AA1E_2026;
 const DEFAULT_PORT: u16 = 7890;
 
+fn resolve_port() -> (u16, bool) {
+    if let Ok(v) = std::env::var("SONAIRE_PORT") {
+        if let Ok(p) = v.trim().parse::<u16>() {
+            if p >= 1024 {
+                return (p, true);
+            }
+        }
+    }
+    (DEFAULT_PORT, false)
+}
+
 /// Identical lean Chromium arguments shared by main console & ephemeral stage WebView so Edge WebView2
 /// ALWAYS reuses ONE single Browser/GPU/Network environment with tight cache & renderer process caps.
 #[cfg(target_os = "windows")]
@@ -216,10 +227,12 @@ fn ensure_stage_webview<'a>(
 
         if let Ok(swv) = builder
             .with_url("about:blank")
-            .with_visible(false)
+            // Position OFF-SCREEN ACTIVE (-3200, -3200) with visible=true so Chromium NEVER throttles
+            // YouTube <video> autoplay, fetch, or AudioContext while staying 100% invisible to the user!
+            .with_visible(true)
             .with_bounds(WryRect {
-                position: WryLogicalPosition::new(16.0, 140.0).into(),
-                size: WryLogicalSize::new(720.0, 520.0).into(),
+                position: WryLogicalPosition::new(-3200.0, -3200.0).into(),
+                size: WryLogicalSize::new(640.0, 360.0).into(),
             })
             .with_initialization_script(STAGE_ADBLOCK_AND_CAPTURE_JS)
             .with_ipc_handler(move |req| {
@@ -264,6 +277,68 @@ fn handle_stage_ipc(
     proxy: &EventLoopProxy<UserEvent>,
     msg: &str,
 ) {
+    if let Some(json_str) = msg.strip_prefix("DLPROG:") {
+        if let Ok(val) = serde_json::from_str::<serde_json::Value>(json_str) {
+            let pct = val.get("pct").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
+            let text = val.get("msg").and_then(|v| v.as_str()).unwrap_or("");
+            soundcard.set_stage_download_progress(pct, text);
+        }
+        return;
+    }
+
+    if let Some(json_str) = msg.strip_prefix("AFILE_START:") {
+        if let Ok(val) = serde_json::from_str::<serde_json::Value>(json_str) {
+            let vid = val.get("video_id").and_then(|v| v.as_str()).unwrap_or("");
+            let ext = val.get("ext").and_then(|v| v.as_str()).unwrap_or("m4a");
+            soundcard.begin_stage_audio_upload(vid, ext, 48_000, 2);
+        }
+        return;
+    }
+
+    if let Some(rest) = msg.strip_prefix("AFILE_CHUNK:") {
+        if let Some((vid, b64)) = rest.split_once(':') {
+            if let Ok(bytes) = base64::engine::general_purpose::STANDARD.decode(b64) {
+                soundcard.append_stage_audio_chunk(vid, &bytes);
+            }
+        }
+        return;
+    }
+
+    if let Some(vid) = msg.strip_prefix("AFILE_END:") {
+        let p_done = proxy.clone();
+        soundcard.finish_stage_audio_upload(vid.trim().to_string(), move || {
+            let _ = p_done.send_event(UserEvent::AppCmd(AppControlCmd::StageDestroy));
+        });
+        return;
+    }
+
+    if let Some(json_str) = msg.strip_prefix("APCM_START:") {
+        if let Ok(val) = serde_json::from_str::<serde_json::Value>(json_str) {
+            let vid = val.get("video_id").and_then(|v| v.as_str()).unwrap_or("");
+            let sr = val.get("sample_rate").and_then(|v| v.as_u64()).unwrap_or(48_000) as u32;
+            let ch = val.get("channels").and_then(|v| v.as_u64()).unwrap_or(2) as u16;
+            soundcard.begin_stage_audio_upload(vid, "pcm16", sr, ch);
+        }
+        return;
+    }
+
+    if let Some(rest) = msg.strip_prefix("APCM_CHUNK:") {
+        if let Some((vid, b64)) = rest.split_once(':') {
+            if let Ok(bytes) = base64::engine::general_purpose::STANDARD.decode(b64) {
+                soundcard.append_stage_audio_chunk(vid, &bytes);
+            }
+        }
+        return;
+    }
+
+    if let Some(vid) = msg.strip_prefix("APCM_END:") {
+        let p_done = proxy.clone();
+        soundcard.finish_stage_audio_upload(vid.trim().to_string(), move || {
+            let _ = p_done.send_event(UserEvent::AppCmd(AppControlCmd::StageDestroy));
+        });
+        return;
+    }
+
     if let Some(json_str) = msg.strip_prefix("AURL:") {
         if let Ok(val) = serde_json::from_str::<serde_json::Value>(json_str) {
             let vid = val.get("video_id").and_then(|v| v.as_str()).unwrap_or("").to_string();
@@ -333,9 +408,10 @@ fn handle_stage_ipc(
 
 fn main() {
     let start_minimized = std::env::args().any(|a| a == "--minimized" || a == "--background");
+    let (bind_port, custom_port) = resolve_port();
 
-    // If an instance is already running in the tray, restore its window instead of duplicating
-    if try_wake_existing_instance(start_minimized) {
+    // If an instance is already running in the tray on default port, restore its window instead of duplicating
+    if !custom_port && try_wake_existing_instance(start_minimized) {
         return;
     }
 
@@ -376,7 +452,7 @@ fn main() {
 
             let listener = match tokio::net::TcpListener::bind(SocketAddr::from((
                 [127, 0, 0, 1],
-                DEFAULT_PORT,
+                bind_port,
             )))
             .await
             {
@@ -385,7 +461,7 @@ fn main() {
                     .await
                     .expect("Failed to bind local soundcard console port"),
             };
-            let port = listener.local_addr().map(|a| a.port()).unwrap_or(DEFAULT_PORT);
+            let port = listener.local_addr().map(|a| a.port()).unwrap_or(bind_port);
             let _ = ready_tx.send((port, Arc::clone(&soundcard)));
             let _ = axum::serve(listener, app).await;
         });
@@ -634,7 +710,11 @@ fn main() {
                             let _ = swv.set_visible(true);
                         }
                     } else if let Some(ref swv) = stage_webview {
-                        let _ = swv.set_visible(false);
+                        // Keep off-screen active instead of put_IsVisible(FALSE) so background capture never freezes
+                        let _ = swv.set_bounds(WryRect {
+                            position: WryLogicalPosition::new(-3200.0, -3200.0).into(),
+                            size: WryLogicalSize::new(640.0, 360.0).into(),
+                        });
                     }
                 }
                 AppControlCmd::StageSetCapture(enable) => {

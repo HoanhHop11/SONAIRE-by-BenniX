@@ -508,9 +508,8 @@ async fn play_youtube_song(
     }
     st.rt.clear_stage_audio();
 
-    // Fast path: if this track's M4A was already cached locally, destroy any stage WebView & run pure Rust MDX-Net!
-    let cached = st.rt.youtube_cache_path(&vid);
-    if cached.is_file() {
+    // Fast path: if this track was already cached locally (`.m4a` or `.wav`), destroy stage WebView & run pure Rust MDX-Net!
+    if let Some(cached) = st.rt.find_cached_youtube_track(&vid) {
         st.emit(AppControlCmd::StageDestroy);
         let rt_bg = Arc::clone(&st.rt);
         let t_opt = if title.is_empty() { None } else { Some(title.clone()) };
@@ -530,9 +529,10 @@ async fn play_youtube_song(
         }
     }
 
-    // Otherwise navigate the HIDDEN background WebView2 (visible stays FALSE — zero raw YouTube UI!)
-    // so Chromium captures the authenticated M4A audio stream cleanly for Studio MDX-Net separation.
-    let watch_url = format!("https://music.youtube.com/watch?v={}", vid);
+    // Navigate ephemeral off-screen active WebView2 to regular YouTube watch page (supports 100% of MVs, PBN, Bolero & YTM!)
+    // In-browser authenticated fetch downloads full audio with genuine PO Token (0% 403), then destroys WebView immediately!
+    let watch_url = format!("https://www.youtube.com/watch?v={}&autoplay=1", vid);
+    st.rt.set_stage_download_progress(0.05, "Đang kết nối luồng âm thanh YouTube...");
     if let Ok(mut ks) = st.rt.karaoke_status.write() {
         ks.separating = true;
         ks.separate_progress = 0.05;

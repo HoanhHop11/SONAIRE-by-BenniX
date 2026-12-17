@@ -195,6 +195,14 @@ pub fn parse_artist_and_title(raw_query: &str, artist_hint: Option<&str>) -> (St
         .map(|a| strip_channel_noise(a))
         .filter(|a| !a.is_empty());
 
+    // Strip common TV/Show prefixes like "PBN 112 | ", "Paris By Night 112 - ", "Asia 78 | "
+    if let Some((first, rest)) = pre.split_once(" | ") {
+        let fl = first.trim().to_lowercase();
+        if fl.starts_with("pbn ") || fl.starts_with("paris by night") || fl.starts_with("asia ") {
+            pre = rest.trim().to_string();
+        }
+    }
+
     // Try splitting on ` - `, ` – `, ` — `, or ` | `
     for sep in [" - ", " – ", " — ", " | "] {
         if let Some((left_raw, right_raw)) = pre.split_once(sep) {
@@ -1621,6 +1629,13 @@ mod tests {
         assert_eq!(title, "Cột Mốc Thời Gian");
         assert_eq!(artist, "Winno");
         assert_eq!(fold_vietnamese_ascii("Cột Mốc Thời Gian"), "Cot Moc Thoi Gian");
+
+        let (pbn_title, pbn_artist, _) = parse_artist_and_title(
+            "PBN 112 | Thái Châu - Bài Thánh Ca Buồn",
+            Some("Thuy Nga"),
+        );
+        assert_eq!(pbn_title, "Bài Thánh Ca Buồn");
+        assert_eq!(pbn_artist, "Thái Châu");
     }
 
     #[test]

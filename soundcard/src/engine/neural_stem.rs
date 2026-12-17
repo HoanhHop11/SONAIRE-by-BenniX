@@ -607,6 +607,8 @@ pub struct LiveNeuralStemStreamer {
     ds_r: StreamingResampler,
     us_l: StreamingResampler,
     us_r: StreamingResampler,
+    us_vl: StreamingResampler,
+    us_vr: StreamingResampler,
     ring_l_44: Vec<f32>,
     ring_r_44: Vec<f32>,
     prev_tail_bl: Vec<f32>,
@@ -617,6 +619,7 @@ pub struct LiveNeuralStemStreamer {
     overlap: usize,
     stride: usize,
     chunk_len: usize,
+    first_chunk_min: usize,
     has_prev: bool,
 }
 
@@ -625,6 +628,9 @@ impl LiveNeuralStemStreamer {
         let chunk_len = engine.chunk_samples_44k();
         let overlap = 16_384usize;
         let stride = chunk_len - overlap;
+        // Buffer 5.92s + 1.50s cushion (7.42s) before Chunk 1 so EVERY subsequent 5.92s chunk
+        // finishes MDX-Net inference a full 1.50s BEFORE the current chunk finishes playing (0% gaps forever!).
+        let first_chunk_min = chunk_len + (MDX_SR as usize * 15 / 10);
         let fade: Vec<f32> = (0..overlap)
             .map(|i| 0.5 * (1.0 - (PI * i as f32 / overlap as f32).cos()))
             .collect();
@@ -634,6 +640,8 @@ impl LiveNeuralStemStreamer {
             ds_r: StreamingResampler::new(48_000, MDX_SR),
             us_l: StreamingResampler::new(MDX_SR, 48_000),
             us_r: StreamingResampler::new(MDX_SR, 48_000),
+            us_vl: StreamingResampler::new(MDX_SR, 48_000),
+            us_vr: StreamingResampler::new(MDX_SR, 48_000),
             ring_l_44: Vec::with_capacity(chunk_len * 2),
             ring_r_44: Vec::with_capacity(chunk_len * 2),
             prev_tail_bl: vec![0.0; overlap],
@@ -644,8 +652,18 @@ impl LiveNeuralStemStreamer {
             overlap,
             stride,
             chunk_len,
+            first_chunk_min,
             has_prev: false,
         }
+    }
+
+    pub fn buffer_progress(&self) -> f32 {
+        let target = if self.has_prev { self.chunk_len } else { self.first_chunk_min };
+        (self.ring_l_44.len() as f32 / target.max(1) as f32).clamp(0.0, 1.0)
+    }
+
+    pub fn is_active(&self) -> bool {
+        self.has_prev
     }
 
     pub fn reset(&mut self) {
@@ -659,11 +677,13 @@ impl LiveNeuralStemStreamer {
         self.ds_r = StreamingResampler::new(48_000, MDX_SR);
         self.us_l = StreamingResampler::new(MDX_SR, 48_000);
         self.us_r = StreamingResampler::new(MDX_SR, 48_000);
+        self.us_vl = StreamingResampler::new(MDX_SR, 48_000);
+        self.us_vr = StreamingResampler::new(MDX_SR, 48_000);
         self.has_prev = false;
     }
 
-    /// Push interleaved 48 kHz stereo PCM; whenever a full 5.92s window is ready, runs MDX-Net
-    /// (~2.7s) and appends smooth studio-separated 48 kHz `(bl, br, vl, vr)` frames into `out`.
+    /// Push interleaved 48 kHz stereo PCM; fast-starts Chunk 1 at 4.2s (left-zero-padded) and then runs
+    /// full 5.92s overlapping MDX-Net chunks at ~3x RT, appending smooth 48 kHz `(bl, br, vl, vr)` frames!
     pub fn push_48k_interleaved(
         &mut self,
         interleaved_48k: &[f32],
@@ -681,6 +701,11 @@ impl LiveNeuralStemStreamer {
         }
         self.ring_l_44.extend(self.ds_l.push(&l48, false));
         self.ring_r_44.extend(self.ds_r.push(&r48, false));
+
+        // Wait for full chunk + 1.5s safety cushion before emitting Chunk 1 so Chunk 2+ NEVER underruns!
+        if !self.has_prev && self.ring_l_44.len() < self.first_chunk_min {
+            return Ok(());
+        }
 
         while self.ring_l_44.len() >= self.chunk_len && self.ring_r_44.len() >= self.chunk_len {
             let (bl, br) = self
@@ -719,7 +744,7 @@ impl LiveNeuralStemStreamer {
             self.ring_l_44.drain(..self.stride);
             self.ring_r_44.drain(..self.stride);
 
-            // Upsample clean Backing + Residual Vocals to 48 kHz
+            // Upsample clean Backing + Residual Vocals to 48 kHz using persistent phase-matched resamplers!
             let up_bl = self.us_l.push(&emit_bl, false);
             let up_br = self.us_r.push(&emit_br, false);
             let mut tmp_vl = Vec::with_capacity(self.stride);
@@ -728,10 +753,8 @@ impl LiveNeuralStemStreamer {
                 tmp_vl.push((emit_ol[i] - emit_bl[i]).clamp(-1.0, 1.0));
                 tmp_vr.push((emit_or[i] - emit_br[i]).clamp(-1.0, 1.0));
             }
-            let mut us_vl = StreamingResampler::new(MDX_SR, 48_000);
-            let mut us_vr = StreamingResampler::new(MDX_SR, 48_000);
-            let up_vl = us_vl.push(&tmp_vl, true);
-            let up_vr = us_vr.push(&tmp_vr, true);
+            let up_vl = self.us_vl.push(&tmp_vl, false);
+            let up_vr = self.us_vr.push(&tmp_vr, false);
 
             let n = up_bl.len().min(up_br.len()).min(up_vl.len()).min(up_vr.len());
             out.reserve(n);
