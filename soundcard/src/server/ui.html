@@ -1309,7 +1309,7 @@
       <div class="pop-tray-box">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
           <span style="font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px"><span data-sf="refresh" class="sf-sm"></span> Cập nhật tự động OTA</span>
-          <span class="badge blue" id="popUpdBadge">v4.6.0</span>
+          <span class="badge blue" id="popUpdBadge">v4.7.0</span>
         </div>
         <div style="font-size:11px;color:var(--text-2);line-height:1.4" id="popUpdMsg">Tự kiểm tra qua Tailscale Funnel</div>
         <div style="display:flex;gap:6px">
@@ -1351,7 +1351,7 @@
     <div style="min-width:0">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
         <strong style="font-size:13px;color:var(--text)" id="otaBannerTitle">Có bản cập nhật SONAIRE mới!</strong>
-        <span class="badge amber" id="otaBannerVer">v4.6.0 → v4.6.1</span>
+        <span class="badge amber" id="otaBannerVer">v4.7.0 → v4.7.1</span>
         <span class="badge green">SHA-256 Verified · Tailscale Funnel</span>
       </div>
       <div style="font-size:11.5px;color:var(--text-2);margin-top:2px" id="otaBannerDesc">Tải tự động, xác thực chữ ký BenniX và tự nâng cấp không cần gõ lệnh.</div>
@@ -1999,7 +1999,7 @@
       <div class="col">
         <div class="card compact" id="autotuneCard">
           <div class="card-hd">
-            <div class="card-title"><span data-sf="sparkles"></span> Studio Auto-Tune (US-UK)</div>
+            <div class="card-title"><span data-sf="sparkles"></span> Studio Auto-Tune (US-UK) <span class="badge green" id="proAtSpkBadge" style="display:none;font-size:9.5px;padding:1px 6px;margin-left:4px" title="Chế độ Loa Ngoài: Lọc 95-900Hz & chống nhiễu nhạc loa vào bộ dò cao độ">🛡 Loa Ngoài</span></div>
             <label class="apple-sw amber"><input type="checkbox" id="p_autotune_enabled" onchange="pushParams()"><span class="apple-track"></span></label>
           </div>
           <div class="at-meter-box">
@@ -2153,7 +2153,7 @@
     </div>
     <div class="hallmark-rule" aria-hidden="true"></div>
     <div class="hallmark-right">
-      <span id="hallmarkEdition">EDITION 4.6</span>
+      <span id="hallmarkEdition">EDITION 4.7</span>
       <span class="hallmark-seal" id="hallmarkSeal">BNX-VERIFIED</span>
     </div>
   </div>
@@ -2187,7 +2187,7 @@
     <div class="sig-ledger">
       <div class="sig-cell">
         <div class="sig-k">Phiên bản sản phẩm</div>
-        <div class="sig-v" id="sigVersion">SONAIRE · Edition 4.6</div>
+        <div class="sig-v" id="sigVersion">SONAIRE · Edition 4.7</div>
       </div>
       <div class="sig-cell">
         <div class="sig-k">Trạng thái xác thực</div>
@@ -2369,7 +2369,7 @@
           <div>• Tắt cửa sổ là mất tiếng; hay phải nghe quảng cáo YouTube khi hát.</div>
         </div>
         <div class="tour-cmp-box sonaire">
-          <strong style="color:var(--gold-hi);font-size:13px">SONAIRE by BenniX (Edition 4.6)</strong>
+          <strong style="color:var(--gold-hi);font-size:13px">SONAIRE by BenniX (Edition 4.7)</strong>
           <div><b>✓ Giữ nguyên nhạc tính 48 kHz:</b> Lõi MMSE-LSA + Dereverb + 4-Band EQ, De-Esser, Tube Warmth chuẩn phòng thu.</div>
           <div><b>✓ Siêu nhẹ 100% thuần Rust:</b> ~9 MB RAM khi chạy ngầm, &lt;0.5% CPU, <b>0% GPU VRAM</b>, độ trễ <b>10 ms</b>.</div>
           <div><b>✓ Bảo mật 100% Offline:</b> Giọng nói xử lý nội bộ trên máy, tuyệt đối không gửi lên mây.</div>
@@ -2491,7 +2491,7 @@
 
     <div class="tour-footer">
       <button class="action-btn" id="btnTourPrev" onclick="stepTour(-1)" style="visibility:hidden">← Quay lại</button>
-      <span style="font-size:11px;color:var(--text-3)">SONAIRE by BenniX · Edition 4.6 · All Rights Reserved</span>
+      <span style="font-size:11px;color:var(--text-3)">SONAIRE by BenniX · Edition 4.7 · All Rights Reserved</span>
       <button class="action-btn gold" id="btnTourNext" onclick="stepTour(1)">Tiếp theo →</button>
     </div>
   </div>
@@ -3798,9 +3798,9 @@ function renderProvenance(prov) {
   const seal = document.getElementById('hallmarkSeal');
   if (seal) seal.textContent = prov.seal_code || 'BNX-VERIFIED';
   const ed = document.getElementById('hallmarkEdition');
-  if (ed) ed.textContent = `${(prov.edition || 'EDITION 4.6').toUpperCase()} · v${prov.version || '4.6.0'}`;
+  if (ed) ed.textContent = `${(prov.edition || 'EDITION 4.7').toUpperCase()} · v${prov.version || '4.7.0'}`;
   const sv = document.getElementById('sigVersion');
-  if (sv) sv.textContent = `${prov.full_name || 'SONAIRE by BenniX'} (v${prov.version || '4.6.0'})`;
+  if (sv) sv.textContent = `${prov.full_name || 'SONAIRE by BenniX'} (v${prov.version || '4.7.0'})`;
   const sc = document.getElementById('sigSealCode');
   if (sc) sc.textContent = prov.seal_code || 'BNX-VERIFIED';
   const sp = document.getElementById('sigPublisher');
@@ -4275,6 +4275,8 @@ function syncAutoTuneControls(p) {
   const styleKey = detectAutoTuneStyleKey(p);
   const card = document.getElementById('autotuneCard');
   if (card) card.classList.toggle('at-card-on', on);
+  const spkBadge = document.getElementById('proAtSpkBadge');
+  if (spkBadge) spkBadge.style.display = (p.speaker_mode || p.feedback_enabled) ? 'inline-flex' : 'none';
 
   const sChk = document.getElementById('s_autotune_enabled');
   if (sChk) sChk.checked = on;

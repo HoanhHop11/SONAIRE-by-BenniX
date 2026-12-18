@@ -9,7 +9,7 @@ use serde::Serialize;
 
 pub const PRODUCT_NAME: &str = "SONAIRE";
 pub const PRODUCT_FULL_NAME: &str = "SONAIRE by BenniX";
-pub const EDITION: &str = "Edition 4.6";
+pub const EDITION: &str = "Edition 4.7";
 pub const AUTHOR: &str = "BenniX";
 pub const PUBLISHER: &str = "BenniX Acoustic Labs";
 pub const COPYRIGHT: &str = "© 2026 BenniX Acoustic Labs. All Rights Reserved. Crafted & Signed by BenniX.";

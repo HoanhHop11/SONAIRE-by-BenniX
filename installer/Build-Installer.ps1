@@ -1,4 +1,4 @@
-﻿# Stage ultra-light 100% Native Rust SONAIRE by BenniX v4.6.0 payload (Zero external ML runtime!) and compile Windows Setup .exe with Inno Setup 6
+﻿# Stage ultra-light 100% Native Rust SONAIRE by BenniX v4.7.0 payload (Zero external ML runtime!) and compile Windows Setup .exe with Inno Setup 6
 # Copyright (c) 2026 BenniX Acoustic Labs. All Rights Reserved.
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
@@ -7,7 +7,7 @@ $root = Split-Path -Parent $PSScriptRoot
 $payload = Join-Path $root "dist\payload"
 $relDir = Join-Path $root "soundcard\target\release"
 
-Write-Host "=== 1. STAGING PURE RUST SONAIRE by BenniX v4.6.0 PAYLOAD ===" -ForegroundColor Cyan
+Write-Host "=== 1. STAGING PURE RUST SONAIRE by BenniX v4.7.0 PAYLOAD ===" -ForegroundColor Cyan
 # Stop any OTA server running out of dist\payload so staging never hits a file lock
 Get-CimInstance Win32_Process -Filter "Name='sonaire-cli.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.ExecutablePath -like "$payload*" } | ForEach-Object {
     Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue
@@ -162,7 +162,7 @@ if ($isAdmin) {
 
 # Proprietary All Rights Reserved License Notice displayed in Setup Wizard
 @"
-SONAIRE by BenniX — Edition 4.6 (v4.6.0)
+SONAIRE by BenniX — Edition 4.7 (v4.7.0)
 PROPRIETARY SOFTWARE LICENSE — ALL RIGHTS RESERVED
 ==================================================
 Copyright (c) 2026 BenniX (BenniX Acoustic Labs). All Rights Reserved.
@@ -207,7 +207,7 @@ if (-not $iscc) {
 & $iscc "$root\installer\SONAIRE.iss"
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-$appVersion = "4.6.0"
+$appVersion = "4.7.0"
 $setupFileName = "SONAIRE-by-BenniX-Setup-$appVersion-x64.exe"
 $setupExe = Join-Path $root "dist\$setupFileName"
 if (Test-Path $setupExe) {
@@ -230,7 +230,7 @@ if (Test-Path $setupExe) {
         author          = "BenniX"
         channel         = "stable"
         version         = $appVersion
-        edition         = "Edition 4.6"
+        edition         = "Edition 4.7"
         released_at     = (Get-Date).ToString("yyyy-MM-ddTHH:mm:sszzz")
         filename        = $setupFileName
         download_url    = "https://$funnelHost/sonaire-updates/downloads/$setupFileName"
@@ -238,16 +238,16 @@ if (Test-Path $setupExe) {
         sha256          = $hash
         provenance_seal = "BENNIX-ACOUSTIC-LABS-ALL-RIGHTS-RESERVED"
         notes           = @(
-            "Edition 4.6 Studio Karaoke Full-Mix Recording & Pro Vocal Overhaul: thu am Karaoke WAV 48kHz Stereo GIO DA THU DAY DU CA TIENG NHAC YOUTUBE/SPOTIFY + GIONG HAT dong bo khong vang doi (Windows WASAPI Loopback thong minh)!",
-            "Sua triet de loi click/tach khung 10ms trong SonaireCore (zero Nyquist bin c2r) + tu dong Bypass loc on hoi thoai khi hat Karaoke de giu nguyen do day, hoi tho, rung giong va dai cao Air!",
-            "Nang cap Studio Reverb len 8-Channel Modulated Hadamard FDN (4-stage diffuser + LFO khu vang ong kim loai + auto-ducking theo giong hat) + Opto/FET Hybrid RMS Vocal Compressor day giong chuan phong thu!",
-            "Chong Hu Vang So the he moi: nhan dien hoa am giong hat (khong bao gio cat nham not hat 462-778Hz!), ha dich tan Hilbert xuong +1.5Hz giu dung tong nhac & khong bao gio anh huong file thu am!"
+            "Edition 4.7 SONAIRE Studio Auto-Tune Pro v2 (Phase-Locked TD-PSOLA + Speaker-Bleed Immunity): tai thiet ke triet de dong co Auto-Tune de hat muot, trong treo va cuc dinh ngay ca khi hat Karaoke LOA NGOAI!",
+            "Sua triet de thu tu chuoi tin hieu VocalStrip: dat Auto-Tune CHAY TRUOC Chong Hu Hilbert, EQ va Compressor — khong bao gio bi dich tan Hilbert pha chu ky YIN hay bi Compressor kich tieng nhac loa ngoai vao Auto-Tune!",
+            "Theo doi moc thanh mon khoa pha 0-do lien tuc (Phase-Locked Glottal Pitch Marks) + bang tra Hann LUT + khop tre Dry/Wet dong bo — xoa bo 100% tieng meo phase, tieng ong, rung tremolo va click khi chuyen phu am!",
+            "Bo loc Sidechain 95-900 Hz + Theo doi san nhac loa ngoai thich ung (Adaptive Speaker-Bleed Guard) + Loc trung vi 3 khung: mien nhiem voi tieng sub-bass 808 & hop am lot tu loa ngoai, bat dinh giong hat muot ma!"
         )
     }
     $manifestPath = Join-Path $root "dist\latest.json"
     [System.IO.File]::WriteAllText($manifestPath, ($manifest | ConvertTo-Json -Depth 4), [System.Text.UTF8Encoding]::new($false))
 
-    Write-Host "`nSUCCESS! SONAIRE by BenniX v4.6.0 Installer & OTA Manifest ready:" -ForegroundColor Green
+    Write-Host "`nSUCCESS! SONAIRE by BenniX v4.7.0 Installer & OTA Manifest ready:" -ForegroundColor Green
     Write-Host "  File     : $setupExe"
     Write-Host ("  Size     : {0:N2} MB" -f $sz)
     Write-Host "  SHA256   : $hash"

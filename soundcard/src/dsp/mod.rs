@@ -664,6 +664,24 @@ impl VocalStrip {
             x = self.hpf.process(x);
         }
         x = self.gate.process(x, p.gate_enabled, p.gate_threshold_db, p.gate_attack_ms, p.gate_release_ms);
+        // Pro Studio Rule #1: Auto-Tune MUST run BEFORE Anti-Feedback (Hilbert shift breaks periodicity!),
+        // BEFORE Compressor (compression pumps up speaker music bleed between words!), and BEFORE EQ/Warmth!
+        if p.autotune_enabled && p.autotune_mix > 0.001 {
+            let at_cfg = AutoTuneConfig {
+                enabled: true,
+                key_root: p.autotune_key % 12,
+                scale: p.autotune_scale,
+                retune_speed_ms: p.autotune_retune_ms,
+                humanize: p.autotune_humanize,
+                formant_shift_st: p.autotune_formant_st,
+                amount: p.autotune_mix,
+                speaker_safe: p.speaker_mode || p.feedback_enabled,
+            };
+            x = self.autotune.process(x, &at_cfg);
+        }
+        if p.vocal_pitch_semitones.abs() > 0.05 {
+            x = self.pitch.process(x, p.vocal_pitch_semitones);
+        }
         if allow_anti_fb {
             x = self.anti_fb.process(
                 x,
@@ -690,21 +708,6 @@ impl VocalStrip {
             p.comp_makeup_db,
         );
         x = self.warmth.process(x, p.warmth_amount);
-        if p.autotune_enabled && p.autotune_mix > 0.001 {
-            let at_cfg = AutoTuneConfig {
-                enabled: true,
-                key_root: p.autotune_key % 12,
-                scale: p.autotune_scale,
-                retune_speed_ms: p.autotune_retune_ms,
-                humanize: p.autotune_humanize,
-                formant_shift_st: p.autotune_formant_st,
-                amount: p.autotune_mix,
-            };
-            x = self.autotune.process(x, &at_cfg);
-        }
-        if p.vocal_pitch_semitones.abs() > 0.05 {
-            x = self.pitch.process(x, p.vocal_pitch_semitones);
-        }
 
         let mut l = x;
         let mut r = x;
@@ -771,4 +774,35 @@ pub fn block_peak_rms_db(buf: &[f32]) -> (f32, f32) {
     }
     let rms = (sum_sq / (buf.len().max(1) as f32)).sqrt();
     (lin_to_db(peak), lin_to_db(rms))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn vocal_strip_runs_autotune_before_speaker_anti_feedback() {
+        let sr = 48_000.0_f32;
+        let mut strip = VocalStrip::new(sr);
+        let mut p = SoundcardParams::preset("karaoke_speaker");
+        p.autotune_enabled = true;
+        p.autotune_key = 9; // A Major
+        p.autotune_scale = AutoTuneScale::Major;
+        p.autotune_retune_ms = 8.0;
+        p.feedback_enabled = true;
+        p.feedback_shift_hz = 4.5; // Even aggressive Hilbert shift MUST NOT corrupt Auto-Tune tracking!
+        strip.sync_filters(&p);
+
+        let f_in = 440.0 * 2.0_f32.powf(-0.35 / 12.0);
+        for i in 0..16_000usize {
+            let t = i as f32 / sr;
+            let voice = 0.30 * (std::f32::consts::TAU * f_in * t).sin()
+                + 0.16 * (std::f32::consts::TAU * 2.0 * f_in * t).sin()
+                + 0.08 * (std::f32::consts::TAU * 3.0 * f_in * t).sin();
+            let _ = strip.process_vocal(voice, &p);
+        }
+        let (voiced, _det, tgt, _cents) = strip.autotune_telemetry();
+        assert!(voiced, "Auto-Tune must stay voiced even with speaker Anti-Feedback active");
+        assert_eq!(tgt, "A4", "Auto-Tune must lock onto exact A4 before Hilbert shift, got {}", tgt);
+    }
 }
