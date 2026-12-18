@@ -6,6 +6,7 @@ pub mod dynamics;
 pub mod feedback;
 pub mod fx;
 pub mod karaoke;
+pub mod key_detect;
 
 use serde::{Deserialize, Serialize};
 

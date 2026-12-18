@@ -746,6 +746,40 @@
     background: linear-gradient(135deg, #C99E60, #E5C38A) !important;
     border-color: transparent !important; color: #161413 !important; font-weight: 700 !important;
   }
+  .ak-bar {
+    background: var(--well); border: 1px solid var(--hairline); border-radius: 10px;
+    padding: 7px 9px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .ak-bar.locked { border-color: var(--gold-line); background: rgba(206, 174, 120, 0.08); }
+  .ak-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
+  .ak-meta { font-size: 10.5px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ak-search-row { display: flex; gap: 5px; align-items: center; }
+  .ak-search-row input {
+    flex: 1; min-width: 0; padding: 4px 8px; font-size: 11px; border-radius: 8px;
+    background: var(--glass); border: 1px solid var(--hairline); color: var(--text); font-family: inherit;
+  }
+  .ak-search-row input:focus { outline: none; border-color: var(--gold-line); }
+  .ak-listen-btn {
+    border: 1px solid var(--gold-line); background: var(--gold-soft); color: var(--gold-hi);
+    border-radius: 8px; padding: 4px 9px; font-size: 11px; font-weight: 600; cursor: pointer;
+    font-family: inherit; white-space: nowrap; transition: 0.16s;
+  }
+  .ak-listen-btn:hover { background: rgba(206,174,120,0.22); }
+  .ak-listen-btn.listening {
+    background: linear-gradient(135deg, #C99E60, #E5C38A) !important;
+    color: #161413 !important; border-color: transparent !important;
+    animation: akPulse 1.1s ease-in-out infinite;
+  }
+  .ak-dock-btn.locked {
+    border-color: var(--gold-line) !important; background: var(--gold-soft) !important;
+    color: var(--gold-hi) !important; font-weight: 600;
+  }
+  .ak-dock-btn.listening {
+    background: linear-gradient(135deg, #C99E60, #E5C38A) !important;
+    color: #161413 !important; border-color: transparent !important; font-weight: 700;
+    animation: akPulse 1.1s ease-in-out infinite;
+  }
+  @keyframes akPulse { 0%,100% { opacity: 1; } 50% { opacity: 0.68; } }
   .sculpt-btn {
     border: 1px solid var(--hairline-strong); background: var(--well); color: var(--text-2);
     border-radius: 12px; padding: 8px 8px; text-align: left; cursor: pointer; font-family: inherit;
@@ -1275,7 +1309,7 @@
       <div class="pop-tray-box">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
           <span style="font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px"><span data-sf="refresh" class="sf-sm"></span> Cập nhật tự động OTA</span>
-          <span class="badge blue" id="popUpdBadge">v4.4.0</span>
+          <span class="badge blue" id="popUpdBadge">v4.5.0</span>
         </div>
         <div style="font-size:11px;color:var(--text-2);line-height:1.4" id="popUpdMsg">Tự kiểm tra qua Tailscale Funnel</div>
         <div style="display:flex;gap:6px">
@@ -1317,7 +1351,7 @@
     <div style="min-width:0">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
         <strong style="font-size:13px;color:var(--text)" id="otaBannerTitle">Có bản cập nhật SONAIRE mới!</strong>
-        <span class="badge amber" id="otaBannerVer">v4.4.0 → v4.4.1</span>
+        <span class="badge amber" id="otaBannerVer">v4.5.0 → v4.5.1</span>
         <span class="badge green">SHA-256 Verified · Tailscale Funnel</span>
       </div>
       <div style="font-size:11.5px;color:var(--text-2);margin-top:2px" id="otaBannerDesc">Tải tự động, xác thực chữ ký BenniX và tự nâng cấp không cần gõ lệnh.</div>
@@ -1513,6 +1547,18 @@
                 <option value="pentatonic_major">Pentatonic Major (Dễ hát)</option>
                 <option value="pentatonic_minor">Pentatonic Minor (Trap/Soul)</option>
               </select>
+            </div>
+            <div class="ak-bar" id="simpleAutoKeyBar" style="margin-top:8px;margin-bottom:0">
+              <div class="ak-row">
+                <div style="display:flex;align-items:center;gap:6px;min-width:0">
+                  <span class="badge blue" id="simpleAutoKeyBadge" style="font-family:var(--font-mono);white-space:nowrap">♫ Auto-Key</span>
+                  <span class="ak-meta" id="simpleAutoKeyMeta">Tự dò Key + Scale khi chọn bài Karaoke</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:7px;flex-shrink:0">
+                  <label class="apple-sw amber" title="Tự động tra cứu & khóa Key + Scale theo bài hát"><input type="checkbox" id="s_autokey_enabled" checked onchange="toggleAutoKeyEnabled(this.checked)"><span class="apple-track"></span>Tự dò</label>
+                  <button type="button" class="ak-listen-btn" id="btnSimpleAutoKeyListen" onclick="listenBeatAutoKey()" title="Nghe 4 giây beat đang phát trên loa để dò chính xác Key + Scale (kể cả beat đã đổi tông)">🎧 Nghe beat 4s</button>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -1775,6 +1821,7 @@
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
           <span class="badge green" id="stageMonLatencyBadge" style="font-size:10.5px;padding:3px 8px;white-space:nowrap" title="Độ trễ thực tế từ Micro ra Loa/Tai nghe (WASAPI IAudioClient3 RAW Zero-Hop)">⚡ -- ms</span>
           <button class="chip at-dock-pill" id="btnDockAutotune" style="padding:3px 10px;font-size:11px" onclick="toggleDockAutoTune()" title="Bật/tắt US-UK Studio Auto-Tune (PSOLA giữ nguyên màu giọng)">✦ Auto-Tune</button>
+          <button class="chip ak-dock-btn" id="btnDockAutoKey" style="padding:3px 9px;font-size:11px;white-space:nowrap" onclick="listenBeatAutoKey()" title="Bấm để nghe 4 giây nhạc beat đang phát trên loa và tự khóa đúng Key + Scale vào Auto-Tune">♫ Dò Tone</button>
           <select id="dockAutotuneStyle" onchange="applyAutoTuneStyle(this.value)" style="display:none;width:auto;padding:2px 7px;font-size:10.5px;border-radius:999px;border-color:var(--gold-line)" title="Chọn chất Auto-Tune US-UK">
             <option value="usuk_pop">Pop US-UK</option>
             <option value="hard_trap">Hard Trap</option>
@@ -1971,14 +2018,29 @@
             <button type="button" class="at-style-btn" id="p_at_nat" onclick="applyAutoTuneStyle('natural')" title="38 ms · Giữ rung giọng tự nhiên cho Ballad/Bolero">Tự nhiên</button>
             <button type="button" class="at-style-btn" id="p_at_deep" onclick="applyAutoTuneStyle('deep_rnb')" title="12 ms + Throat -2 st · Drake / SZA Dark R&amp;B">Deep R&amp;B</button>
           </div>
+          <div class="ak-bar" id="proAutoKeyBar">
+            <div class="ak-row">
+              <div style="display:flex;align-items:center;gap:6px;min-width:0">
+                <span style="font-size:11px;font-weight:700;color:var(--gold-hi);white-space:nowrap">♫ Auto-Key Pro</span>
+                <span class="badge blue" id="proAutoKeyBadge" style="font-family:var(--font-mono);font-size:10px;padding:2px 7px">Sẵn sàng</span>
+              </div>
+              <label class="apple-sw amber" title="Tự động tra cứu Key + Scale khi chọn bài & đồng bộ khi nâng/hạ tông beat"><input type="checkbox" id="p_autokey_enabled" checked onchange="toggleAutoKeyEnabled(this.checked)"><span class="apple-track"></span>Tự dò</label>
+            </div>
+            <div class="ak-meta" id="proAutoKeyMeta">Fallback 5 tầng · Khóa đồng bộ ±6 st theo Tông Beat</div>
+            <div class="ak-search-row">
+              <input type="text" id="proAutoKeyQuery" placeholder="Tra tone bài hát (vd: Cắt Đôi Nỗi Sầu)..." onkeydown="if(event.key==='Enter')manualLookupAutoKey()">
+              <button type="button" class="chip" style="padding:4px 8px;font-size:10.5px;white-space:nowrap" onclick="manualLookupAutoKey()">Tra</button>
+              <button type="button" class="ak-listen-btn" id="btnProAutoKeyListen" onclick="listenBeatAutoKey()" title="Nghe 4 giây beat đang phát trên loa Windows (WASAPI Loopback)">🎧 4s</button>
+            </div>
+          </div>
           <div style="display:grid;grid-template-columns:1fr 1.35fr;gap:6px;margin-bottom:9px">
-            <select id="p_autotune_key" onchange="pushParams()" style="padding:5px 7px;font-size:11px">
+            <select id="p_autotune_key" onchange="onProAutoTuneKeyScale()" style="padding:5px 7px;font-size:11px">
               <option value="0">Key: C</option><option value="1">Key: C# / Db</option><option value="2">Key: D</option>
               <option value="3">Key: D# / Eb</option><option value="4">Key: E</option><option value="5">Key: F</option>
               <option value="6">Key: F# / Gb</option><option value="7">Key: G</option><option value="8">Key: G# / Ab</option>
               <option value="9">Key: A</option><option value="10">Key: A# / Bb</option><option value="11">Key: B</option>
             </select>
-            <select id="p_autotune_scale" onchange="pushParams()" style="padding:5px 7px;font-size:11px">
+            <select id="p_autotune_scale" onchange="onProAutoTuneKeyScale()" style="padding:5px 7px;font-size:11px">
               <option value="chromatic">Chromatic (Tất cả)</option>
               <option value="minor">Minor (Trap/R&amp;B)</option>
               <option value="major">Major (Pop/Ballad)</option>
@@ -2090,7 +2152,7 @@
     </div>
     <div class="hallmark-rule" aria-hidden="true"></div>
     <div class="hallmark-right">
-      <span id="hallmarkEdition">EDITION 4.4</span>
+      <span id="hallmarkEdition">EDITION 4.5</span>
       <span class="hallmark-seal" id="hallmarkSeal">BNX-VERIFIED</span>
     </div>
   </div>
@@ -2124,7 +2186,7 @@
     <div class="sig-ledger">
       <div class="sig-cell">
         <div class="sig-k">Phiên bản sản phẩm</div>
-        <div class="sig-v" id="sigVersion">SONAIRE · Edition 4.4</div>
+        <div class="sig-v" id="sigVersion">SONAIRE · Edition 4.5</div>
       </div>
       <div class="sig-cell">
         <div class="sig-k">Trạng thái xác thực</div>
@@ -2305,7 +2367,7 @@
           <div>• Tắt cửa sổ là mất tiếng; hay phải nghe quảng cáo YouTube khi hát.</div>
         </div>
         <div class="tour-cmp-box sonaire">
-          <strong style="color:var(--gold-hi);font-size:13px">SONAIRE by BenniX (Edition 4.4)</strong>
+          <strong style="color:var(--gold-hi);font-size:13px">SONAIRE by BenniX (Edition 4.5)</strong>
           <div><b>✓ Giữ nguyên nhạc tính 48 kHz:</b> Lõi MMSE-LSA + Dereverb + 4-Band EQ, De-Esser, Tube Warmth chuẩn phòng thu.</div>
           <div><b>✓ Siêu nhẹ 100% thuần Rust:</b> ~9 MB RAM khi chạy ngầm, &lt;0.5% CPU, <b>0% GPU VRAM</b>, độ trễ <b>10 ms</b>.</div>
           <div><b>✓ Bảo mật 100% Offline:</b> Giọng nói xử lý nội bộ trên máy, tuyệt đối không gửi lên mây.</div>
@@ -2427,7 +2489,7 @@
 
     <div class="tour-footer">
       <button class="action-btn" id="btnTourPrev" onclick="stepTour(-1)" style="visibility:hidden">← Quay lại</button>
-      <span style="font-size:11px;color:var(--text-3)">SONAIRE by BenniX · Edition 4.4 · All Rights Reserved</span>
+      <span style="font-size:11px;color:var(--text-3)">SONAIRE by BenniX · Edition 4.5 · All Rights Reserved</span>
       <button class="action-btn gold" id="btnTourNext" onclick="stepTour(1)">Tiếp theo →</button>
     </div>
   </div>
@@ -2530,6 +2592,10 @@ let state = {
   cinemaKey: 0,
   cinemaTempo: 1.0,
   cinemaVol: 0.9,
+  autoKeyEnabled: localStorage.getItem('sonaire_autokey') !== '0',
+  autoKeyBase: null,
+  autoKeyListening: false,
+  autoKeySeq: 0,
   lastEndedVid: '',
   searchResults: [],
   songQueue: [],
@@ -3472,8 +3538,11 @@ async function playYoutubeCinemaTrack(item) {
   setHtml('npPlayIcon', SF_ICONS.pause);
   updateLyricsClockFromServer(0, true);
 
-  // Fetch official millisecond-synced Musixmatch / LRCLIB lyrics immediately in parallel!
+  // Fetch official millisecond-synced Musixmatch / LRCLIB lyrics & Auto-Key Pro in parallel!
   fetchAppleSingLyrics(item.title, state.lastSearchInput || '', item.duration_secs || 0, item.artist || '', item.thumbnail || '');
+  if (state.autoKeyEnabled) {
+    fetchAutoKeyForSong(item.title, state.lastSearchInput || '', false);
+  }
 
   if (!state.desktop_mode) {
     const brIf = document.getElementById('cinemaBrowserIframe');
@@ -3611,6 +3680,7 @@ function setCinemaKey(val) {
     state.params.music_key_semitones = st;
     const pEl = document.getElementById('p_music_key_semitones');
     if (pEl) pEl.value = st;
+    syncAutoKeyWithBeatTranspose();
     pushParams(true);
   }
   if (state.cinemaMode === 'youtube') stageAction('key', st);
@@ -3721,9 +3791,9 @@ function renderProvenance(prov) {
   const seal = document.getElementById('hallmarkSeal');
   if (seal) seal.textContent = prov.seal_code || 'BNX-VERIFIED';
   const ed = document.getElementById('hallmarkEdition');
-  if (ed) ed.textContent = `${(prov.edition || 'EDITION 4.4').toUpperCase()} · v${prov.version || '4.4.0'}`;
+  if (ed) ed.textContent = `${(prov.edition || 'EDITION 4.5').toUpperCase()} · v${prov.version || '4.5.0'}`;
   const sv = document.getElementById('sigVersion');
-  if (sv) sv.textContent = `${prov.full_name || 'SONAIRE by BenniX'} (v${prov.version || '4.4.0'})`;
+  if (sv) sv.textContent = `${prov.full_name || 'SONAIRE by BenniX'} (v${prov.version || '4.5.0'})`;
   const sc = document.getElementById('sigSealCode');
   if (sc) sc.textContent = prov.seal_code || 'BNX-VERIFIED';
   const sp = document.getElementById('sigPublisher');
@@ -3802,6 +3872,10 @@ async function selectActivity(presetId) {
   state.params = d.params;
   state.eq_curve = d.eq_curve;
   syncUiFromParams(d.params);
+  if (state.autoKeyEnabled && state.autoKeyBase && state.autoKeyBase.ok && state.autoKeyBase.scale !== 'chromatic') {
+    syncAutoKeyWithBeatTranspose();
+    pushParams(true);
+  }
   drawEqCurve(state.eq_curve);
   updateDockVisibility();
 }
@@ -4227,6 +4301,231 @@ function syncAutoTuneControls(p) {
     nb.className = 'badge blue';
     nb.textContent = 'OFF';
   }
+  syncAutoKeyUI();
+}
+
+/* SONAIRE Auto-Key Pro — 5-Tier Sequential Fallback + Beat Transpose Lockstep Sync */
+const NOTE_NAMES_UI = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+
+function formatAutoKeyShort(root, scale) {
+  const n = NOTE_NAMES_UI[((root || 0) % 12 + 12) % 12];
+  if (scale === 'minor') return `${n} Min`;
+  if (scale === 'major') return `${n} Maj`;
+  if (scale === 'harmonic_minor') return `${n} H.Min`;
+  if (scale === 'pentatonic_major') return `${n} P.Maj`;
+  if (scale === 'pentatonic_minor') return `${n} P.Min`;
+  return 'Chromatic';
+}
+
+function formatAutoKeyFull(root, scale) {
+  const n = NOTE_NAMES_UI[((root || 0) % 12 + 12) % 12];
+  if (scale === 'minor') return `${n} Minor`;
+  if (scale === 'major') return `${n} Major`;
+  if (scale === 'harmonic_minor') return `${n} Harm. Minor`;
+  if (scale === 'pentatonic_major') return `${n} Pent. Major`;
+  if (scale === 'pentatonic_minor') return `${n} Pent. Minor`;
+  return 'Chromatic';
+}
+
+function toggleAutoKeyEnabled(enabled) {
+  state.autoKeyEnabled = !!enabled;
+  try { localStorage.setItem('sonaire_autokey', state.autoKeyEnabled ? '1' : '0'); } catch (_) {}
+  syncAutoKeyUI();
+  if (state.autoKeyEnabled && state.autoKeyBase && state.autoKeyBase.ok) {
+    syncAutoKeyWithBeatTranspose();
+    if (state.params) pushParams(true);
+  }
+}
+
+function syncAutoKeyUI(customStatus) {
+  const pChk = document.getElementById('p_autokey_enabled');
+  if (pChk) pChk.checked = state.autoKeyEnabled;
+  const sChk = document.getElementById('s_autokey_enabled');
+  if (sChk) sChk.checked = state.autoKeyEnabled;
+
+  const proBar = document.getElementById('proAutoKeyBar');
+  const simBar = document.getElementById('simpleAutoKeyBar');
+  const proBadge = document.getElementById('proAutoKeyBadge');
+  const simBadge = document.getElementById('simpleAutoKeyBadge');
+  const proMeta = document.getElementById('proAutoKeyMeta');
+  const simMeta = document.getElementById('simpleAutoKeyMeta');
+  const dockBtn = document.getElementById('btnDockAutoKey');
+  const proListen = document.getElementById('btnProAutoKeyListen');
+  const simListen = document.getElementById('btnSimpleAutoKeyListen');
+
+  if (proListen) {
+    proListen.classList.toggle('listening', state.autoKeyListening);
+    proListen.textContent = state.autoKeyListening ? '🎧 Đang nghe...' : '🎧 4s';
+    proListen.disabled = state.autoKeyListening;
+  }
+  if (simListen) {
+    simListen.classList.toggle('listening', state.autoKeyListening);
+    simListen.textContent = state.autoKeyListening ? '🎧 Đang nghe 4s...' : '🎧 Nghe beat 4s';
+    simListen.disabled = state.autoKeyListening;
+  }
+
+  if (state.autoKeyListening) {
+    if (proBadge) { proBadge.className = 'badge amber'; proBadge.textContent = 'Đang nghe 4s...'; }
+    if (simBadge) { simBadge.className = 'badge amber'; simBadge.textContent = '🎧 Đang nghe 4s...'; }
+    if (proMeta) proMeta.textContent = 'Đang bắt tín hiệu beat từ loa (WASAPI Loopback)...';
+    if (simMeta) simMeta.textContent = 'Đang nghe trực tiếp nhạc beat đang phát trên loa...';
+    if (dockBtn) { dockBtn.classList.add('listening'); dockBtn.classList.remove('locked'); dockBtn.textContent = '🎧 Đang dò 4s...'; }
+    return;
+  }
+
+  if (customStatus) {
+    if (proBadge) { proBadge.className = 'badge blue'; proBadge.textContent = customStatus; }
+    if (simBadge) { simBadge.className = 'badge blue'; simBadge.textContent = '♫ ' + customStatus; }
+    if (dockBtn) { dockBtn.classList.remove('listening', 'locked'); dockBtn.textContent = '♫ Đang dò...'; }
+    return;
+  }
+
+  const ak = state.autoKeyBase;
+  const locked = !!(ak && ak.ok && ak.scale && ak.scale !== 'chromatic');
+  if (proBar) proBar.classList.toggle('locked', locked);
+  if (simBar) simBar.classList.toggle('locked', locked);
+
+  if (locked) {
+    const delta = state.cinemaKey - (ak.baseCinemaKey || 0);
+    const effRoot = ((ak.key_root + delta) % 12 + 12) % 12;
+    const effFull = formatAutoKeyFull(effRoot, ak.scale);
+    const effShort = formatAutoKeyShort(effRoot, ak.scale);
+    const shiftTxt = delta !== 0 ? ` (${delta > 0 ? '+' : ''}${delta}st)` : '';
+    const bpmTxt = ak.bpm ? ` · ${Math.round(ak.bpm)} BPM` : '';
+    const srcTxt = ak.source ? ` · ${ak.source}` : '';
+    const trkTxt = ak.matched_track ? ` · ${ak.matched_track}` : '';
+
+    if (proBadge) { proBadge.className = 'badge green'; proBadge.textContent = effFull + shiftTxt; }
+    if (simBadge) { simBadge.className = 'badge green'; simBadge.textContent = '♫ ' + effShort + shiftTxt; }
+    if (proMeta) proMeta.textContent = `${ak.source || 'Auto-Key'}${bpmTxt}${trkTxt}`;
+    if (simMeta) simMeta.textContent = `${effFull}${shiftTxt}${bpmTxt}${srcTxt}`;
+    if (dockBtn) {
+      dockBtn.classList.remove('listening');
+      dockBtn.classList.add('locked');
+      dockBtn.textContent = `♫ ${effShort}${shiftTxt}`;
+    }
+  } else if (ak && !ak.ok) {
+    if (proBadge) { proBadge.className = 'badge amber'; proBadge.textContent = 'Chromatic'; }
+    if (simBadge) { simBadge.className = 'badge blue'; simBadge.textContent = '♫ Chromatic'; }
+    if (proMeta) proMeta.textContent = ak.source || 'Chưa rõ tone — bấm 🎧 4s khi beat đang phát';
+    if (simMeta) simMeta.textContent = ak.source || 'Chưa rõ tone — bấm Nghe beat 4s để dò trực tiếp';
+    if (dockBtn) { dockBtn.classList.remove('listening', 'locked'); dockBtn.textContent = '♫ Dò Tone'; }
+  } else {
+    if (proBadge) { proBadge.className = 'badge blue'; proBadge.textContent = state.autoKeyEnabled ? 'Sẵn sàng' : 'Tắt tự dò'; }
+    if (simBadge) { simBadge.className = 'badge blue'; simBadge.textContent = '♫ Auto-Key'; }
+    if (proMeta) proMeta.textContent = 'Fallback 5 tầng · Khóa đồng bộ ±6 st theo Tông Beat';
+    if (simMeta) simMeta.textContent = 'Tự dò Key + Scale khi chọn bài Karaoke';
+    if (dockBtn) { dockBtn.classList.remove('listening', 'locked'); dockBtn.textContent = '♫ Dò Tone'; }
+  }
+}
+
+function syncAutoKeyWithBeatTranspose() {
+  const ak = state.autoKeyBase;
+  if (!state.params || !state.autoKeyEnabled || !ak || !ak.ok || ak.scale === 'chromatic') {
+    syncAutoKeyUI();
+    return;
+  }
+  const delta = state.cinemaKey - (ak.baseCinemaKey || 0);
+  const effRoot = ((ak.key_root + delta) % 12 + 12) % 12;
+  state.params.autotune_key = effRoot;
+  state.params.autotune_scale = ak.scale;
+  const pKey = document.getElementById('p_autotune_key'); if (pKey) pKey.value = String(effRoot);
+  const pSc = document.getElementById('p_autotune_scale'); if (pSc) pSc.value = ak.scale;
+  const sKey = document.getElementById('s_autotune_key'); if (sKey) sKey.value = String(effRoot);
+  const sSc = document.getElementById('s_autotune_scale'); if (sSc) sSc.value = ak.scale;
+  syncAutoKeyUI();
+}
+
+function applyDetectedKeyResult(res, opts = {}) {
+  if (!res) return;
+  const fromLive = !!opts.fromLiveListen;
+  state.autoKeyBase = {
+    ...res,
+    baseCinemaKey: fromLive ? state.cinemaKey : 0,
+  };
+  if (state.params && (opts.force || state.autoKeyEnabled)) {
+    if (res.ok && res.scale && res.scale !== 'chromatic') {
+      const delta = fromLive ? 0 : state.cinemaKey;
+      const effRoot = ((res.key_root + delta) % 12 + 12) % 12;
+      state.params.autotune_key = effRoot;
+      state.params.autotune_scale = res.scale;
+    } else if (opts.resetChromaticOnMiss) {
+      state.params.autotune_key = 0;
+      state.params.autotune_scale = 'chromatic';
+    }
+    const pKey = document.getElementById('p_autotune_key'); if (pKey) pKey.value = String(state.params.autotune_key);
+    const pSc = document.getElementById('p_autotune_scale'); if (pSc) pSc.value = state.params.autotune_scale;
+    const sKey = document.getElementById('s_autotune_key'); if (sKey) sKey.value = String(state.params.autotune_key);
+    const sSc = document.getElementById('s_autotune_scale'); if (sSc) sSc.value = state.params.autotune_scale;
+    pushParams(true);
+  }
+  syncAutoKeyUI();
+}
+
+async function fetchAutoKeyForSong(title, rawQuery = '', force = false) {
+  const q = (title || '').trim();
+  if (!q) return;
+  const seq = ++state.autoKeySeq;
+  syncAutoKeyUI('Đang dò tone...');
+  try {
+    const url = `/api/autokey/detect?q=${encodeURIComponent(q)}&raw_query=${encodeURIComponent(rawQuery || '')}`;
+    const r = await fetch(url);
+    const d = await r.json();
+    if (seq !== state.autoKeySeq) return;
+    applyDetectedKeyResult(d, { fromLiveListen: false, force, resetChromaticOnMiss: true });
+  } catch (_) {
+    if (seq === state.autoKeySeq) {
+      state.autoKeyBase = { ok: false, scale: 'chromatic', source: 'Mất mạng — giữ Chromatic an toàn' };
+      syncAutoKeyUI();
+    }
+  }
+}
+
+function manualLookupAutoKey() {
+  const inp = document.getElementById('proAutoKeyQuery');
+  const q = (inp?.value || '').trim();
+  if (!q) {
+    if (state.activeSong?.title) fetchAutoKeyForSong(state.activeSong.title, state.lastSearchInput || '', true);
+    return;
+  }
+  fetchAutoKeyForSong(q, q, true);
+}
+
+async function listenBeatAutoKey() {
+  if (state.autoKeyListening) return;
+  state.autoKeyListening = true;
+  state.autoKeySeq++;
+  syncAutoKeyUI();
+  try {
+    const r = await fetch('/api/autokey/listen', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ duration_secs: 4.0 }),
+    });
+    const d = await r.json();
+    state.autoKeyListening = false;
+    applyDetectedKeyResult(d, { fromLiveListen: true, force: true, resetChromaticOnMiss: false });
+  } catch (_) {
+    state.autoKeyListening = false;
+    state.autoKeyBase = { ok: false, scale: 'chromatic', source: 'Lỗi nghe beat trực tiếp — thử lại sau' };
+    syncAutoKeyUI();
+  }
+}
+
+function onProAutoTuneKeyScale() {
+  if (!state.params) return;
+  const k = parseInt(document.getElementById('p_autotune_key')?.value || '0', 10) || 0;
+  const sc = document.getElementById('p_autotune_scale')?.value || 'chromatic';
+  state.autoKeyBase = {
+    ok: sc !== 'chromatic',
+    key_root: k,
+    scale: sc,
+    key_label: formatAutoKeyFull(k, sc),
+    source: 'Chọn thủ công',
+    matched_track: '',
+    baseCinemaKey: state.cinemaKey,
+  };
+  pushParams(false);
 }
 
 function toggleDockAutoTune() {
@@ -4253,12 +4552,24 @@ function toggleSimpleAutoTune(enabled) {
 
 function onSimpleAutoTuneKeyScale() {
   if (!state.params) return;
-  state.params.autotune_key = parseInt(document.getElementById('s_autotune_key')?.value || '0', 10) || 0;
-  state.params.autotune_scale = document.getElementById('s_autotune_scale')?.value || 'chromatic';
+  const k = parseInt(document.getElementById('s_autotune_key')?.value || '0', 10) || 0;
+  const sc = document.getElementById('s_autotune_scale')?.value || 'chromatic';
+  state.params.autotune_key = k;
+  state.params.autotune_scale = sc;
+  state.autoKeyBase = {
+    ok: sc !== 'chromatic',
+    key_root: k,
+    scale: sc,
+    key_label: formatAutoKeyFull(k, sc),
+    source: 'Chọn thủ công',
+    matched_track: '',
+    baseCinemaKey: state.cinemaKey,
+  };
   const pKey = document.getElementById('p_autotune_key');
   if (pKey) pKey.value = String(state.params.autotune_key);
   const pSc = document.getElementById('p_autotune_scale');
   if (pSc) pSc.value = state.params.autotune_scale;
+  syncAutoKeyUI();
   pushParams(true);
 }
 
@@ -4543,6 +4854,7 @@ async function uploadKaraokeFile(file) {
     setStageView('video');
     setCinemaVisualMode('local_video', d.track_name);
     fetchAppleSingLyrics(cleanFileTitle, '', 0, 'Video Karaoke trên máy', '');
+    if (state.autoKeyEnabled) fetchAutoKeyForSong(cleanFileTitle, '', false);
     const v = document.getElementById('localCinemaVideo');
     if (v) {
       v.src = d.stream_url;
@@ -4555,6 +4867,11 @@ async function uploadKaraokeFile(file) {
     setStageView('lyrics');
     setCinemaVisualMode('local_audio', d.track_name);
     fetchAppleSingLyrics(cleanFileTitle, '', 0, 'Beat nhạc trên máy', '');
+    if (d.detected_key && d.detected_key.ok) {
+      applyDetectedKeyResult(d.detected_key, { fromLiveListen: false, force: false });
+    } else if (state.autoKeyEnabled) {
+      fetchAutoKeyForSong(cleanFileTitle, '', false);
+    }
   }
   updateDockVisibility();
 }

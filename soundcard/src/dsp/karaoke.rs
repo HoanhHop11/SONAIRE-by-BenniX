@@ -5,6 +5,7 @@
 //! - Sample-accurate Latency-Sync Delay Line for Bus A Virtual Mic (matches SONAIRE Core 10.0 ms hop!)
 
 use std::fs::File;
+use std::io::Cursor;
 use std::path::Path;
 
 use anyhow::{Context, Result};
@@ -19,6 +20,7 @@ use symphonia::core::probe::Hint;
 
 use super::dynamics::db_to_lin;
 use super::fx::PitchShifter;
+use super::key_detect::{DetectedKeyResult, detect_key_from_pcm};
 use crate::engine::resampler::StreamingResampler;
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -259,4 +261,144 @@ pub fn decode_audio_to_48k_stereo(path: &Path) -> Result<KaraokeTrack> {
         total_frames: n,
         pcm_i16,
     })
+}
+
+/// Analyze the musical Key & Scale of an already-decoded 48 kHz stereo `KaraokeTrack` in <8 ms!
+pub fn analyze_karaoke_track_key(track: &KaraokeTrack) -> DetectedKeyResult {
+    let total = track.frames();
+    if total < 48_000 {
+        return DetectedKeyResult::chromatic_fallback("File beat quá ngắn");
+    }
+    // Sample up to 35 seconds starting around 15% into the track (skips silent intro/count-in!)
+    let start_frame = ((total as f32 * 0.15) as usize).min(total.saturating_sub(48_000 * 6));
+    let max_frames = (48_000 * 35).min(total - start_frame);
+    let mut mono = Vec::with_capacity(max_frames);
+    for f in start_frame..(start_frame + max_frames) {
+        let i = f * 2;
+        let l = i16_to_f32(track.pcm_i16[i]);
+        let r = i16_to_f32(track.pcm_i16[i + 1]);
+        mono.push(0.5 * (l + r));
+    }
+    let mut res = detect_key_from_pcm(&mono, 48_000, "Phân tích sóng âm Beat");
+    res.matched_track = track.name.clone();
+    res
+}
+
+/// Strip leading ID3v2 tag (including empty 0-byte ID3v2.4 tags on Deezer MP3 previews that trip Symphonia 0.5).
+fn strip_leading_id3v2(bytes: Vec<u8>) -> Vec<u8> {
+    if bytes.len() >= 10 && &bytes[0..3] == b"ID3" {
+        let flags = bytes[5];
+        let syncsafe = (((bytes[6] & 0x7F) as usize) << 21)
+            | (((bytes[7] & 0x7F) as usize) << 14)
+            | (((bytes[8] & 0x7F) as usize) << 7)
+            | ((bytes[9] & 0x7F) as usize);
+        let footer = if (flags & 0x10) != 0 { 10 } else { 0 };
+        let mut start = (10 + syncsafe + footer).min(bytes.len());
+        // Advance to first valid MPEG frame sync (0xFF 0xE0..0xFF) within a small window if needed
+        if start + 1 < bytes.len() && !(bytes[start] == 0xFF && (bytes[start + 1] & 0xE0) == 0xE0) {
+            let scan_end = (start + 4096).min(bytes.len().saturating_sub(1));
+            if let Some(rel) = (start..scan_end)
+                .position(|i| bytes[i] == 0xFF && (bytes[i + 1] & 0xE0) == 0xE0)
+            {
+                start += rel;
+            }
+        }
+        if start > 0 && start < bytes.len() {
+            return bytes[start..].to_vec();
+        }
+    }
+    bytes
+}
+
+/// Decode an in-memory audio clip (e.g., Deezer 30s studio MP3 preview) to mono `f32` PCM.
+/// Zero temp files, runs in ~10-15 ms via `symphonia`!
+pub fn decode_audio_bytes_to_mono(
+    bytes: Vec<u8>,
+    ext_hint: &str,
+    max_secs: f32,
+) -> Result<(Vec<f32>, u32)> {
+    let clean_bytes = if ext_hint.eq_ignore_ascii_case("mp3") || bytes.starts_with(b"ID3") {
+        strip_leading_id3v2(bytes)
+    } else {
+        bytes
+    };
+    let cursor = Cursor::new(clean_bytes);
+    let mss = MediaSourceStream::new(Box::new(cursor), Default::default());
+
+    let mut hint = Hint::new();
+    if !ext_hint.is_empty() {
+        hint.with_extension(ext_hint);
+    }
+
+    let probed = symphonia::default::get_probe()
+        .format(
+            &hint,
+            mss,
+            &FormatOptions::default(),
+            &MetadataOptions::default(),
+        )
+        .context("Failed to probe in-memory audio clip")?;
+
+    let mut format = probed.format;
+    let track = format
+        .default_track()
+        .context("No audio track found in preview clip")?;
+    let track_id = track.id;
+    let src_sr = track.codec_params.sample_rate.unwrap_or(44_100);
+    let max_samples = ((src_sr as f32 * max_secs.clamp(4.0, 35.0)) as usize).max(src_sr as usize);
+
+    let mut decoder = symphonia::default::get_codecs()
+        .make(&track.codec_params, &DecoderOptions::default())
+        .context("Failed to initialize preview decoder")?;
+
+    let mut mono = Vec::with_capacity(max_samples.min(44_100 * 32));
+    let mut sample_buf: Option<SampleBuffer<f32>> = None;
+
+    while mono.len() < max_samples {
+        let packet = match format.next_packet() {
+            Ok(p) => p,
+            Err(SymphoniaError::IoError(_)) | Err(SymphoniaError::ResetRequired) => break,
+            Err(e) => return Err(e.into()),
+        };
+        if packet.track_id() != track_id {
+            continue;
+        }
+        let decoded = match decoder.decode(&packet) {
+            Ok(d) => d,
+            Err(SymphoniaError::DecodeError(_)) => continue,
+            Err(e) => return Err(e.into()),
+        };
+        let spec = *decoded.spec();
+        let ch = spec.channels.count().max(1);
+        let inv_ch = 1.0 / ch as f32;
+        let buf = sample_buf.get_or_insert_with(|| SampleBuffer::new(decoded.capacity() as u64, spec));
+        buf.copy_interleaved_ref(decoded);
+        let samples = buf.samples();
+        for frame in samples.chunks_exact(ch) {
+            let mut sum = 0.0_f32;
+            for &s in frame {
+                sum += s;
+            }
+            mono.push(sum * inv_ch);
+            if mono.len() >= max_samples {
+                break;
+            }
+        }
+    }
+
+    Ok((mono, src_sr))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn strips_empty_id3v24_header_to_mpeg_sync() {
+        let raw = vec![
+            b'I', b'D', b'3', 0x04, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xFF, 0xFB, 0x90, 0x64,
+        ];
+        let cleaned = strip_leading_id3v2(raw);
+        assert_eq!(cleaned, vec![0xFF, 0xFB, 0x90, 0x64]);
+    }
 }

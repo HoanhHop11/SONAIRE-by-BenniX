@@ -1,5 +1,6 @@
 //! Axum HTTP + 20fps WebSocket Soundcard & Instant Studio KTV Cinema Server (v4.0.0).
 
+pub mod autokey;
 pub mod lyrics;
 pub mod stage_bridge;
 pub mod yt_search;
@@ -94,6 +95,17 @@ struct LyricsSearchQuery {
 }
 
 #[derive(Deserialize)]
+struct AutoKeyDetectQuery {
+    q: String,
+    raw_query: Option<String>,
+}
+
+#[derive(Deserialize, Default)]
+struct AutoKeyListenReq {
+    duration_secs: Option<f32>,
+}
+
+#[derive(Deserialize)]
 struct PlayYoutubeReq {
     video_id: String,
     title: Option<String>,
@@ -175,6 +187,8 @@ pub fn build_router_with_control(
         .route("/api/updater/config", post(updater_config))
         .route("/api/karaoke/search", get(search_karaoke_songs))
         .route("/api/lyrics/search", get(search_lyrics_api))
+        .route("/api/autokey/detect", get(detect_autokey_api))
+        .route("/api/autokey/listen", post(listen_autokey_api))
         .route("/api/karaoke/play-youtube", post(play_youtube_song))
         .route("/api/karaoke/upload", post(upload_karaoke_media))
         .route("/api/karaoke/local-media", get(stream_local_media))
@@ -504,6 +518,40 @@ async fn search_lyrics_api(Query(q): Query<LyricsSearchQuery>) -> impl IntoRespo
     Json(resp)
 }
 
+async fn detect_autokey_api(Query(q): Query<AutoKeyDetectQuery>) -> impl IntoResponse {
+    let title = q.q;
+    let raw_q = q.raw_query;
+    let resp = tokio::task::spawn_blocking(move || {
+        autokey::detect_song_key_sequential(&title, raw_q.as_deref())
+    })
+    .await
+    .unwrap_or_else(|_| {
+        crate::dsp::key_detect::DetectedKeyResult::chromatic_fallback("Lỗi dò tone tự động")
+    });
+    Json(resp)
+}
+
+async fn listen_autokey_api(
+    State(st): State<AppState>,
+    req: Option<Json<AutoKeyListenReq>>,
+) -> impl IntoResponse {
+    let dur = req.and_then(|r| r.duration_secs).unwrap_or(4.0);
+    let pref_render = st
+        .rt
+        .routing
+        .read()
+        .ok()
+        .and_then(|r| r.monitor_device.clone());
+    let resp = tokio::task::spawn_blocking(move || {
+        autokey::listen_live_beat_key(pref_render.as_deref(), dur)
+    })
+    .await
+    .unwrap_or_else(|_| {
+        crate::dsp::key_detect::DetectedKeyResult::chromatic_fallback("Lỗi nghe beat trực tiếp")
+    });
+    Json(resp)
+}
+
 async fn play_youtube_song(
     State(st): State<AppState>,
     Json(req): Json<PlayYoutubeReq>,
@@ -812,7 +860,7 @@ async fn upload_karaoke_media(
         .unwrap_or_else(|e| Err(anyhow::anyhow!(e)));
 
     match res {
-        Ok(_) => {
+        Ok((_, detected_key)) => {
             if let Ok(mut t) = rt.stage_telemetry.write() {
                 t.platform = "local_audio".to_string();
                 t.video_id.clear();
@@ -827,6 +875,7 @@ async fn upload_karaoke_media(
                     "ok": true,
                     "media_kind": "audio",
                     "track_name": display_name,
+                    "detected_key": detected_key,
                 })),
             )
         }

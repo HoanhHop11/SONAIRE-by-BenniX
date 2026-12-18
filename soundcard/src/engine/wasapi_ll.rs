@@ -19,17 +19,19 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, mpsc};
 use std::thread::{self, JoinHandle};
 
+use std::time::{Duration, Instant};
+
 use anyhow::{Result, anyhow};
 use windows::Win32::Devices::Properties::{
     DEVPKEY_Device_EnumeratorName, DEVPKEY_Device_FriendlyName,
 };
 use windows::Win32::Foundation::{CloseHandle, HANDLE, PROPERTYKEY, WAIT_OBJECT_0};
 use windows::Win32::Media::Audio::{
-    AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_EVENTCALLBACK, AUDCLNT_STREAMOPTIONS_NONE,
-    AUDCLNT_STREAMOPTIONS_RAW, AudioCategory_Media, AudioCategory_Other, AudioClientProperties,
-    DEVICE_STATE_ACTIVE, EDataFlow, IAudioCaptureClient, IAudioClient3, IAudioRenderClient,
-    IMMDevice, IMMDeviceEnumerator, MMDeviceEnumerator, WAVEFORMATEX, WAVEFORMATEXTENSIBLE,
-    eCapture, eRender,
+    AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_EVENTCALLBACK, AUDCLNT_STREAMFLAGS_LOOPBACK,
+    AUDCLNT_STREAMOPTIONS_NONE, AUDCLNT_STREAMOPTIONS_RAW, AudioCategory_Media, AudioCategory_Other,
+    AudioClientProperties, DEVICE_STATE_ACTIVE, EDataFlow, IAudioCaptureClient, IAudioClient,
+    IAudioClient3, IAudioRenderClient, IMMDevice, IMMDeviceEnumerator, MMDeviceEnumerator,
+    WAVEFORMATEX, WAVEFORMATEXTENSIBLE, eCapture, eMultimedia, eRender,
 };
 use windows::Win32::Media::KernelStreaming::{
     KSDATAFORMAT_SUBTYPE_PCM, WAVE_FORMAT_EXTENSIBLE,
@@ -753,6 +755,170 @@ impl WasapiLowLatencyStream {
             stop,
             handle: Some(handle),
         })
+    }
+}
+
+unsafe fn friendly_name_of_device(dev: &IMMDevice) -> String {
+    if let Ok(store) = unsafe { dev.OpenPropertyStore(STGM_READ) } {
+        if let Some(name) = unsafe {
+            read_prop_string(
+                &store,
+                &DEVPKEY_Device_FriendlyName as *const _ as *const PROPERTYKEY,
+            )
+        } {
+            return name;
+        }
+    }
+    "Default Render Device".to_string()
+}
+
+/// Capture digital system playback audio via WASAPI Loopback (`AUDCLNT_STREAMFLAGS_LOOPBACK`).
+/// If `early_silence_probe_secs` is `Some(t)` and the captured audio is silent during the first `t`
+/// seconds, returns early with `is_silent = true` so the caller can seamlessly try the default device!
+unsafe fn capture_loopback_device(
+    dev: &IMMDevice,
+    duration_secs: f32,
+    early_silence_probe_secs: Option<f32>,
+) -> Result<(Vec<f32>, u32, bool)> {
+    let client: IAudioClient = unsafe { dev.Activate(CLSCTX_ALL, None)? };
+    let wf_raw = unsafe { client.GetMixFormat()? };
+    let _wf_guard = WaveFmtPtr(wf_raw);
+    let wf = unsafe { *wf_raw };
+    let wire_fmt = unsafe { detect_wire_format(wf_raw)? };
+
+    let sr = wf.nSamplesPerSec.max(8000);
+    let channels = (wf.nChannels as usize).max(1);
+    let block_align = wf.nBlockAlign as usize;
+    let bytes_per_sample = (wf.wBitsPerSample / 8) as usize;
+
+    // 100 ms shared loopback buffer (1_000_000 in 100ns units)
+    unsafe {
+        client.Initialize(
+            AUDCLNT_SHAREMODE_SHARED,
+            AUDCLNT_STREAMFLAGS_LOOPBACK,
+            1_000_000,
+            0,
+            wf_raw,
+            None,
+        )?;
+    }
+
+    let cap_client: IAudioCaptureClient = unsafe { client.GetService()? };
+    unsafe { client.Start()? };
+
+    let dur = duration_secs.clamp(1.5, 6.0);
+    let target_frames = (sr as f32 * dur) as usize;
+    let mut mono = Vec::with_capacity(target_frames + 2048);
+    let start = Instant::now();
+    let max_wall = Duration::from_secs_f32(dur + 0.8);
+    let mut probe_checked = early_silence_probe_secs.is_none();
+    let mut early_silent = false;
+
+    while mono.len() < target_frames && start.elapsed() < max_wall {
+        let mut drained = false;
+        loop {
+            let pkt = match unsafe { cap_client.GetNextPacketSize() } {
+                Ok(n) if n > 0 => n,
+                _ => break,
+            };
+            drained = true;
+            let mut data_ptr: *mut u8 = std::ptr::null_mut();
+            let mut frames_read: u32 = 0;
+            let mut flags: u32 = 0;
+            if unsafe {
+                cap_client
+                    .GetBuffer(&mut data_ptr, &mut frames_read, &mut flags, None, None)
+                    .is_err()
+            } {
+                break;
+            }
+            if frames_read > 0 {
+                let silent = (flags & 0x2) != 0; // AUDCLNT_BUFFERFLAGS_SILENT
+                if silent || data_ptr.is_null() {
+                    mono.resize(mono.len() + frames_read as usize, 0.0);
+                } else {
+                    let inv_ch = 1.0 / channels as f32;
+                    for f in 0..frames_read as usize {
+                        let base = unsafe { data_ptr.add(f * block_align) };
+                        let mut sum = 0.0_f32;
+                        for c in 0..channels {
+                            let sp = unsafe { base.add(c * bytes_per_sample) };
+                            sum += unsafe { read_sample_as_f32(sp, wire_fmt) };
+                        }
+                        mono.push(sum * inv_ch);
+                    }
+                }
+            }
+            let _ = unsafe { cap_client.ReleaseBuffer(frames_read) };
+            let _ = pkt;
+            if mono.len() >= target_frames {
+                break;
+            }
+        }
+
+        if !probe_checked {
+            if let Some(probe_s) = early_silence_probe_secs {
+                if start.elapsed().as_secs_f32() >= probe_s {
+                    probe_checked = true;
+                    let energy: f32 = mono.iter().map(|&x| x * x).sum();
+                    let rms = (energy / mono.len().max(1) as f32).sqrt();
+                    if rms < 0.0015 {
+                        early_silent = true;
+                        break;
+                    }
+                }
+            }
+        }
+
+        if !drained {
+            thread::sleep(Duration::from_millis(12));
+        }
+    }
+
+    let _ = unsafe { client.Stop() };
+    Ok((mono, sr, early_silent))
+}
+
+/// Capture ~4 seconds of clean digital speaker output via Windows WASAPI Loopback
+/// for SONAIRE Auto-Key Pro live beat analysis (works with YouTube, Spotify, or any browser!).
+pub fn capture_system_loopback(
+    preferred_render_name: Option<&str>,
+    duration_secs: f32,
+) -> Result<(Vec<f32>, u32, String)> {
+    let _co = CoInitGuard::new();
+    let dur = duration_secs.clamp(2.0, 6.0);
+
+    unsafe {
+        let enumerator: IMMDeviceEnumerator =
+            CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)?;
+        let default_dev = enumerator.GetDefaultAudioEndpoint(eRender, eMultimedia).ok();
+        let default_name = default_dev
+            .as_ref()
+            .map(|d| friendly_name_of_device(d))
+            .unwrap_or_default();
+
+        // Try preferred monitor device first if specified and distinct from default render endpoint
+        if let Some(pref) = preferred_render_name.filter(|s| !s.trim().is_empty()) {
+            if !pref.eq_ignore_ascii_case(&default_name) {
+                if let Ok((pref_dev, pref_name, _)) = find_endpoint_by_name(eRender, pref) {
+                    if let Ok((pcm, sr, early_silent)) =
+                        capture_loopback_device(&pref_dev, dur, Some(0.65))
+                    {
+                        if !early_silent && pcm.len() >= sr as usize {
+                            return Ok((pcm, sr, pref_name));
+                        }
+                    }
+                }
+            }
+        }
+
+        // Capture from Windows Default Multimedia Render endpoint (where YouTube/Spotify plays!)
+        if let Some(dev) = default_dev {
+            let (pcm, sr, _) = capture_loopback_device(&dev, dur, None)?;
+            return Ok((pcm, sr, default_name));
+        }
+
+        Err(anyhow!("Không tìm thấy loa / tai nghe đang phát nhạc trên Windows"))
     }
 }
 

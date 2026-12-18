@@ -1,4 +1,4 @@
-﻿# Stage ultra-light 100% Native Rust SONAIRE by BenniX v4.4.0 payload (Zero external ML runtime!) and compile Windows Setup .exe with Inno Setup 6
+﻿# Stage ultra-light 100% Native Rust SONAIRE by BenniX v4.5.0 payload (Zero external ML runtime!) and compile Windows Setup .exe with Inno Setup 6
 # Copyright (c) 2026 BenniX Acoustic Labs. All Rights Reserved.
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
@@ -7,7 +7,7 @@ $root = Split-Path -Parent $PSScriptRoot
 $payload = Join-Path $root "dist\payload"
 $relDir = Join-Path $root "soundcard\target\release"
 
-Write-Host "=== 1. STAGING PURE RUST SONAIRE by BenniX v4.4.0 PAYLOAD ===" -ForegroundColor Cyan
+Write-Host "=== 1. STAGING PURE RUST SONAIRE by BenniX v4.5.0 PAYLOAD ===" -ForegroundColor Cyan
 # Stop any OTA server running out of dist\payload so staging never hits a file lock
 Get-CimInstance Win32_Process -Filter "Name='sonaire-cli.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.ExecutablePath -like "$payload*" } | ForEach-Object {
     Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue
@@ -162,7 +162,7 @@ if ($isAdmin) {
 
 # Proprietary All Rights Reserved License Notice displayed in Setup Wizard
 @"
-SONAIRE by BenniX — Edition 4.4 (v4.4.0)
+SONAIRE by BenniX — Edition 4.5 (v4.5.0)
 PROPRIETARY SOFTWARE LICENSE — ALL RIGHTS RESERVED
 ==================================================
 Copyright (c) 2026 BenniX (BenniX Acoustic Labs). All Rights Reserved.
@@ -207,7 +207,7 @@ if (-not $iscc) {
 & $iscc "$root\installer\SONAIRE.iss"
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-$appVersion = "4.4.0"
+$appVersion = "4.5.0"
 $setupFileName = "SONAIRE-by-BenniX-Setup-$appVersion-x64.exe"
 $setupExe = Join-Path $root "dist\$setupFileName"
 if (Test-Path $setupExe) {
@@ -230,7 +230,7 @@ if (Test-Path $setupExe) {
         author          = "BenniX"
         channel         = "stable"
         version         = $appVersion
-        edition         = "Edition 4.4"
+        edition         = "Edition 4.5"
         released_at     = (Get-Date).ToString("yyyy-MM-ddTHH:mm:sszzz")
         filename        = $setupFileName
         download_url    = "https://$funnelHost/sonaire-updates/downloads/$setupFileName"
@@ -238,16 +238,16 @@ if (Test-Path $setupExe) {
         sha256          = $hash
         provenance_seal = "BENNIX-ACOUSTIC-LABS-ALL-RIGHTS-RESERVED"
         notes           = @(
-            "Edition 4.4 US-UK Studio Auto-Tune (TD-PSOLA + Formant): tich hop bo chinh pho giong chuan phong thu US-UK 100% thuan Rust, giu nguyen mau giong tu nhien (khong meo chipmunk) va khong lam mo phu am!",
-            "4 phong cach nghe si US-UK 1 cham: Hard Trap (0ms Travis/T-Pain) | Pop US-UK (12ms The Weeknd/Bieber) | Tu nhien (38ms giu rung giong) | Deep R&B (Throat -2 st) + 12 Key x 6 Am giai",
-            "Dong ho do not va kim chinh pho truc tiep (-50c..+50c) kieu Antares trong Phong thu Pro + nut bat nhanh Auto-Tune ngay tren thanh Karaoke Stage",
-            "Chay dong thoi tren Loa/Tai nghe HAT TRUC TIEP (WASAPI IAudioClient3 RAW 2.67ms), Micro Ao va Ban thu WAV 48 kHz!"
+            "Edition 4.5 SONAIRE Auto-Key Pro (5-Tang Fallback Tuan Tu): tu dong tra cuu Key + Scale (Major/Minor) va cai thang vao Auto-Tune khi chon bai hat de hat luyen sieu dinh kieu US-UK!",
+            "Chuoi fallback 5 tang thong minh: (1) Bat Key tu tieu de Beat (Am/F#m/Tone Nam C/La thu - 0ms) -> (2) ReccoBeats Studio API (Spotify/EchoNest Key + BPM) -> (3) Deezer 30s MP3 Preview + Pure Rust HPCP Chromagram -> (4) Nghe truc tiep loa 4 giay qua Windows WASAPI Loopback (chuan ca voi beat YouTube da nang/ha tong!) -> (5) Chromatic an toan",
+            "Khoa dong bo Tông Beat ±6 st tu dong: nang/ha tông nhac Karaoke bao nhieu nua cung, Auto-Tune tu dong dich Key theo dung bay nhieu nua cung (Lockstep Sync)!",
+            "Phan tich song am Beat tu dong (<8 ms) ngay khi nap file MP3/WAV/FLAC tren may + nut 'Do Tone 4s' 1 cham ngay tren Karaoke Stage, Che do Don gian & Phong thu Pro!"
         )
     }
     $manifestPath = Join-Path $root "dist\latest.json"
     [System.IO.File]::WriteAllText($manifestPath, ($manifest | ConvertTo-Json -Depth 4), [System.Text.UTF8Encoding]::new($false))
 
-    Write-Host "`nSUCCESS! SONAIRE by BenniX v4.4.0 Installer & OTA Manifest ready:" -ForegroundColor Green
+    Write-Host "`nSUCCESS! SONAIRE by BenniX v4.5.0 Installer & OTA Manifest ready:" -ForegroundColor Green
     Write-Host "  File     : $setupExe"
     Write-Host ("  Size     : {0:N2} MB" -f $sz)
     Write-Host "  SHA256   : $hash"

@@ -22,7 +22,11 @@ use serde::{Deserialize, Serialize};
 use sysinfo::{Pid, ProcessesToUpdate, System};
 
 use crate::dsp::dynamics::db_to_lin;
-use crate::dsp::karaoke::{KaraokePlayer, KaraokeStatus, KaraokeTrack, decode_audio_to_48k_stereo};
+use crate::dsp::karaoke::{
+    KaraokePlayer, KaraokeStatus, KaraokeTrack, analyze_karaoke_track_key,
+    decode_audio_to_48k_stereo,
+};
+use crate::dsp::key_detect::DetectedKeyResult;
 use crate::dsp::{
     AiModelChoice, LiveMeters, MonitorSource, SoundcardParams, VocalStrip, block_peak_rms_db,
 };
@@ -2007,12 +2011,14 @@ impl SoundcardRuntime {
         Ok(())
     }
 
-    /// Decode a local karaoke beat audio file (MP3/WAV/FLAC/OGG/M4A) and start playback immediately!
-    pub fn load_karaoke_file(self: &Arc<Self>, path: &Path) -> Result<String> {
+    /// Decode a local karaoke beat audio file (MP3/WAV/FLAC/OGG/M4A), analyze its musical Key (<8 ms),
+    /// and start playback immediately!
+    pub fn load_karaoke_file(self: &Arc<Self>, path: &Path) -> Result<(String, DetectedKeyResult)> {
         let track = decode_audio_to_48k_stereo(path)?;
+        let detected_key = analyze_karaoke_track_key(&track);
         let name = track.name.clone();
         self.push_direct_cmd(AudioCommand::LoadKaraokeTrack(track));
-        Ok(name)
+        Ok((name, detected_key))
     }
 
     pub fn unload_karaoke(&self) {
