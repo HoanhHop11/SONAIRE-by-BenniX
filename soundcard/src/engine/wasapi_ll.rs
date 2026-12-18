@@ -922,6 +922,197 @@ pub fn capture_system_loopback(
     }
 }
 
+/// Return the friendly name of Windows' current Default Multimedia Render device (where YouTube/Spotify plays).
+pub fn default_render_device_name() -> Option<String> {
+    let _co = CoInitGuard::new();
+    unsafe {
+        let enumerator: IMMDeviceEnumerator =
+            CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).ok()?;
+        let dev = enumerator.GetDefaultAudioEndpoint(eRender, eMultimedia).ok()?;
+        Some(friendly_name_of_device(&dev))
+    }
+}
+
+/// Continuous real-time Windows WASAPI Loopback stereo stream (`AUDCLNT_STREAMFLAGS_LOOPBACK`).
+/// Used ONLY while recording Karaoke so YouTube/Spotify/Browser music is captured cleanly at 48 kHz stereo
+/// with zero background CPU when not recording!
+pub struct WasapiLoopbackStream {
+    pub device_name: String,
+    pub sample_rate: u32,
+    stop: Arc<AtomicBool>,
+    handle: Option<JoinHandle<()>>,
+}
+
+impl Drop for WasapiLoopbackStream {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::SeqCst);
+        if let Some(h) = self.handle.take() {
+            let _ = h.join();
+        }
+    }
+}
+
+impl WasapiLoopbackStream {
+    pub fn start<F>(preferred_render: Option<String>, mut on_stereo: F) -> Result<Self>
+    where
+        F: FnMut(&[f32], u32) + Send + 'static,
+    {
+        let stop = Arc::new(AtomicBool::new(false));
+        let stop_th = Arc::clone(&stop);
+        let (init_tx, init_rx) = mpsc::sync_channel::<Result<(String, u32)>>(1);
+
+        let handle = thread::Builder::new()
+            .name("wasapi-rec-loopback".into())
+            .spawn(move || {
+                let _co = CoInitGuard::new();
+
+                let setup: Result<(IAudioClient, WaveFmtPtr, WireSampleFmt, String, u32, usize, usize, usize)> = (|| unsafe {
+                    let enumerator: IMMDeviceEnumerator =
+                        CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)?;
+                    let (dev, dev_name) = if let Some(ref pref) = preferred_render {
+                        if let Ok((d, nm, _)) = find_endpoint_by_name(eRender, pref) {
+                            (d, nm)
+                        } else {
+                            let d = enumerator.GetDefaultAudioEndpoint(eRender, eMultimedia)?;
+                            let nm = friendly_name_of_device(&d);
+                            (d, nm)
+                        }
+                    } else {
+                        let d = enumerator.GetDefaultAudioEndpoint(eRender, eMultimedia)?;
+                        let nm = friendly_name_of_device(&d);
+                        (d, nm)
+                    };
+
+                    let client: IAudioClient = dev.Activate(CLSCTX_ALL, None)?;
+                    let wf_raw = client.GetMixFormat()?;
+                    let wf_guard = WaveFmtPtr(wf_raw);
+                    let wf = *wf_raw;
+                    let wire_fmt = detect_wire_format(wf_raw)?;
+                    let sr = wf.nSamplesPerSec.max(8000);
+                    let channels = (wf.nChannels as usize).max(1);
+                    let block_align = wf.nBlockAlign as usize;
+                    let bytes_per_sample = (wf.wBitsPerSample / 8) as usize;
+
+                    client.Initialize(
+                        AUDCLNT_SHAREMODE_SHARED,
+                        AUDCLNT_STREAMFLAGS_LOOPBACK,
+                        1_000_000,
+                        0,
+                        wf_raw,
+                        None,
+                    )?;
+                    Ok((
+                        client,
+                        wf_guard,
+                        wire_fmt,
+                        dev_name,
+                        sr,
+                        channels,
+                        block_align,
+                        bytes_per_sample,
+                    ))
+                })();
+
+                let (client, _wf_guard, wire_fmt, dev_name, sr, channels, block_align, bytes_per_sample) =
+                    match setup {
+                        Ok(v) => v,
+                        Err(e) => {
+                            let _ = init_tx.send(Err(e));
+                            return;
+                        }
+                    };
+
+                let cap_client: IAudioCaptureClient = match unsafe { client.GetService() } {
+                    Ok(c) => c,
+                    Err(e) => {
+                        let _ = init_tx.send(Err(anyhow!("Loopback GetService failed: {}", e)));
+                        return;
+                    }
+                };
+                if let Err(e) = unsafe { client.Start() } {
+                    let _ = init_tx.send(Err(anyhow!("Loopback Start failed: {}", e)));
+                    return;
+                }
+
+                let _ = init_tx.send(Ok((dev_name, sr)));
+
+                let mut stereo_scratch = Vec::<f32>::with_capacity(4096);
+                let silent_10ms = vec![0.0_f32; (sr as usize / 100).max(64) * 2];
+                let mut last_emit = Instant::now();
+
+                while !stop_th.load(Ordering::Relaxed) {
+                    let mut drained = false;
+                    loop {
+                        let pkt = match unsafe { cap_client.GetNextPacketSize() } {
+                            Ok(n) if n > 0 => n,
+                            _ => break,
+                        };
+                        drained = true;
+                        let mut data_ptr: *mut u8 = std::ptr::null_mut();
+                        let mut frames_read = 0u32;
+                        let mut flags = 0u32;
+                        if unsafe {
+                            cap_client
+                                .GetBuffer(&mut data_ptr, &mut frames_read, &mut flags, None, None)
+                                .is_err()
+                        } {
+                            break;
+                        }
+                        if frames_read > 0 {
+                            stereo_scratch.clear();
+                            let silent = (flags & 0x2) != 0;
+                            if silent || data_ptr.is_null() {
+                                stereo_scratch.resize(frames_read as usize * 2, 0.0);
+                            } else {
+                                for f in 0..frames_read as usize {
+                                    let base = unsafe { data_ptr.add(f * block_align) };
+                                    let l = unsafe { read_sample_as_f32(base, wire_fmt) };
+                                    let r = if channels > 1 {
+                                        unsafe {
+                                            read_sample_as_f32(base.add(bytes_per_sample), wire_fmt)
+                                        }
+                                    } else {
+                                        l
+                                    };
+                                    stereo_scratch.push(l);
+                                    stereo_scratch.push(r);
+                                }
+                            }
+                            on_stereo(&stereo_scratch, sr);
+                            last_emit = Instant::now();
+                        }
+                        let _ = unsafe { cap_client.ReleaseBuffer(frames_read) };
+                        let _ = pkt;
+                    }
+
+                    if !drained {
+                        // Windows WASAPI Loopback pauses packet delivery when speaker is completely silent;
+                        // emit exact 10 ms silence packets so recording stays 100% locked across song pauses!
+                        if last_emit.elapsed() >= Duration::from_millis(12) {
+                            on_stereo(&silent_10ms, sr);
+                            last_emit = Instant::now();
+                        } else {
+                            thread::sleep(Duration::from_millis(4));
+                        }
+                    }
+                }
+
+                let _ = unsafe { client.Stop() };
+            })?;
+
+        let (device_name, sample_rate) = init_rx
+            .recv()
+            .map_err(|_| anyhow!("WASAPI loopback thread terminated during init"))??;
+
+        Ok(Self {
+            device_name,
+            sample_rate,
+            stop,
+            handle: Some(handle),
+        })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

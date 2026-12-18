@@ -257,18 +257,19 @@ impl AntiFeedback {
             self.mag_db[b] = 20.0 * m.max(1e-6).log10();
         }
 
-        // Scan 300 Hz .. 9500 Hz for razor-sharp stationary feedback peaks
-        let min_bin = ((300.0 * DETECT_FFT as f32) / self.sr) as usize;
+        // Scan 850 Hz .. 9500 Hz for razor-sharp stationary feedback peaks.
+        // Keeping floor >= 850 Hz guarantees singing fundamentals & chest harmonics (120..800 Hz) are NEVER notched!
+        let min_bin = ((850.0 * DETECT_FFT as f32) / self.sr) as usize;
         let max_bin = (((9500.0 * DETECT_FFT as f32) / self.sr) as usize).min(n_bins - 18);
 
-        // Threshold drops from 19 dB (gentle) to 13 dB (aggressive) based on sensitivity 0..1
-        let prom_thresh = 19.0 - sensitivity.clamp(0.0, 1.0) * 6.0;
-        let abs_floor_db = -42.0 - sensitivity.clamp(0.0, 1.0) * 8.0;
+        // Require genuinely sharp feedback prominence (22 dB gentle .. 16 dB sensitive)
+        let prom_thresh = 22.0 - sensitivity.clamp(0.0, 1.0) * 6.0;
+        let abs_floor_db = -38.0 - sensitivity.clamp(0.0, 1.0) * 6.0;
 
         let mut best_bin = 0_usize;
         let mut best_prom = 0.0_f32;
 
-        for b in min_bin.max(18)..max_bin {
+        for b in min_bin.max(20)..max_bin {
             let v = self.mag_db[b];
             if v < abs_floor_db {
                 continue;
@@ -287,12 +288,25 @@ impl AntiFeedback {
             let nb_avg = nb_sum / cnt as f32;
             let prom = v - nb_avg;
             if prom > prom_thresh && prom > best_prom {
-                // Also verify narrow bandwidth (howling is much sharper than singing vowel formants)
+                // Verify razor-narrow bandwidth (howling is pure sinusoid; voice formants are wider)
                 let shoulder = self.mag_db[b - 3].max(self.mag_db[b + 3]);
-                if v - shoulder > 9.0 {
-                    best_prom = prom;
-                    best_bin = b;
+                if v - shoulder <= 12.0 {
+                    continue;
                 }
+                // Vocal Harmonic-Series Rejection Guard:
+                // Human singing carries strong harmonic multiples (f/2, f/3, f/4, 2f); pure speaker howling is a single tone!
+                let has_sub_harmonic = [2usize, 3, 4].iter().any(|&div| {
+                    let sub_b = (b + div / 2) / div;
+                    sub_b >= 4 && ((sub_b - 1)..=(sub_b + 1)).any(|k| self.mag_db[k] > v - 14.0)
+                });
+                let dbl_b = b * 2;
+                let has_2nd_harmonic = dbl_b + 1 < n_bins
+                    && ((dbl_b - 1)..=(dbl_b + 1)).any(|k| self.mag_db[k] > v - 14.0);
+                if has_sub_harmonic || has_2nd_harmonic {
+                    continue;
+                }
+                best_prom = prom;
+                best_bin = b;
             }
         }
 
@@ -308,8 +322,8 @@ impl AntiFeedback {
             self.cand_streak = 1;
         }
 
-        // Confirm sustained tonal howl (>= 3 frames ≈ 64 ms) before placing a surgical notch
-        if self.cand_streak >= 3 {
+        // Confirm sustained pure-tone howl (>= 8 frames ≈ 170 ms) before locking a surgical notch
+        if self.cand_streak >= 8 {
             // Parabolic interpolation for sub-bin frequency accuracy
             let y0 = self.mag_db[best_bin - 1];
             let y1 = self.mag_db[best_bin];
@@ -427,6 +441,26 @@ mod tests {
             atten_db > 15.0,
             "Expected >15 dB howl attenuation, got {:.2} dB",
             atten_db
+        );
+    }
+
+    #[test]
+    fn anti_feedback_ignores_sustained_singing_vocal_harmonics() {
+        let sr = 48_000.0_f32;
+        let mut afb = AntiFeedback::new(sr);
+        let f0 = 510.0_f32; // Loud high sustained vocal note with harmonics (510, 1020, 1530, 2040 Hz)
+        for n in 0..24_000 {
+            let t = n as f32 / sr;
+            let voice = 0.35 * (TAU * f0 * t).sin()
+                + 0.25 * (TAU * 2.0 * f0 * t).sin()
+                + 0.16 * (TAU * 3.0 * f0 * t).sin()
+                + 0.10 * (TAU * 4.0 * f0 * t).sin();
+            let _ = afb.process(voice, true, 1.5, true, 0.72);
+        }
+        assert!(
+            afb.locked_frequencies().is_empty(),
+            "AntiFeedback must NEVER notch sustained singing voice harmonics, locked: {:?}",
+            afb.locked_frequencies()
         );
     }
 }

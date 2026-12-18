@@ -32,7 +32,7 @@ use crate::dsp::{
 };
 use crate::engine::sonaire_core::{BenniXVoicePrint, CLEAN_HOP, SonaireCleanEngine};
 #[cfg(target_os = "windows")]
-use crate::engine::wasapi_ll::{self, WasapiLowLatencyStream};
+use crate::engine::wasapi_ll::{self, WasapiLoopbackStream, WasapiLowLatencyStream};
 use crate::system::updater::{UpdaterStatus, check_for_update_now};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -486,6 +486,7 @@ pub struct SoundcardRuntime {
     pub updater: Arc<RwLock<UpdaterStatus>>,
     pub active_ws_clients: Arc<AtomicUsize>,
     pub local_media_path: Arc<RwLock<Option<PathBuf>>>,
+    pub active_monitor_name: Arc<RwLock<Option<String>>>,
 
     cmd_tx_direct: Arc<Mutex<Vec<AudioCommand>>>,
     cmd_tx_ai: Arc<Mutex<Vec<AudioCommand>>>,
@@ -1005,6 +1006,7 @@ impl SoundcardRuntime {
             updater: Arc::new(RwLock::new(UpdaterStatus::default())),
             active_ws_clients: Arc::new(AtomicUsize::new(0)),
             local_media_path: Arc::new(RwLock::new(None)),
+            active_monitor_name: Arc::new(RwLock::new(None)),
             cmd_tx_direct: Arc::new(Mutex::new(Vec::new())),
             cmd_tx_ai: Arc::new(Mutex::new(Vec::new())),
             reset_direct_fx: Arc::new(AtomicBool::new(false)),
@@ -1159,6 +1161,9 @@ impl SoundcardRuntime {
         // 1. Open Bus B Live Monitor Output FIRST (IAudioClient3 RAW Zero-Hop Pro Audio!)
         //    Opening Render BEFORE Capture guarantees 0 ms startup ring-buffer buildup!
         let mon_dev = find_output_device(routing.monitor_device.as_deref(), false);
+        if let Ok(mut am) = self.active_monitor_name.write() {
+            *am = mon_dev.as_ref().and_then(device_friendly_name);
+        }
         let mon_consumers = Arc::new(Mutex::new(Some((mic_direct_rx, mon_ai_rx, local_music_mon_rx))));
         let mon_stream: Option<AudioStreamHandle> = if let Some(dev) = mon_dev {
             let dev_name = device_friendly_name(&dev).unwrap_or_default();
@@ -1700,6 +1705,9 @@ impl SoundcardRuntime {
 
                 let mut recent_ms: VecDeque<f32> = VecDeque::with_capacity(64);
                 let mut recorder: Option<(hound::WavWriter<std::io::BufWriter<std::fs::File>>, u64)> = None;
+                #[cfg(target_os = "windows")]
+                let mut rec_loopback: Option<(WasapiLoopbackStream, rtrb::Consumer<f32>, bool)> = None;
+                let mut rec_limiter = crate::dsp::dynamics::SoftLimiter::new(ENGINE_SR as f32);
                 let mut accum_48k: Vec<f32> = Vec::with_capacity(CLEAN_HOP * 4);
                 let mut cleaned_48k = [0.0_f32; CLEAN_HOP];
                 let mut silent_hops = 0_u32;
@@ -1748,19 +1756,106 @@ impl SoundcardRuntime {
                                 match hound::WavWriter::create(&path, spec) {
                                     Ok(w) => {
                                         recorder = Some((w, 0));
+                                        rec_limiter = crate::dsp::dynamics::SoftLimiter::new(ENGINE_SR as f32);
                                         if let Ok(mut lp) = rt_ai.last_recording_path.write() {
                                             *lp = Some(path.display().to_string());
+                                        }
+                                        #[cfg(target_os = "windows")]
+                                        {
+                                            rec_loopback = None;
+                                            let include_music = rt_ai
+                                                .params
+                                                .read()
+                                                .map(|gp| gp.record_include_music)
+                                                .unwrap_or(true);
+                                            if include_music {
+                                                let mon_active = rt_ai
+                                                    .active_monitor_name
+                                                    .read()
+                                                    .ok()
+                                                    .and_then(|g| g.clone());
+                                                let def_render = wasapi_ll::default_render_device_name();
+                                                // Never tap a virtual cable (VB-Cable / SONAIRE Acoustic Bus) as music loopback if a real physical monitor exists!
+                                                let def_is_virtual = def_render
+                                                    .as_deref()
+                                                    .map(|s| is_any_virtual_cable_output_name(&s.to_lowercase()))
+                                                    .unwrap_or(false);
+                                                let target_lb = if def_is_virtual {
+                                                    mon_active.clone().or(def_render.clone())
+                                                } else {
+                                                    def_render.clone().or(mon_active.clone())
+                                                };
+                                                let (mut lb_tx, lb_rx) = RingBuffer::<f32>::new(ENGINE_SR as usize * 2);
+                                                let mut rate_l: Option<MonoRateAdapter> = None;
+                                                let mut rate_r: Option<MonoRateAdapter> = None;
+                                                let mut tmp_l = Vec::<f32>::with_capacity(1024);
+                                                let mut tmp_r = Vec::<f32>::with_capacity(1024);
+                                                match WasapiLoopbackStream::start(target_lb, move |stereo: &[f32], sr: u32| {
+                                                    let rl = rate_l.get_or_insert_with(|| MonoRateAdapter::new(sr, ENGINE_SR));
+                                                    let rr = rate_r.get_or_insert_with(|| MonoRateAdapter::new(sr, ENGINE_SR));
+                                                    let nf = stereo.len() / 2;
+                                                    if sr == ENGINE_SR {
+                                                        for i in 0..nf {
+                                                            let _ = lb_tx.push(stereo[i * 2]);
+                                                            let _ = lb_tx.push(stereo[i * 2 + 1]);
+                                                        }
+                                                    } else {
+                                                        tmp_l.clear();
+                                                        tmp_r.clear();
+                                                        for i in 0..nf {
+                                                            tmp_l.push(stereo[i * 2]);
+                                                            tmp_r.push(stereo[i * 2 + 1]);
+                                                        }
+                                                        let mut out_l = Vec::with_capacity(nf + 16);
+                                                        let mut out_r = Vec::with_capacity(nf + 16);
+                                                        rl.push_block(&tmp_l, |s| out_l.push(s));
+                                                        rr.push_block(&tmp_r, |s| out_r.push(s));
+                                                        let n = out_l.len().min(out_r.len());
+                                                        for i in 0..n {
+                                                            let _ = lb_tx.push(out_l[i]);
+                                                            let _ = lb_tx.push(out_r[i]);
+                                                        }
+                                                    }
+                                                }) {
+                                                    Ok(stream) => {
+                                                        let same_mon = mon_active
+                                                            .as_deref()
+                                                            .map(|m| m.eq_ignore_ascii_case(&stream.device_name))
+                                                            .unwrap_or(false);
+                                                        tracing::info!(
+                                                            "Recording Karaoke Full-Mix Loopback active on '{}' ({} Hz, same_as_monitor={})",
+                                                            stream.device_name,
+                                                            stream.sample_rate,
+                                                            same_mon
+                                                        );
+                                                        rec_loopback = Some((stream, lb_rx, same_mon));
+                                                    }
+                                                    Err(e) => {
+                                                        tracing::warn!("Loopback recorder unavailable ({}), recording vocal-only", e);
+                                                    }
+                                                }
+                                            }
+                                            if let Ok(mut m) = rt_ai.meters.write() {
+                                                m.recording = true;
+                                                m.recording_secs = 0.0;
+                                                m.recording_with_music = rec_loopback.is_some();
+                                            }
                                         }
                                     }
                                     Err(e) => tracing::error!("Failed to start recording: {}", e),
                                 }
                             }
                             AudioCommand::StopRecording => {
+                                #[cfg(target_os = "windows")]
+                                {
+                                    rec_loopback = None;
+                                }
                                 if let Some((w, _)) = recorder.take() {
                                     let _ = w.finalize();
                                 }
                                 if let Ok(mut m) = rt_ai.meters.write() {
                                     m.recording = false;
+                                    m.recording_with_music = false;
                                 }
                             }
                             _ => {}
@@ -1913,8 +2008,18 @@ impl SoundcardRuntime {
                     let mut pm_pk_l = 0.0_f32;
                     let mut pm_pk_r = 0.0_f32;
 
+                    // Keep loopback ring backlog tightly bounded (~20..50 ms) so music+vocal NEVER drift over long sessions
+                    #[cfg(target_os = "windows")]
+                    if let Some((_, ref mut lb_rx, _)) = rec_loopback {
+                        while lb_rx.slots() > 4800 {
+                            let _ = lb_rx.pop();
+                            let _ = lb_rx.pop();
+                        }
+                    }
+
                     for &x in &cleaned_48k {
-                        let (vl, vr) = strip.process_vocal(x, &p);
+                        // Bus A / Recorder NEVER applies speaker-feedback Hilbert frequency shifting or feedback notches!
+                        let (vl, vr) = strip.process_vocal_bus(x, &p, false);
                         let sml = music_sync_rx.pop().unwrap_or(0.0);
                         let smr = music_sync_rx.pop().unwrap_or(0.0);
 
@@ -1948,8 +2053,29 @@ impl SoundcardRuntime {
                         }
 
                         if let Some((ref mut w, ref mut frames_written)) = recorder {
-                            let _ = w.write_sample((ol.clamp(-1.0, 1.0) * 32767.0) as i16);
-                            let _ = w.write_sample((or.clamp(-1.0, 1.0) * 32767.0) as i16);
+                            let (mut rl, mut rr) = (ol, or);
+                            #[cfg(target_os = "windows")]
+                            if p.record_include_music {
+                                if let Some((_, ref mut lb_rx, same_mon)) = rec_loopback {
+                                    let lb_l = lb_rx.pop().unwrap_or(0.0);
+                                    let lb_r = lb_rx.pop().unwrap_or(0.0);
+                                    if p.monitor_enabled && same_mon {
+                                        // Same-device Direct Monitor: WASAPI Loopback ALREADY holds sample-locked
+                                        // (YouTube/Spotify/Local Stereo Music + Direct Studio Vocal) with ZERO double-voice!
+                                        (rl, rr) = rec_limiter.process_stereo(lb_l, lb_r, p.limiter_ceiling_db);
+                                    } else {
+                                        // Monitor OFF or separate render device: Loopback is 100% pure stereo music ->
+                                        // master-mix cleanly with Bus A studio vocal!
+                                        (rl, rr) = rec_limiter.process_stereo(
+                                            lb_l * 0.85 + vl,
+                                            lb_r * 0.85 + vr,
+                                            p.limiter_ceiling_db,
+                                        );
+                                    }
+                                }
+                            }
+                            let _ = w.write_sample((rl.clamp(-1.0, 1.0) * 32767.0) as i16);
+                            let _ = w.write_sample((rr.clamp(-1.0, 1.0) * 32767.0) as i16);
                             *frames_written += 1;
                         }
                     }
@@ -1989,11 +2115,17 @@ impl SoundcardRuntime {
                             if let Some((_, fw)) = &recorder {
                                 m.recording = true;
                                 m.recording_secs = *fw as f32 / ENGINE_SR as f32;
+                                #[cfg(target_os = "windows")]
+                                {
+                                    m.recording_with_music = p.record_include_music && rec_loopback.is_some();
+                                }
                             }
                         }
                     }
                 }
 
+                #[cfg(target_os = "windows")]
+                drop(rec_loopback.take());
                 if let Some((w, _)) = recorder.take() {
                     let _ = w.finalize();
                 }

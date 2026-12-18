@@ -9,23 +9,33 @@
 <h3 align="center">100% Pure Native Rust Studio Soundcard · Apple Music Sing Lyrics + Studio Beat Karaoke · Multi-Platform Virtual Mic</h3>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/Edition-4.5%20(v4.5.0)-CEAE78?style=for-the-badge&labelColor=0F0E0E">
-  <img alt="Binary" src="https://img.shields.io/badge/Pure%20Rust-7.52%20MB%20%C2%B7%200%25%20GPU-22C55E?style=for-the-badge&labelColor=0F0E0E">
+  <img alt="Version" src="https://img.shields.io/badge/Edition-4.6%20(v4.6.0)-CEAE78?style=for-the-badge&labelColor=0F0E0E">
+  <img alt="Binary" src="https://img.shields.io/badge/Pure%20Rust-7.55%20MB%20%C2%B7%200%25%20GPU-22C55E?style=for-the-badge&labelColor=0F0E0E">
   <img alt="Latency" src="https://img.shields.io/badge/WASAPI%20RAW-2.67%20ms%20Zero--Hop-3B82F6?style=for-the-badge&labelColor=0F0E0E">
   <img alt="License" src="https://img.shields.io/badge/License-All%20Rights%20Reserved-DC2626?style=for-the-badge&labelColor=0F0E0E">
 </p>
 
 ---
 
-**SONAIRE by BenniX (Edition 4.5 / v4.5.0)** is a 100% pure native **Rust** Windows desktop virtual soundcard, real-time studio voice processor with **US-UK Studio Auto-Tune (TD-PSOLA)** + **5-Tier Sequential Auto-Key Pro**, and **Ultra-Low-Latency Apple Music Sing + Studio Beat Karaoke Stage** crafted by **BenniX (BenniX Acoustic Labs)**.
+**SONAIRE by BenniX (Edition 4.6 / v4.6.0)** is a 100% pure native **Rust** Windows desktop virtual soundcard, real-time studio voice processor with **8-Channel Modulated Hadamard FDN Studio Vocal Reverb**, **US-UK Studio Auto-Tune (TD-PSOLA)** + **5-Tier Sequential Auto-Key Pro**, **Full-Mix WASAPI Loopback Karaoke Recording (Music + Vocal)**, and **Ultra-Low-Latency Apple Music Sing + Studio Beat Karaoke Stage** crafted by **BenniX (BenniX Acoustic Labs)**.
 
 With **zero external ML runtimes**, **zero ONNX DLLs**, **zero GPU VRAM**, native Windows 10/11 **`IAudioClient3 RAW`** zero-hop monitoring (`2.67 ms` render quantum on wired audio, `7.5 ms` live measured round-trip!), real-time **Formant-Preserving TD-PSOLA Auto-Tune**, a built-in **48 kHz Stereo WAV Recordings Library**, and a **Zero-WebView Background Tray** architecture (`~8.9 MB` Private RAM, `<0.5%` CPU, `1` process while filtering your mic in the tray), SONAIRE transforms any USB or condenser microphone into a broadcast-grade studio mic (`SONAIRE Studio Mic (SONAIRE by BenniX)`) for **ChatGPT, Gemini, Claude, Zoom, Google Meet, Microsoft Teams, Discord, OBS**, and an ad-free **Apple Music Sing + Studio Beat Karaoke Stage**.
 
 ---
 
-## What's New in Edition 4.5 (`v4.5.0`)
+## What's New in Edition 4.6 (`v4.6.0`)
 
-1. **SONAIRE Auto-Key Pro — 5-Tier Sequential Fallback Musical Key Detection (`soundcard/src/dsp/key_detect.rs`, `server/autokey.rs`, `wasapi_ll.rs`)**:
+1. **Full-Mix Stereo Karaoke Recording — Captures YouTube / Spotify / Local Music + Studio Vocal (`wasapi_ll.rs`, `audio_io.rs`, `ui.html`)**:
+   - Real-time on-demand **Windows WASAPI Loopback Stereo Stream (`AUDCLNT_STREAMFLAGS_LOOPBACK`)** activates automatically when recording in Karaoke mode (`0%` idle CPU when not recording!), with automatic virtual-cable exclusion so it always taps the real physical speaker/headphone endpoint.
+   - **Zero-Echo Smart Mix**: When Live Direct Monitor shares the active speaker/headphone endpoint, Loopback captures the exact sample-locked `YouTube/Spotify/Local Beat + Direct Studio Vocal` mix with **0 ms timing drift & zero double-voice**; when monitor is OFF or on a separate device, Loopback captures pure stereo music and mixes it cleanly with Bus A studio vocals through a dedicated `-0.5 dBFS` True-Peak Soft Limiter.
+   - Dedicated **`Thu kèm nhạc nền`** switch in both the Recordings Library Modal and Pro Studio Master Dual-Bus, plus live `♪` indicator on the Record button and automatic Karaoke preset activation when entering Karaoke Stage.
+2. **Studio Karaoke Vocal Quality Overhaul (`sonaire_core.rs`, `dsp/fx.rs`, `dsp/dynamics.rs`, `dsp/feedback.rs`, `dsp/mod.rs`)**:
+   - **Zero-Click STFT Nyquist Fix (`sonaire_core.rs`)**: Strictly zeroes both DC and Nyquist bins before `realfft::ComplexToReal` so zero 10 ms frame rejections or boundary clicks can ever occur on loud singing peaks (`sonaire_clean_never_clicks_at_hop_boundaries_on_loud_singing` verified).
+   - **Pure Singing Path**: All Karaoke presets default to `AiModelChoice::Bypass` so IMCRA speech-call noise suppression never degrades sustained vowels, vibrato, or upper vocal air (while AI Voice / Meeting / Podcast modes retain full 48 kHz speech denoising).
+   - **8-Channel Modulated Hadamard FDN Studio Vocal Reverb (`fx.rs`)**: Replaces un-modulated Freeverb with a 4-stage input allpass diffuser, 8 mutually prime delay lines (`31–79 ms`) cross-coupled via an orthogonal `8×8` Hadamard matrix, zero-trig symplectic quadrature LFO modulation (zero metallic comb ringing, `53×` real-time!), and sidechain vocal ducking (`-3.5 dB` while articulating words, lush bloom on phrase tails).
+   - **Opto/FET Hybrid RMS+Peak Vocal Compressor (`dynamics.rs`) & Re-Voiced Studio EQ**: Smooth 8 ms RMS loudness glue with 8 dB soft knee (`-22 dB` threshold, `+5.5 dB` makeup), USB condenser mud cleanup (`105 Hz` HPF, `-4.0 dB` @ `320 Hz`), studio clarity (`+3.5 dB` @ `3.2 kHz`, `+4.2 dB` Air @ `10 kHz`), and gentle `-56 dB` vocal gate (`260 ms` release).
+   - **Harmonic-Aware Anti-Feedback ("Vang Số", `feedback.rs`)**: Raised howling floor to `850 Hz` and added `f/2, f/3, f/4, 2f` vocal harmonic-series rejection so Auto-Notch catches real speaker howling (`>20 dB`) while NEVER notching singing notes (`462–778 Hz`), reduced speaker shift to musical `+1.5 Hz`, and bypassed Anti-Feedback completely on Bus A / WAV recordings!
+3. **SONAIRE Auto-Key Pro — 5-Tier Sequential Fallback Musical Key Detection (`soundcard/src/dsp/key_detect.rs`, `server/autokey.rs`, `wasapi_ll.rs`)**:
    - Automatically detects the exact **Key (`C..B`) + Scale (`Major / Minor`)** of any Karaoke song or beat and locks it directly into **US-UK Studio Auto-Tune** so pitch runs stay studio-tight and never hit off-key notes!
    - **Sequential 5-Tier Cascade** (fastest & highest beat-specific accuracy first):
      - **Tier 1 — Explicit Beat Title Parser (`0 ms`)**: Checked FIRST because transposed Vietnamese/International Karaoke beats declare their own key (`(Am)`, `[F#m]`, `Tone Nam ( C )`, `La thứ`, `Key: Dm`) with copyright `(C)` false-positive protection.
@@ -33,7 +43,7 @@ With **zero external ML runtimes**, **zero ONNX DLLs**, **zero GPU VRAM**, nativ
      - **Tier 3 — Deezer 30s Studio MP3 Preview → Pure Rust Parabolic-Peak HPCP Chromagram (`~0.88 s`)**: Fetches the 30-second studio preview, strips empty ID3v2.4 headers cleanly, decodes in-memory via `symphonia`, and extracts sub-bin (<2 cent) parabolic spectral peaks correlated against modern Pop/Trap/R&B/V-Pop Natural Minor & Major profiles (`W/n - 2 4 → G Major / E Minor`).
      - **Tier 4 — Direct Waveform Analysis (`<8 ms` local / `4.0 s` Live Speaker WASAPI Loopback)**: Automatically analyzes uploaded local audio beats (`MP3/WAV/FLAC/OGG/M4A`), plus a 1-tap **`🎧 Nghe beat 4s`** button (`POST /api/autokey/listen`) that captures 4 seconds of digital Windows speaker playback via **`AUDCLNT_STREAMFLAGS_LOOPBACK`** (smart preferred-device + default-render auto-fallback) to lock transposed YouTube/Spotify beats!
      - **Tier 5 — Beat Transpose Lockstep Sync (`±6 st`) + Safe Chromatic Fallback**: Raising or lowering the Karaoke Beat Key (`±6 st`) automatically shifts the locked Auto-Tune Key in exact lockstep (`A Minor + 2 st → B Minor (+2st)`) and preserves the locked key across vocal preset changes; safely falls back to `Chromatic` if unknown.
-2. **US-UK Studio Auto-Tune Engine (`soundcard/src/dsp/autotune.rs`, `ui.html`)**:
+4. **US-UK Studio Auto-Tune Engine (`soundcard/src/dsp/autotune.rs`, `ui.html`)**:
    - **Real-Time YIN (CMNDF) + Pitch-Mark-Aligned TD-PSOLA Synthesizer**: Pure native Rust (`0.429 ms / 10 ms hop` = `23× real time` including the full VocalStrip; `0` heap allocations; `0%` GPU). Uses 4:1 decimated + 48 kHz refined YIN with parabolic sub-sample interpolation (`<0.5 cent` accuracy), voicing confidence gating (consonants `s/t/k/ch` pass crystal clear), and natural formant preservation (zero robotic chipmunk distortion!).
    - **4 US-UK Artist Style Presets (1-Click)**:
      - **`Hard Trap`** (`0 ms` retune, `0%` humanize — Travis Scott / T-Pain liquid pitch snap)
@@ -42,15 +52,15 @@ With **zero external ML runtimes**, **zero ONNX DLLs**, **zero GPU VRAM**, nativ
      - **`Deep R&B`** (`12 ms` retune, `Throat -2.0 st` — deeper Drake / SZA vocal formant)
    - **12 Keys (`C..B`) × 6 Musical Scales** (`Chromatic`, `Major`, `Natural Minor`, `Harmonic Minor`, `Pentatonic Major`, `Pentatonic Minor`) + **Antares-style Live Correction Meter** (`Detected Note → Target Note` + live `-50¢..+50¢` deflection bar) across Pro Studio, Karaoke Stage Dock, and Simple Mode.
    - Runs automatically on **Live Speaker/Headphone Monitor (Bus B)**, **Virtual Mic (Bus A)**, and **48 kHz Stereo WAV Recordings**!
-3. **Built-In 48 kHz Stereo WAV Recordings Library (`server/mod.rs`, `ui.html`)**:
+5. **Built-In 48 kHz Stereo WAV Recordings Library (`server/mod.rs`, `ui.html`)**:
    - Dedicated **`Bản thu`** toolbar button with live recording count badge opens an Apple macOS 27 Liquid Glass **Recordings Library** (`C:\Users\<User>\Music\SONAIRE by BenniX\Recordings`).
    - Instant **in-app playback** via HTTP `206 Partial Content` Range streaming (`GET /api/recordings/stream/{name}`), inline rename, 1-click delete, direct WAV download, and 1-click **Reveal in Windows Explorer** (`explorer.exe /select,...`).
    - Stopping a recording waits cleanly for WAV RIFF header finalization and displays a floating **Saved Toast** with **`▶ Nghe lại ngay`** and **`Mở thư mục`**.
-4. **Ultra-Low-Latency Windows `IAudioClient3 RAW` + Zero-Hop Direct Monitor (`wasapi_ll.rs`, `audio_io.rs`)**:
+6. **Ultra-Low-Latency Windows `IAudioClient3 RAW` + Zero-Hop Direct Monitor (`wasapi_ll.rs`, `audio_io.rs`)**:
    - **Native `IAudioClient3 RAW` Engine**: Uses `SetClientProperties(AUDCLNT_STREAMOPTIONS_RAW)` to bypass heavy Windows Spatial / Dolby Atmos / Realtek enhancement APOs (`+25–45 ms` saved immediately!) and opens hardware at its exact minimum shared period (`InitializeSharedAudioStream`: **`2.67 ms` / `128` frames** on wired audio, verified live!) while staying in **Shared Mode** so YouTube Karaoke music plays simultaneously with zero conflicts!
    - **True Zero-Hop In-Callback VocalStrip**: Eliminated the intermediate monitoring thread, Windows `15.6 ms` `thread::sleep(1ms)` timer stall, and unclamped 2nd ring buffer. `VocalStrip` now runs directly inside the **`Pro Audio` MMCSS** hardware render callback with click-free asymmetric slip-trimming (0 ms startup lag, 0 ms crystal drift over hours of singing) and 0-latency boxcar anti-alias decimation for `192 kHz` USB condenser microphones!
    - **Real Measured Latency Readout & Smart Bluetooth Guard**: Displays live measured hardware + ring + DSP latency right on the Karaoke Dock (`⚡ -- ms RAW`), automatically prioritizes wired speakers/headphones over Bluetooth on startup, and clearly warns if a Bluetooth headset (`~150–250 ms` wireless codec delay) is selected.
-5. **Apple Music Sing Champagne-Gold Lyrics Stage (`soundcard/src/server/lyrics.rs`, `ui.html`)**:
+7. **Apple Music Sing Champagne-Gold Lyrics Stage (`soundcard/src/server/lyrics.rs`, `ui.html`)**:
    - Restores the luxury **Apple Music Sing Champagne-Gold 60fps sweeping Lyrics Stage** as the **default stage view** on top of clean, ad-free Studio Karaoke beats (zero slow/artifact-prone AI vocal separation!).
    - **Millisecond-Accurate Official Lyrics Engine (`GET /api/lyrics/search`)**:
      - **Smart Karaoke Title Cleaner**: Automatically strips `(Karaoke)`, `[Beat Chuẩn]`, `Tone Nam/Nữ`, `Nhạc Sống`, `Organ`, `Acoustic`, `4K`, `(song 24)`, and `| Channel` tags before querying.
@@ -58,16 +68,16 @@ With **zero external ML runtimes**, **zero ONNX DLLs**, **zero GPU VRAM**, nativ
      - **Tier 2**: Duration-aware **LRCLIB** synced `.lrc` fallback.
    - **3-Mode Instant Stage Switcher**: Switch effortlessly from the bottom dock between **`✦ Lời Apple Sing`** (default full-stage lyrics with off-screen active beat audio), **`◫ Chia đôi`** (44% HD Video left + 56% Lyrics right, zero overlap), and **`▶ Video gốc`** (100% full-stage Cinema HD Video).
    - **1-Tap Beat Alignment**: Double-click any lyric line (or hover **`⚡ Khớp ở đây`**) to instantly snap the entire song's lyrics to the beat's exact intro offset, plus `±0.2s / ±0.5s` fine-tune controls and a manual **`Đổi lời`** override bar.
-6. **Smart Karaoke Filter Engine (`soundcard/src/server/yt_search.rs`)**:
+8. **Smart Karaoke Filter Engine (`soundcard/src/server/yt_search.rs`)**:
    - Filter straight to Studio Beat Karaoke tracks from search:
      - **Tone Filters**: `Mọi tone` · `Tone Nam` · `Tone Nữ` · `Trầm` · `Song Ca`
      - **Arrangement Filters**: `Beat Chuẩn` · `Acoustic` · `Piano` · `Organ` · `Bolero` · `Remix` · `Quốc tế`
      - **Guide Mode**: `Beat 100% (Không lời)` · `Có ca sĩ mồi`
    - Automatically boosts trusted Vietnamese & Global Studio Karaoke channels (*TAS Beat, Karaoke Beat Chuẩn, Trần Lâm, Bo Music, Karaoke Gia Đình, Coda Music Acoustic, Trọng Hiếu, Minh Lý Organ, Sing King, KaraFun, Stingray Karaoke, Sing2Piano, Party Tyme*) and penalizes original MVs, Shorts, and megamixes.
-7. **Ad-Free Cinema KTV Bridge & Local HD Video / Beat Deck (`stage_bridge.rs`, `dsp/karaoke.rs`)**:
+9. **Ad-Free Cinema KTV Bridge & Local HD Video / Beat Deck (`stage_bridge.rs`, `dsp/karaoke.rs`)**:
    - 2-layer ad shield (native WebView2 network-layer `AddWebResourceRequestedFilter` + JS payload stripping), 150 ms clock telemetry for silky lyric sync, real-time **Key Transpose (`±6 st`)**, pitch-preserved **Tempo (`0.85×–1.15×`)**, KTV Auto-Advance Queue, and offline **HD Video (`.mp4/.mkv/.webm/.mov`) + Audio Beat (`.mp3/.wav/.flac/.ogg/.m4a`)** playback.
-8. **Ultra-Light Pure Rust Footprint**:
-   - Zero ONNX/ML bloat: `SONAIRE.exe` is **`7.52 MB`**, `sonaire-cli.exe` is **`7.48 MB`**, and the silent GUI OTA Release Daemon (`sonaire-ota-daemon.exe`) runs at **`~2.5 MB` Private RAM** with zero console windows.
+10. **Ultra-Light Pure Rust Footprint**:
+   - Zero ONNX/ML bloat: `SONAIRE.exe` is **`7.55 MB`**, `sonaire-cli.exe` is **`7.51 MB`**, and the silent GUI OTA Release Daemon (`sonaire-ota-daemon.exe`) runs at **`~2.5 MB` Private RAM** with zero console windows.
 
 ---
 
@@ -91,22 +101,22 @@ With **zero external ML runtimes**, **zero ONNX DLLs**, **zero GPU VRAM**, nativ
 
 ---
 
-## Verified Benchmarks (`v4.5.0` Release Build)
+## Verified Benchmarks (`v4.6.0` Release Build)
 
 Measured directly via `sonaire-cli bench` and `cargo test --release --lib` (`lto = "thin"`, `codegen-units = 1`, 48 kHz):
 
 | Engine Component | Frame / Hop | Mean Time | P95 Time | Real-Time Factor (RTF) | Speed vs Real Time |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| **SonaireCore 48k Studio** | 10.00 ms | **0.0572 ms** | 0.0682 ms | `0.00572` | **175× RT** |
-| **SonaireCore 48k Pro Dereverb** | 10.00 ms | **0.0542 ms** | 0.0644 ms | `0.00542` | **185× RT** |
-| **SonaireCore 48k Ultra-Light** | 10.00 ms | **0.0525 ms** | 0.0636 ms | `0.00525` | **191× RT** |
-| **SonaireCore 48k VoiceLock-48** | 10.00 ms | **0.0861 ms** | 0.1031 ms | `0.00861` | **116× RT** |
-| **VocalStrip Full Studio DSP** | 10.00 ms | **0.1327 ms** | — | `0.01327` | **75× RT** |
-| **VocalStrip + Auto-Tune PSOLA** | 10.00 ms | **0.4290 ms** | — | `0.04290` | **23× RT** |
+| **SonaireCore 48k Studio** | 10.00 ms | **0.0802 ms** | 0.1439 ms | `0.00802` | **125× RT** |
+| **SonaireCore 48k Pro Dereverb** | 10.00 ms | **0.0471 ms** | 0.0639 ms | `0.00471` | **212× RT** |
+| **SonaireCore 48k Ultra-Light** | 10.00 ms | **0.0572 ms** | 0.0678 ms | `0.00572` | **175× RT** |
+| **SonaireCore 48k VoiceLock-48** | 10.00 ms | **0.1349 ms** | 0.2747 ms | `0.01349` | **74× RT** |
+| **VocalStrip + 8-Ch FDN Reverb** | 10.00 ms | **0.1870 ms** | — | `0.01870` | **53× RT** |
+| **VocalStrip + FDN + Auto-Tune** | 10.00 ms | **0.5122 ms** | — | `0.05122` | **20× RT** |
 
-- **Benchmark Process RSS**: **`11.2 MB`**, **`0.0 MB` GPU VRAM**, VoicePrint-48 2s Enroll: **`6.94 ms`**
+- **Benchmark Process RSS**: **`11.2 MB`**, **`0.0 MB` GPU VRAM**, VoicePrint-48 2s Enroll: **`12.48 ms`**
 - **Hardware `IAudioClient3 RAW` Periods Verified Live**: Wired Headphones/Speakers **`2.67 ms` (`128` frames @ 48 kHz, Dolby APO bypassed)**; Live measured `Direct` round-trip **`7.5 ms`**!
-- **Self-Contained Pure Rust Binaries**: `SONAIRE.exe` (**`7.52 MB`**), `sonaire-cli.exe` (**`7.48 MB`**), `27/27` unit tests passing in `0.04s`, `0` compiler warnings, `0` console errors verified live
+- **Self-Contained Pure Rust Binaries**: `SONAIRE.exe` (**`7.55 MB`**), `sonaire-cli.exe` (**`7.51 MB`**), `30/30` unit tests passing in `0.06s`, `0` compiler warnings, `0` console errors verified live
 
 ---
 
@@ -115,8 +125,8 @@ Measured directly via `sonaire-cli bench` and `cargo test --release --lib` (`lto
 ```text
 SONAIRE-by-BenniX/
 ├── LICENSE                      # Proprietary Software License — All Rights Reserved
-├── README.md                    # Documentation & Verified v4.5.0 Benchmarks
-├── soundcard/                   # Pure Rust workspace (sonaire v4.5.0)
+├── README.md                    # Documentation & Verified v4.6.0 Benchmarks
+├── soundcard/                   # Pure Rust workspace (sonaire v4.6.0)
 │   ├── Cargo.toml               # 100% Native Rust DSP + WASAPI IAudioClient3 + Axum + Wry/Tao
 │   ├── build.rs                 # Windows icon & BenniX version resources
 │   ├── assets/                  # Official SONAIRE SVGs, app icons & mode wallpapers
@@ -146,7 +156,7 @@ SONAIRE-by-BenniX/
 Requires **Rust 1.85+** (edition 2024) on Windows 10/11 x64 (with Microsoft Edge WebView2 Runtime):
 
 ```powershell
-# Run all 27 unit tests
+# Run all 30 unit tests
 Set-Location soundcard
 cargo test --release --lib
 

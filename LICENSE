@@ -7,8 +7,9 @@ All Rights Reserved.
    This software, source code, documentation, acoustic DSP algorithms
    (including SONAIRE Core 48 kHz, BenniX VoicePrint-48, WASAPI IAudioClient3
    RAW Zero-Hop Direct Monitor, SONAIRE Studio Auto-Tune TD-PSOLA, SONAIRE
-   Auto-Key Pro 5-Tier Musical Key Detector & WASAPI Loopback Analyzer, Vang So
-   Anti-Feedback DSP, Studio Vocal Strip, Smart Karaoke Filter Engine,
+   Auto-Key Pro 5-Tier Musical Key Detector & WASAPI Loopback Analyzer,
+   8-Channel Modulated Hadamard FDN Studio Vocal Reverb, Full-Mix WASAPI
+   Loopback Karaoke Recorder, Harmonic-Aware Vang So Anti-Feedback DSP, Studio Vocal Strip, Smart Karaoke Filter Engine,
    Apple Music Sing Champagne-Gold Synced Lyrics Stage, Ad-Blocked
    Full-Stage HD Karaoke Cinema, Tailscale Funnel OTA Updater,
    and cryptographic provenance mechanisms), visual interfaces, installer

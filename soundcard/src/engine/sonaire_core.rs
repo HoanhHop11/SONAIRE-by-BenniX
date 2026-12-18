@@ -604,13 +604,15 @@ impl SonaireCleanEngine {
 
         // Apply final spectral mask & save state
         for k in 0..CLEAN_BINS {
-            let g = final_gains[k] * vl_mult;
+            let g_raw = final_gains[k] * vl_mult;
+            let g = if g_raw.is_finite() { g_raw.clamp(0.0, 1.0) } else { 1.0 };
             self.spec_buf[k] *= g;
-            self.prev_gain[k] = final_gains[k];
+            self.prev_gain[k] = if final_gains[k].is_finite() { final_gains[k] } else { 1.0 };
             self.prev_mag_sq[k] = mag_sq[k];
         }
-        // DC & Nyquist strictly zeroed for clean low-end
+        // DC & Nyquist MUST BOTH be strictly real/zeroed so realfft::ComplexToReal NEVER rejects a frame!
         self.spec_buf[0] = Complex::new(0.0, 0.0);
+        self.spec_buf[CLEAN_BINS - 1] = Complex::new(0.0, 0.0);
 
         // Inverse Real FFT + 50% sqrt-Hann Overlap-Add
         if self
@@ -760,6 +762,43 @@ mod tests {
             sep_db > 10.0,
             "Expected VoicePrint-48 to pass target speaker >10 dB over imposter, got {:.2} dB",
             sep_db
+        );
+    }
+
+    #[test]
+    fn sonaire_clean_never_clicks_at_hop_boundaries_on_loud_singing() {
+        let mut eng = SonaireCleanEngine::new();
+        let mut out_all = Vec::with_capacity(CLEAN_HOP * 200);
+        let mut buf_in = [0.0_f32; CLEAN_HOP];
+        let mut buf_out = [0.0_f32; CLEAN_HOP];
+
+        for hop in 0..200usize {
+            for i in 0..CLEAN_HOP {
+                let n = hop * CLEAN_HOP + i;
+                let t = n as f32 / CORE_SR as f32;
+                let f0 = 220.0 + 45.0 * (2.0 * PI * 0.7 * t).sin();
+                let voice = 0.40 * (2.0 * PI * f0 * t).sin()
+                    + 0.22 * (2.0 * PI * 2.0 * f0 * t).sin()
+                    + 0.12 * (2.0 * PI * 3.0 * f0 * t).sin()
+                    + 0.06 * (2.0 * PI * 5.0 * f0 * t).sin();
+                buf_in[i] = voice.clamp(-0.95, 0.95);
+            }
+            eng.process_hop(&buf_in, &mut buf_out, 90.0, 0.35, false, true);
+            out_all.extend_from_slice(&buf_out);
+        }
+
+        let mut max_boundary_jump = 0.0_f32;
+        for hop in 5..200usize {
+            let idx = hop * CLEAN_HOP;
+            let jump = (out_all[idx] - out_all[idx - 1]).abs();
+            if jump > max_boundary_jump {
+                max_boundary_jump = jump;
+            }
+        }
+        assert!(
+            max_boundary_jump < 0.14,
+            "Hop boundary discontinuity detected: max_jump={:.4}",
+            max_boundary_jump
         );
     }
 }

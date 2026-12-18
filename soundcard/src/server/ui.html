@@ -1309,7 +1309,7 @@
       <div class="pop-tray-box">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
           <span style="font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px"><span data-sf="refresh" class="sf-sm"></span> Cập nhật tự động OTA</span>
-          <span class="badge blue" id="popUpdBadge">v4.5.0</span>
+          <span class="badge blue" id="popUpdBadge">v4.6.0</span>
         </div>
         <div style="font-size:11px;color:var(--text-2);line-height:1.4" id="popUpdMsg">Tự kiểm tra qua Tailscale Funnel</div>
         <div style="display:flex;gap:6px">
@@ -1351,7 +1351,7 @@
     <div style="min-width:0">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
         <strong style="font-size:13px;color:var(--text)" id="otaBannerTitle">Có bản cập nhật SONAIRE mới!</strong>
-        <span class="badge amber" id="otaBannerVer">v4.5.0 → v4.5.1</span>
+        <span class="badge amber" id="otaBannerVer">v4.6.0 → v4.6.1</span>
         <span class="badge green">SHA-256 Verified · Tailscale Funnel</span>
       </div>
       <div style="font-size:11.5px;color:var(--text-2);margin-top:2px" id="otaBannerDesc">Tải tự động, xác thực chữ ký BenniX và tự nâng cấp không cần gõ lệnh.</div>
@@ -2130,6 +2130,7 @@
             <input type="range" id="p_virtual_mic_volume_db" min="-36" max="6" step="0.5" oninput="pushParams()">
           </div>
           <div style="display:flex;flex-direction:column;gap:8px;margin:10px 0;padding-top:10px;border-top:1px solid var(--hairline)">
+            <label class="apple-sw amber"><input type="checkbox" id="p_record_include_music" onchange="pushParams()"><span class="apple-track"></span>Thu âm kèm nhạc nền (YouTube / Spotify)</label>
             <label class="apple-sw amber"><input type="checkbox" id="p_send_music_to_virtual_mic" onchange="pushParams()"><span class="apple-track"></span>Gửi kèm Beat ra Bus A</label>
             <label class="apple-sw blue"><input type="checkbox" id="p_music_latency_sync" onchange="pushParams()"><span class="apple-track"></span>Khớp nhịp Beat với AI</label>
           </div>
@@ -2152,7 +2153,7 @@
     </div>
     <div class="hallmark-rule" aria-hidden="true"></div>
     <div class="hallmark-right">
-      <span id="hallmarkEdition">EDITION 4.5</span>
+      <span id="hallmarkEdition">EDITION 4.6</span>
       <span class="hallmark-seal" id="hallmarkSeal">BNX-VERIFIED</span>
     </div>
   </div>
@@ -2186,7 +2187,7 @@
     <div class="sig-ledger">
       <div class="sig-cell">
         <div class="sig-k">Phiên bản sản phẩm</div>
-        <div class="sig-v" id="sigVersion">SONAIRE · Edition 4.5</div>
+        <div class="sig-v" id="sigVersion">SONAIRE · Edition 4.6</div>
       </div>
       <div class="sig-cell">
         <div class="sig-k">Trạng thái xác thực</div>
@@ -2257,6 +2258,7 @@
     <div class="rec-dir-bar">
       <span style="white-space:nowrap">Thư mục lưu:</span>
       <span class="rec-dir-path" id="recDirPath" title="Vị trí lưu bản thu trên máy tính">Music\SONAIRE by BenniX\Recordings</span>
+      <label class="apple-sw amber" style="margin-left:auto;white-space:nowrap;flex-shrink:0" title="Bật để thu cả nhạc nền YouTube/Spotify + giọng hát đồng bộ vào bản thu WAV"><input type="checkbox" id="recIncludeMusicChk" checked onchange="toggleRecordIncludeMusic(this.checked)"><span class="apple-track"></span>Thu kèm nhạc nền</label>
     </div>
 
     <form class="rec-rename-bar" id="recRenameBar" onsubmit="event.preventDefault();submitRenameRecording()">
@@ -2367,7 +2369,7 @@
           <div>• Tắt cửa sổ là mất tiếng; hay phải nghe quảng cáo YouTube khi hát.</div>
         </div>
         <div class="tour-cmp-box sonaire">
-          <strong style="color:var(--gold-hi);font-size:13px">SONAIRE by BenniX (Edition 4.5)</strong>
+          <strong style="color:var(--gold-hi);font-size:13px">SONAIRE by BenniX (Edition 4.6)</strong>
           <div><b>✓ Giữ nguyên nhạc tính 48 kHz:</b> Lõi MMSE-LSA + Dereverb + 4-Band EQ, De-Esser, Tube Warmth chuẩn phòng thu.</div>
           <div><b>✓ Siêu nhẹ 100% thuần Rust:</b> ~9 MB RAM khi chạy ngầm, &lt;0.5% CPU, <b>0% GPU VRAM</b>, độ trễ <b>10 ms</b>.</div>
           <div><b>✓ Bảo mật 100% Offline:</b> Giọng nói xử lý nội bộ trên máy, tuyệt đối không gửi lên mây.</div>
@@ -2450,7 +2452,7 @@
           <strong>Hát Karaoke Tai Nghe</strong><span>Độ trễ &lt; 12 ms · Vang Reverb + Echo KTV</span>
         </button>
         <button class="sculpt-btn" id="tmode_karaoke_speaker" onclick="tourPickPreset('karaoke_speaker', this)">
-          <strong>Hát Karaoke Loa Ngoài</strong><span>Bật sẵn Chống Hú Vang Số +4.5 Hz &amp; 4-Notch</span>
+          <strong>Hát Karaoke Loa Ngoài</strong><span>Bật sẵn Chống Hú Vang Số +1.5 Hz &amp; Auto-Notch nhận diện giọng hát</span>
         </button>
       </div>
       <div class="tour-check-box">
@@ -2489,7 +2491,7 @@
 
     <div class="tour-footer">
       <button class="action-btn" id="btnTourPrev" onclick="stepTour(-1)" style="visibility:hidden">← Quay lại</button>
-      <span style="font-size:11px;color:var(--text-3)">SONAIRE by BenniX · Edition 4.5 · All Rights Reserved</span>
+      <span style="font-size:11px;color:var(--text-3)">SONAIRE by BenniX · Edition 4.6 · All Rights Reserved</span>
       <button class="action-btn gold" id="btnTourNext" onclick="stepTour(1)">Tiếp theo →</button>
     </div>
   </div>
@@ -2665,7 +2667,12 @@ function setViewMode(mode) {
   updateDockVisibility();
   if (mode === 'pro') drawEqCurve(state.eq_curve);
   if (mode === 'karaoke') {
-    applyAtmosphereScene(state.params?.feedback_enabled ? 'karaoke_speaker' : 'karaoke_ktv');
+    // Auto-engage Studio Karaoke vocal profile + full-mix music recording if user came straight from AI/Meeting mode!
+    if (state.params && !state.params.reverb_enabled && !state.params.record_include_music && !state.params.feedback_enabled) {
+      selectActivity('karaoke_ktv');
+    } else {
+      applyAtmosphereScene(state.params?.feedback_enabled ? 'karaoke_speaker' : 'karaoke_ktv');
+    }
     if (state.searchResults.length === 0 && state.stageLeftTab === 'search') {
       renderStageDiscoveryList();
     }
@@ -3791,9 +3798,9 @@ function renderProvenance(prov) {
   const seal = document.getElementById('hallmarkSeal');
   if (seal) seal.textContent = prov.seal_code || 'BNX-VERIFIED';
   const ed = document.getElementById('hallmarkEdition');
-  if (ed) ed.textContent = `${(prov.edition || 'EDITION 4.5').toUpperCase()} · v${prov.version || '4.5.0'}`;
+  if (ed) ed.textContent = `${(prov.edition || 'EDITION 4.6').toUpperCase()} · v${prov.version || '4.6.0'}`;
   const sv = document.getElementById('sigVersion');
-  if (sv) sv.textContent = `${prov.full_name || 'SONAIRE by BenniX'} (v${prov.version || '4.5.0'})`;
+  if (sv) sv.textContent = `${prov.full_name || 'SONAIRE by BenniX'} (v${prov.version || '4.6.0'})`;
   const sc = document.getElementById('sigSealCode');
   if (sc) sc.textContent = prov.seal_code || 'BNX-VERIFIED';
   const sp = document.getElementById('sigPublisher');
@@ -4128,9 +4135,11 @@ function syncUiFromParams(p) {
   ['input_mute','phase_invert','hpf_enabled','gate_enabled','feedback_enabled','feedback_auto_notch',
    'ai_input_gain_guard','ai_idle_power_save','eq_enabled','deesser_enabled','comp_enabled',
    'autotune_enabled','reverb_enabled','echo_enabled','echo_ping_pong','monitor_enabled','virtual_mic_enabled',
-   'send_music_to_virtual_mic','music_latency_sync'].forEach(k => {
+   'send_music_to_virtual_mic','music_latency_sync','record_include_music'].forEach(k => {
     const el = document.getElementById('p_' + k); if (el) el.checked = !!p[k];
   });
+  const recIncChk = document.getElementById('recIncludeMusicChk');
+  if (recIncChk) recIncChk.checked = !!p.record_include_music;
   ['ai_model','ai_suppression_pct','ai_voice_lock_mode','autotune_key','autotune_scale',
    'reverb_damping','vocal_pitch_semitones','vocal_fader_db','monitor_volume_db','virtual_mic_volume_db',
    'music_volume_db','music_key_semitones','music_ducking','limiter_ceiling_db'].forEach(k => {
@@ -4215,9 +4224,11 @@ function pushParams(fromDirect = false) {
     ['input_mute','phase_invert','hpf_enabled','gate_enabled','feedback_enabled','feedback_auto_notch',
      'ai_input_gain_guard','ai_idle_power_save','eq_enabled','deesser_enabled','comp_enabled',
      'autotune_enabled','reverb_enabled','echo_enabled','echo_ping_pong','monitor_enabled','virtual_mic_enabled',
-     'send_music_to_virtual_mic','music_latency_sync'].forEach(k => {
+     'send_music_to_virtual_mic','music_latency_sync','record_include_music'].forEach(k => {
       const el = document.getElementById('p_' + k); if (el) p[k] = el.checked;
     });
+    const recIncChk = document.getElementById('recIncludeMusicChk');
+    if (recIncChk) recIncChk.checked = !!p.record_include_music;
     ['ai_suppression_pct','reverb_damping','vocal_pitch_semitones','vocal_fader_db','monitor_volume_db',
      'virtual_mic_volume_db','music_volume_db','music_key_semitones','music_ducking','limiter_ceiling_db'].forEach(k => {
       const el = document.getElementById('p_' + k); if (el) p[k] = parseFloat(el.value);
@@ -4628,12 +4639,26 @@ async function clearFeedbackNotches() { await fetch('/api/feedback/clear', { met
 
 let recToastTimer = null;
 
+function toggleRecordIncludeMusic(enabled) {
+  if (!state.params) return;
+  state.params.record_include_music = !!enabled;
+  const pEl = document.getElementById('p_record_include_music');
+  if (pEl) pEl.checked = !!enabled;
+  const mEl = document.getElementById('recIncludeMusicChk');
+  if (mEl) mEl.checked = !!enabled;
+  pushParams(true);
+}
+
 async function toggleRecord() {
   const btn = document.getElementById('btnRec'), txt = document.getElementById('recBtnTxt');
   if (!isRecording) {
+    if (state.params && (state.viewMode === 'karaoke' || state.cinemaMode !== 'idle') && state.params.record_include_music) {
+      // Ensure latest params are flushed before opening Loopback recorder
+      await fetch('/api/params', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(state.params) }).catch(() => {});
+    }
     await fetch('/api/record/start', { method:'POST' });
     isRecording = true; btn.classList.add('active'); txt.textContent = '00:00';
-    setText('recInfoShortTxt', 'Đang thu WAV 48kHz Stereo...');
+    setText('recInfoShortTxt', state.params?.record_include_music ? 'Đang thu WAV 48kHz Stereo (Nhạc + Giọng)...' : 'Đang thu WAV 48kHz Stereo (Chỉ giọng)...');
   } else {
     const r = await fetch('/api/record/stop', { method:'POST' });
     const d = await r.json();
@@ -5114,7 +5139,7 @@ function connectWs() {
         if (m.recording) {
           isRecording = true;
           document.getElementById('btnRec').classList.add('active');
-          setText('recBtnTxt', fmtTime(m.recording_secs));
+          setText('recBtnTxt', m.recording_with_music ? (fmtTime(m.recording_secs) + ' ♪') : fmtTime(m.recording_secs));
         }
       }
 

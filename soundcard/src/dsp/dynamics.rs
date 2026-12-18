@@ -23,6 +23,13 @@ fn ms_to_coeff(ms: f32, sr: f32) -> f32 {
 #[derive(Debug, Clone)]
 pub struct NoiseGate {
     sr: f32,
+    env_atk: f32,
+    env_rel: f32,
+    hold_samples: u32,
+    last_atk_ms: f32,
+    last_rel_ms: f32,
+    g_atk: f32,
+    g_rel: f32,
     env: f32,
     gain: f32,
     hold_counter: u32,
@@ -33,6 +40,13 @@ impl NoiseGate {
     pub fn new(sr: f32) -> Self {
         Self {
             sr,
+            env_atk: ms_to_coeff(1.5, sr),
+            env_rel: ms_to_coeff(40.0, sr),
+            hold_samples: (0.085 * sr) as u32, // 85 ms musical vocal tail hold
+            last_atk_ms: 3.0,
+            last_rel_ms: 260.0,
+            g_atk: ms_to_coeff(3.0, sr),
+            g_rel: ms_to_coeff(260.0, sr),
             env: 0.0,
             gain: 1.0,
             hold_counter: 0,
@@ -51,10 +65,19 @@ impl NoiseGate {
             self.gain = 1.0;
             return x;
         }
+        let am = attack_ms.max(0.5);
+        let rm = release_ms.max(15.0);
+        if (am - self.last_atk_ms).abs() > 0.05 {
+            self.g_atk = ms_to_coeff(am, self.sr);
+            self.last_atk_ms = am;
+        }
+        if (rm - self.last_rel_ms).abs() > 0.5 {
+            self.g_rel = ms_to_coeff(rm, self.sr);
+            self.last_rel_ms = rm;
+        }
+
         let abs_x = x.abs();
-        let env_atk = ms_to_coeff(1.5, self.sr);
-        let env_rel = ms_to_coeff(40.0, self.sr);
-        let c = if abs_x > self.env { env_atk } else { env_rel };
+        let c = if abs_x > self.env { self.env_atk } else { self.env_rel };
         self.env = c * self.env + (1.0 - c) * abs_x;
         if self.env < 1e-24 {
             self.env = 0.0;
@@ -62,11 +85,10 @@ impl NoiseGate {
 
         let level_db = lin_to_db(self.env);
         let close_thresh = threshold_db - 4.0; // 4 dB hysteresis prevents chatter
-        let hold_samples = (0.060 * self.sr) as u32; // 60 ms vocal tail hold
 
         if level_db >= threshold_db {
             self.is_open = true;
-            self.hold_counter = hold_samples;
+            self.hold_counter = self.hold_samples;
         } else if self.hold_counter > 0 {
             self.hold_counter -= 1;
             self.is_open = true;
@@ -74,12 +96,8 @@ impl NoiseGate {
             self.is_open = false;
         }
 
-        let target = if self.is_open { 1.0 } else { 0.02 }; // -34 dB floor sounds natural, not dead-cut
-        let g_c = if target > self.gain {
-            ms_to_coeff(attack_ms.max(0.5), self.sr)
-        } else {
-            ms_to_coeff(release_ms.max(15.0), self.sr)
-        };
+        let target = if self.is_open { 1.0 } else { 0.03 }; // -30 dB gentle studio floor, never harsh dead-cut
+        let g_c = if target > self.gain { self.g_atk } else { self.g_rel };
         self.gain = g_c * self.gain + (1.0 - g_c) * target;
         x * self.gain
     }
@@ -89,6 +107,8 @@ impl NoiseGate {
 #[derive(Debug, Clone)]
 pub struct DeEsser {
     sr: f32,
+    atk_c: f32,
+    rel_c: f32,
     detect_bp: Biquad,
     sib_env: f32,
     gain: f32,
@@ -101,6 +121,8 @@ impl DeEsser {
         detect_bp.configure(FilterKind::BandPass, sr, 6800.0, 2.0, 0.0);
         Self {
             sr,
+            atk_c: ms_to_coeff(1.0, sr),
+            rel_c: ms_to_coeff(35.0, sr),
             detect_bp,
             sib_env: 0.0,
             gain: 1.0,
@@ -120,9 +142,7 @@ impl DeEsser {
         }
         let sib = self.detect_bp.process(x);
         let abs_s = sib.abs();
-        let atk = ms_to_coeff(1.0, self.sr);
-        let rel = ms_to_coeff(35.0, self.sr);
-        let c = if abs_s > self.sib_env { atk } else { rel };
+        let c = if abs_s > self.sib_env { self.atk_c } else { self.rel_c };
         self.sib_env = c * self.sib_env + (1.0 - c) * abs_s;
 
         // Threshold drops from -16 dB down to -36 dB as amount goes 0..1
@@ -138,10 +158,17 @@ impl DeEsser {
     }
 }
 
-/// Soft-knee studio vocal compressor with live Gain Reduction metering.
+/// Musical Opto/FET Hybrid RMS+Peak Soft-Knee Studio Vocal Compressor with live Gain Reduction metering.
+/// Blends smooth 8 ms RMS loudness leveling with fast peak control so singing vocals sit thick, glossy & up-front!
 #[derive(Debug, Clone)]
 pub struct VocalCompressor {
     sr: f32,
+    rms_c: f32,
+    last_atk_ms: f32,
+    last_rel_ms: f32,
+    atk_c: f32,
+    rel_c: f32,
+    rms_sq: f32,
     env_db: f32,
     pub last_gr_db: f32,
 }
@@ -150,7 +177,13 @@ impl VocalCompressor {
     pub fn new(sr: f32) -> Self {
         Self {
             sr,
-            env_db: -96.0,
+            rms_c: ms_to_coeff(8.0, sr),
+            last_atk_ms: 10.0,
+            last_rel_ms: 130.0,
+            atk_c: ms_to_coeff(10.0, sr),
+            rel_c: ms_to_coeff(130.0, sr),
+            rms_sq: 0.0,
+            env_db: 0.0,
             last_gr_db: 0.0,
         }
     }
@@ -170,9 +203,28 @@ impl VocalCompressor {
             self.last_gr_db = 0.0;
             return x;
         }
-        let in_db = lin_to_db(x.abs());
+        let am = attack_ms.max(1.5);
+        let rm = release_ms.max(35.0);
+        if (am - self.last_atk_ms).abs() > 0.05 {
+            self.atk_c = ms_to_coeff(am, self.sr);
+            self.last_atk_ms = am;
+        }
+        if (rm - self.last_rel_ms).abs() > 0.1 {
+            self.rel_c = ms_to_coeff(rm, self.sr);
+            self.last_rel_ms = rm;
+        }
+
+        // Smooth 8 ms RMS loudness envelope blended with peak envelope (LA-2A + 1176 vocal glue!)
+        self.rms_sq = self.rms_c * self.rms_sq + (1.0 - self.rms_c) * (x * x);
+        if self.rms_sq < 1e-24 {
+            self.rms_sq = 0.0;
+        }
+        let rms_lin = self.rms_sq.sqrt();
+        let det_lin = 0.72 * rms_lin + 0.28 * x.abs();
+        let in_db = lin_to_db(det_lin);
+
         let ratio = ratio.clamp(1.0, 20.0);
-        let knee = 6.0_f32; // Smooth 6 dB musical soft knee
+        let knee = 8.0_f32; // Silky 8 dB studio vocal soft knee
 
         let gr_target = if 2.0 * (in_db - threshold_db) < -knee {
             0.0
@@ -184,9 +236,9 @@ impl VocalCompressor {
         };
 
         let c = if gr_target > self.env_db {
-            ms_to_coeff(attack_ms.max(0.5), self.sr)
+            self.atk_c
         } else {
-            ms_to_coeff(release_ms.max(10.0), self.sr)
+            self.rel_c
         };
         self.env_db = c * self.env_db + (1.0 - c) * gr_target;
         self.last_gr_db = self.env_db.max(0.0);
