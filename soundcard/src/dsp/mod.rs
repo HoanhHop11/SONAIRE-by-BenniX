@@ -513,6 +513,8 @@ pub struct LiveMeters {
     pub monitor_engine_mode: String,
     pub monitor_raw_bypass: bool,
     pub monitor_is_bluetooth: bool,
+    #[serde(default)]
+    pub monitor_is_display_audio: bool,
     pub xruns: u64,
     pub cpu_pct: f32,
     pub ram_mb: f32,

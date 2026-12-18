@@ -1309,7 +1309,7 @@
       <div class="pop-tray-box">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
           <span style="font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px"><span data-sf="refresh" class="sf-sm"></span> Cập nhật tự động OTA</span>
-          <span class="badge blue" id="popUpdBadge">v4.7.0</span>
+          <span class="badge blue" id="popUpdBadge">v4.8.0</span>
         </div>
         <div style="font-size:11px;color:var(--text-2);line-height:1.4" id="popUpdMsg">Tự kiểm tra qua Tailscale Funnel</div>
         <div style="display:flex;gap:6px">
@@ -1351,7 +1351,7 @@
     <div style="min-width:0">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
         <strong style="font-size:13px;color:var(--text)" id="otaBannerTitle">Có bản cập nhật SONAIRE mới!</strong>
-        <span class="badge amber" id="otaBannerVer">v4.7.0 → v4.7.1</span>
+        <span class="badge amber" id="otaBannerVer">v4.8.0 → v4.8.1</span>
         <span class="badge green">SHA-256 Verified · Tailscale Funnel</span>
       </div>
       <div style="font-size:11.5px;color:var(--text-2);margin-top:2px" id="otaBannerDesc">Tải tự động, xác thực chữ ký BenniX và tự nâng cấp không cần gõ lệnh.</div>
@@ -1409,7 +1409,7 @@
           <div class="act-icon amber"><span data-sf="speakerWave" class="sf-lg"></span></div>
           <div class="act-title">Hát Karaoke Loa Ngoài</div>
           <div class="act-desc">Phát giọng trực tiếp ra loa của bạn kèm bộ Chống Hú Vang Số tự động cắt rít cho micro condenser nhạy.</div>
-          <div class="act-tags"><span class="act-tag">Chống hú +4.5Hz</span><span class="act-tag">4-Notch tự động</span></div>
+          <div class="act-tags"><span class="act-tag">Chống hú +1.5Hz</span><span class="act-tag">4-Notch thông minh</span></div>
         </button>
       </div>
     </div>
@@ -1501,7 +1501,7 @@
                 <div style="font-weight:600;font-size:13px;display:flex;align-items:center;gap:6px">
                   <span data-sf="shieldCheck" class="sf-sm"></span> Chống Hú Vang Số đang bảo vệ loa ngoài
                 </div>
-                <div style="font-size:11.5px;color:var(--text-2);margin-top:2px" id="simpleFeedbackText">Tự động dịch tần +4.5 Hz và cắt đỉnh rít trong 64 ms. Đặt micro quay lưng về phía loa để đạt hiệu quả cao nhất.</div>
+                <div style="font-size:11.5px;color:var(--text-2);margin-top:2px" id="simpleFeedbackText">Tự động dịch tần +1.5 Hz giữ đúng tông &amp; cắt hú nhận diện hòa âm giọng hát. Đặt micro quay lưng về phía loa để đạt hiệu quả cao nhất.</div>
               </div>
               <button class="action-btn" onclick="clearFeedbackNotches()">Xả bộ lọc hú</button>
             </div>
@@ -2153,7 +2153,7 @@
     </div>
     <div class="hallmark-rule" aria-hidden="true"></div>
     <div class="hallmark-right">
-      <span id="hallmarkEdition">EDITION 4.7</span>
+      <span id="hallmarkEdition">EDITION 4.8</span>
       <span class="hallmark-seal" id="hallmarkSeal">BNX-VERIFIED</span>
     </div>
   </div>
@@ -2187,7 +2187,7 @@
     <div class="sig-ledger">
       <div class="sig-cell">
         <div class="sig-k">Phiên bản sản phẩm</div>
-        <div class="sig-v" id="sigVersion">SONAIRE · Edition 4.7</div>
+        <div class="sig-v" id="sigVersion">SONAIRE · Edition 4.8</div>
       </div>
       <div class="sig-cell">
         <div class="sig-k">Trạng thái xác thực</div>
@@ -2369,7 +2369,7 @@
           <div>• Tắt cửa sổ là mất tiếng; hay phải nghe quảng cáo YouTube khi hát.</div>
         </div>
         <div class="tour-cmp-box sonaire">
-          <strong style="color:var(--gold-hi);font-size:13px">SONAIRE by BenniX (Edition 4.7)</strong>
+          <strong style="color:var(--gold-hi);font-size:13px">SONAIRE by BenniX (Edition 4.8)</strong>
           <div><b>✓ Giữ nguyên nhạc tính 48 kHz:</b> Lõi MMSE-LSA + Dereverb + 4-Band EQ, De-Esser, Tube Warmth chuẩn phòng thu.</div>
           <div><b>✓ Siêu nhẹ 100% thuần Rust:</b> ~9 MB RAM khi chạy ngầm, &lt;0.5% CPU, <b>0% GPU VRAM</b>, độ trễ <b>10 ms</b>.</div>
           <div><b>✓ Bảo mật 100% Offline:</b> Giọng nói xử lý nội bộ trên máy, tuyệt đối không gửi lên mây.</div>
@@ -2491,7 +2491,7 @@
 
     <div class="tour-footer">
       <button class="action-btn" id="btnTourPrev" onclick="stepTour(-1)" style="visibility:hidden">← Quay lại</button>
-      <span style="font-size:11px;color:var(--text-3)">SONAIRE by BenniX · Edition 4.7 · All Rights Reserved</span>
+      <span style="font-size:11px;color:var(--text-3)">SONAIRE by BenniX · Edition 4.8 · All Rights Reserved</span>
       <button class="action-btn gold" id="btnTourNext" onclick="stepTour(1)">Tiếp theo →</button>
     </div>
   </div>
@@ -3798,9 +3798,9 @@ function renderProvenance(prov) {
   const seal = document.getElementById('hallmarkSeal');
   if (seal) seal.textContent = prov.seal_code || 'BNX-VERIFIED';
   const ed = document.getElementById('hallmarkEdition');
-  if (ed) ed.textContent = `${(prov.edition || 'EDITION 4.7').toUpperCase()} · v${prov.version || '4.7.0'}`;
+  if (ed) ed.textContent = `${(prov.edition || 'EDITION 4.8').toUpperCase()} · v${prov.version || '4.8.0'}`;
   const sv = document.getElementById('sigVersion');
-  if (sv) sv.textContent = `${prov.full_name || 'SONAIRE by BenniX'} (v${prov.version || '4.7.0'})`;
+  if (sv) sv.textContent = `${prov.full_name || 'SONAIRE by BenniX'} (v${prov.version || '4.8.0'})`;
   const sc = document.getElementById('sigSealCode');
   if (sc) sc.textContent = prov.seal_code || 'BNX-VERIFIED';
   const sp = document.getElementById('sigPublisher');
@@ -4103,7 +4103,9 @@ function renderDevices(devs, routing) {
   const monOpts = `<option value="">(Tắt phát ra loa / tai nghe)</option>` + devs.outputs.map(d => {
     const tag = d.is_bluetooth
       ? ' [Bluetooth ~180ms]'
-      : (d.raw_supported && d.min_period_ms ? ` [RAW ${d.min_period_ms.toFixed(1)}ms]` : (d.min_period_ms ? ` [${d.min_period_ms.toFixed(1)}ms]` : ''));
+      : d.is_display_audio
+        ? ' [Loa HDMI +20ms]'
+        : (d.raw_supported && d.min_period_ms ? ` [RAW ${d.min_period_ms.toFixed(1)}ms]` : (d.min_period_ms ? ` [${d.min_period_ms.toFixed(1)}ms]` : ''));
     return `<option value="${esc(d.name)}" ${routing.monitor_device===d.name?'selected':''}>${esc(d.name)}${tag}</option>`;
   }).join('');
   const vOpts = `<option value="">(Chờ cài ${esc(state.virtual_driver.name)})</option>` + devs.outputs.map(d => `<option value="${esc(d.name)}" ${routing.virtual_mic_device===d.name?'selected':''}>${d.is_vb_cable?'[Micro Ảo] ':''}${esc(d.name)}</option>`).join('');
@@ -5045,14 +5047,20 @@ function connectWs() {
         setText('tDspMs', m.dsp_ms.toFixed(2) + ' ms');
         const monLabel = m.monitor_is_bluetooth
           ? `${m.monitor_latency_ms.toFixed(1)} ms + BT (~180ms)`
-          : (m.monitor_raw_bypass ? `${m.monitor_latency_ms.toFixed(1)} ms · RAW` : `${m.monitor_latency_ms.toFixed(1)} ms`);
+          : m.monitor_is_display_audio
+            ? `${m.monitor_latency_ms.toFixed(1)} ms + HDMI`
+            : (m.monitor_raw_bypass ? `${m.monitor_latency_ms.toFixed(1)} ms · EX+RAW` : `${m.monitor_latency_ms.toFixed(1)} ms`);
         setText('tMonMs', monLabel);
         const stLat = document.getElementById('stageMonLatencyBadge');
         if (stLat) {
           if (m.monitor_is_bluetooth) {
             if (stLat.className !== 'badge amber') stLat.className = 'badge amber';
-            stLat.title = 'Loa/Tai nghe Bluetooth luôn có độ trễ sóng không dây ~150–250ms. Hãy dùng loa/tai nghe có dây (3.5mm/USB/HDMI) để hát cực nhạy!';
+            stLat.title = 'Loa/Tai nghe Bluetooth luôn có độ trễ sóng không dây ~150–250ms. Hãy dùng loa/tai nghe có dây (3.5mm/USB) để hát cực nhạy!';
             setText('stageMonLatencyBadge', `⚠ Bluetooth (~180ms)`);
+          } else if (m.monitor_is_display_audio) {
+            if (stLat.className !== 'badge amber') stLat.className = 'badge amber';
+            stLat.title = `Phần mềm SONAIRE: ${m.monitor_latency_ms.toFixed(1)} ms (${m.monitor_engine_mode || 'WASAPI EX+RAW'}). Lưu ý: loa tích hợp màn hình HDMI có thêm ~15–25ms độ trễ chip màn hình; cắm loa rời/tai nghe cổng 3.5mm sẽ đạt ~7 ms siêu nhạy!`;
+            setText('stageMonLatencyBadge', `⚡ ${m.monitor_latency_ms.toFixed(1)} ms + HDMI`);
           } else {
             if (stLat.className !== 'badge green') stLat.className = 'badge green';
             stLat.title = `Độ trễ thực tế Micro → Loa (${m.monitor_engine_mode || 'WASAPI Zero-Hop'})`;
@@ -5063,7 +5071,7 @@ function connectWs() {
         setText('tRam', Math.round(m.ram_mb));
         setText('tXruns', m.xruns);
         setText('tHealthShort', state.params?.monitor_enabled && state.params?.monitor_source === 'direct_low_latency'
-          ? (m.monitor_is_bluetooth ? 'BT ~180ms' : `Direct ${m.monitor_latency_ms.toFixed(1)} ms`)
+          ? (m.monitor_is_bluetooth ? 'BT ~180ms' : m.monitor_is_display_audio ? `Direct ${m.monitor_latency_ms.toFixed(1)}ms +HDMI` : `Direct ${m.monitor_latency_ms.toFixed(1)} ms`)
           : (m.ai_infer_ms > 0 ? `Mượt · ${m.ai_infer_ms.toFixed(1)} ms` : `Direct ${m.monitor_latency_ms.toFixed(1)} ms`));
 
         // Hysteresis stops rapid badge flipping near threshold

@@ -84,6 +84,8 @@ pub struct AudioDeviceInfo {
     pub is_vb_cable: bool,
     pub is_usb_mic: bool,
     pub is_bluetooth: bool,
+    #[serde(default)]
+    pub is_display_audio: bool,
     pub min_period_ms: Option<f32>,
     pub raw_supported: bool,
 }
@@ -243,6 +245,7 @@ pub fn enumerate_devices() -> DeviceList {
                     is_vb_cable: is_virtual_cable_input_name(&low),
                     is_usb_mic: low.contains("usb") || low.contains("condenser"),
                     is_bluetooth: is_bt,
+                    is_display_audio: false,
                     min_period_ms,
                     raw_supported,
                     name,
@@ -276,11 +279,17 @@ pub fn enumerate_devices() -> DeviceList {
                 #[cfg(not(target_os = "windows"))]
                 let (min_period_ms, raw_supported) = (None, false);
 
+                #[cfg(target_os = "windows")]
+                let is_disp = wasapi_ll::is_display_audio_device_name(&name);
+                #[cfg(not(target_os = "windows"))]
+                let is_disp = low.contains("hdmi") || low.contains("display audio");
+
                 outputs.push(AudioDeviceInfo {
                     is_default: def_out.as_deref() == Some(&name),
                     is_vb_cable: is_vb,
                     is_usb_mic: false,
                     is_bluetooth: is_bt,
+                    is_display_audio: is_disp,
                     min_period_ms,
                     raw_supported,
                     name,
@@ -631,9 +640,11 @@ struct DirectMonitorProcessor {
     out_sr: u32,
     out_raw: bool,
     out_is_bt: bool,
+    out_is_disp: bool,
     rt: Arc<SoundcardRuntime>,
     in_period_x100: Arc<AtomicU32>,
     in_raw_active: Arc<AtomicBool>,
+    in_exclusive_active: Arc<AtomicBool>,
     mic_direct_rx: rtrb::Consumer<f32>,
     mon_ai_rx: rtrb::Consumer<f32>,
     local_music_mon_rx: rtrb::Consumer<f32>,
@@ -654,9 +665,11 @@ impl DirectMonitorProcessor {
         out_sr: u32,
         out_raw: bool,
         out_is_bt: bool,
+        out_is_disp: bool,
         rt: Arc<SoundcardRuntime>,
         in_period_x100: Arc<AtomicU32>,
         in_raw_active: Arc<AtomicBool>,
+        in_exclusive_active: Arc<AtomicBool>,
         mic_direct_rx: rtrb::Consumer<f32>,
         mon_ai_rx: rtrb::Consumer<f32>,
         local_music_mon_rx: rtrb::Consumer<f32>,
@@ -670,9 +683,11 @@ impl DirectMonitorProcessor {
             out_sr,
             out_raw,
             out_is_bt,
+            out_is_disp,
             rt,
             in_period_x100,
             in_raw_active,
+            in_exclusive_active,
             mic_direct_rx,
             mon_ai_rx,
             local_music_mon_rx,
@@ -767,9 +782,16 @@ impl DirectMonitorProcessor {
                 let in_q_ms = self.in_period_x100.load(Ordering::Relaxed) as f32 / 100.0;
                 let out_q_ms = period_frames as f32 * 1000.0 / self.out_sr.max(1) as f32;
                 let in_raw = self.in_raw_active.load(Ordering::Relaxed);
+                let in_ex = self.in_exclusive_active.load(Ordering::Relaxed);
                 let mode_lbl = format!(
                     "{} · {:.1}+{:.1}ms",
-                    if self.out_raw { "WASAPI RAW" } else { "WASAPI Shared" },
+                    if in_ex && self.out_raw {
+                        "WASAPI EX+RAW"
+                    } else if self.out_raw {
+                        "WASAPI RAW"
+                    } else {
+                        "WASAPI Shared"
+                    },
                     in_q_ms,
                     out_q_ms
                 );
@@ -777,10 +799,11 @@ impl DirectMonitorProcessor {
                     m.in_peak_db = crate::dsp::dynamics::lin_to_db(pk);
                     m.in_rms_db = crate::dsp::dynamics::lin_to_db(rms);
                     m.dsp_ms = 0.0;
-                    m.monitor_latency_ms = ((in_q_ms + out_q_ms + 2.0) * 10.0).round() / 10.0;
+                    m.monitor_latency_ms = ((in_q_ms + out_q_ms + 1.2) * 10.0).round() / 10.0;
                     m.monitor_engine_mode = mode_lbl;
                     m.monitor_raw_bypass = self.out_raw && in_raw;
                     m.monitor_is_bluetooth = self.out_is_bt;
+                    m.monitor_is_display_audio = self.out_is_disp;
                 }
             }
             return;
@@ -794,8 +817,8 @@ impl DirectMonitorProcessor {
 
         let avail_before = self.mic_direct_rx.slots();
         if !self.prev_enabled {
-            // Instant startup flush when user switches Monitor ON (keep just enough for 1 smooth quantum)
-            let init_keep = need_48k + 64;
+            // Instant startup flush when user switches Monitor ON (keep just 1.0 ms jitter cushion!)
+            let init_keep = need_48k + 48;
             if avail_before > init_keep {
                 let drop_n = avail_before - init_keep;
                 for _ in 0..drop_n {
@@ -901,9 +924,16 @@ impl DirectMonitorProcessor {
             let queue_ms = self.ema_queue_samples * 1000.0 / ENGINE_SR as f32;
             let real_ms = (in_q_ms + queue_ms + out_q_ms + dsp_ms).max(1.0);
             let in_raw = self.in_raw_active.load(Ordering::Relaxed);
+            let in_ex = self.in_exclusive_active.load(Ordering::Relaxed);
             let mode_lbl = format!(
                 "{} · {:.1}+{:.1}ms",
-                if self.out_raw { "WASAPI RAW" } else { "WASAPI Shared" },
+                if in_ex && self.out_raw {
+                    "WASAPI EX+RAW"
+                } else if self.out_raw {
+                    "WASAPI RAW"
+                } else {
+                    "WASAPI Shared"
+                },
                 in_q_ms,
                 out_q_ms
             );
@@ -921,6 +951,7 @@ impl DirectMonitorProcessor {
                 m.monitor_engine_mode = mode_lbl;
                 m.monitor_raw_bypass = self.out_raw && in_raw;
                 m.monitor_is_bluetooth = self.out_is_bt;
+                m.monitor_is_display_audio = self.out_is_disp;
                 let (at_v, at_det, at_tgt, at_c) = self.strip.autotune_telemetry();
                 m.autotune_voiced = at_v;
                 m.autotune_detected_note = at_det;
@@ -1154,8 +1185,9 @@ impl SoundcardRuntime {
         let (mut vmic_tx, mut vmic_rx) = RingBuffer::<f32>::new(48_000 * 2);
         let (mut music_sync_tx, mut music_sync_rx) = RingBuffer::<f32>::new(48_000 * 2);
 
-        let in_period_x100 = Arc::new(AtomicU32::new(1000)); // default 10.00 ms until input opens
+        let in_period_x100 = Arc::new(AtomicU32::new(300)); // default 3.00 ms until input opens
         let in_raw_active = Arc::new(AtomicBool::new(false));
+        let in_exclusive_active = Arc::new(AtomicBool::new(false));
         self.local_karaoke_playing.store(false, Ordering::Relaxed);
 
         // 1. Open Bus B Live Monitor Output FIRST (IAudioClient3 RAW Zero-Hop Pro Audio!)
@@ -1168,6 +1200,10 @@ impl SoundcardRuntime {
         let mon_stream: Option<AudioStreamHandle> = if let Some(dev) = mon_dev {
             let dev_name = device_friendly_name(&dev).unwrap_or_default();
             let dev_is_bt = is_bluetooth_device(&dev, &dev_name);
+            #[cfg(target_os = "windows")]
+            let dev_is_disp = wasapi_ll::is_display_audio_device_name(&dev_name);
+            #[cfg(not(target_os = "windows"))]
+            let dev_is_disp = dev_name.to_lowercase().contains("hdmi");
 
             #[cfg(target_os = "windows")]
             let try_wasapi = {
@@ -1175,6 +1211,7 @@ impl SoundcardRuntime {
                 let rt_m = Arc::clone(self);
                 let in_p_ref = Arc::clone(&in_period_x100);
                 let in_raw_ref = Arc::clone(&in_raw_active);
+                let in_ex_ref = Arc::clone(&in_exclusive_active);
                 let mut proc_opt: Option<DirectMonitorProcessor> = None;
 
                 // Probe device metadata so DirectMonitorProcessor knows RAW/BT flags accurately
@@ -1195,9 +1232,11 @@ impl SoundcardRuntime {
                                 sr,
                                 out_raw_hint,
                                 out_bt_hint,
+                                dev_is_disp,
                                 Arc::clone(&rt_m),
                                 Arc::clone(&in_p_ref),
                                 Arc::clone(&in_raw_ref),
+                                Arc::clone(&in_ex_ref),
                                 m_rx,
                                 ai_rx,
                                 loc_rx,
@@ -1252,9 +1291,11 @@ impl SoundcardRuntime {
                     sr,
                     false,
                     dev_is_bt,
+                    dev_is_disp,
                     Arc::clone(self),
                     Arc::clone(&in_period_x100),
                     Arc::clone(&in_raw_active),
+                    Arc::clone(&in_exclusive_active),
                     m_rx,
                     ai_rx,
                     loc_rx,
@@ -1413,9 +1454,16 @@ impl SoundcardRuntime {
                     Ok(ws) => {
                         in_period_x100.store((ws.info.period_ms() * 100.0).round() as u32, Ordering::Relaxed);
                         in_raw_active.store(ws.info.raw_mode, Ordering::Relaxed);
+                        in_exclusive_active.store(ws.info.exclusive_mode, Ordering::Relaxed);
                         tracing::info!(
-                            "Opened Input Mic [IAudioClient3 {}]: '{}' ({} Hz, {} ch, period={} frames [{:.2} ms], buf={} frames [{:.2} ms])",
-                            if ws.info.raw_mode { "RAW" } else { "Shared" },
+                            "Opened Input Mic [{}]: '{}' ({} Hz, {} ch, period={} frames [{:.2} ms], buf={} frames [{:.2} ms])",
+                            if ws.info.exclusive_mode {
+                                "WASAPI EXCLUSIVE"
+                            } else if ws.info.raw_mode {
+                                "IAudioClient3 RAW"
+                            } else {
+                                "IAudioClient3 Shared"
+                            },
                             ws.info.device_name,
                             ws.info.sample_rate,
                             ws.info.channels,
@@ -2179,17 +2227,22 @@ impl SoundcardRuntime {
     }
 }
 
-/// Compute click-free asymmetric capture/render backlog limits `(target_q, max_q)` in 48 kHz samples.
-/// Safely absorbs full capture bursts (e.g. 10 ms USB mic = 480 frames -> 2.67 ms wired speaker = 128 frames)
-/// with ZERO false drops while clamping real quartz clock drift within ~4 ms!
+/// Compute ultra-tight click-free asymmetric capture/render backlog limits `(target_q, max_q)` in 48 kHz samples.
+/// - When `in_frames <= out_frames` (e.g. 3.0 ms Exclusive USB mic -> 10.0 ms speaker): keeps ring queue ultra-low (~1.3 ms target)!
+/// - When `in_frames > out_frames` (e.g. 10.0 ms Shared mic -> 2.67 ms wired headphones): absorbs 1 capture burst with zero drops!
 fn compute_asymmetric_backlog_bounds(in_period_ms: f32, out_period_frames: u32) -> (usize, usize) {
     let in_frames = ((in_period_ms.max(2.0) * ENGINE_SR as f32) / 1000.0).ceil() as usize;
-    let in_frames = in_frames.clamp(128, 960);
+    let in_frames = in_frames.clamp(96, 960);
     let out_frames = (out_period_frames as usize).clamp(64, 960);
-    let burst_ceiling = in_frames + out_frames + 96; // 1 capture burst + 1 render quantum + 2 ms jitter
-    let max_q = burst_ceiling + 192; // +4 ms drift margin before smooth 16-sample crossfade trim
-    let target_q = in_frames + 64;
-    (target_q, max_q)
+    if in_frames <= out_frames {
+        let target_q = 64; // 1.33 ms
+        let max_q = in_frames + 128; // 1 capture quantum + 2.67 ms drift cushion
+        (target_q, max_q)
+    } else {
+        let target_q = in_frames + 48;
+        let max_q = in_frames + out_frames + 144;
+        (target_q, max_q)
+    }
 }
 
 #[cfg(test)]
@@ -2199,15 +2252,19 @@ mod tests {
     #[test]
     fn asymmetric_backlog_bounds_absorb_10ms_usb_bursts_into_2_67ms_speakers() {
         let (target_q, max_q) = compute_asymmetric_backlog_bounds(10.0, 128);
-        // A 480-sample USB mic burst + 64 cushion = 544 samples must stay well below need(128) + max_q!
-        assert!(544 < 128 + max_q, "Legitimate 10ms USB burst must never trigger false drop");
-        assert!(target_q <= 600, "Target backlog should remain tightly bounded (~11ms), got {}", target_q);
-        assert!(max_q <= 1050, "Hard drift cap must remain <= ~22ms, got {}", max_q);
+        assert!(528 < 128 + max_q, "Legitimate 10ms USB burst must never trigger false drop");
+        assert!(target_q <= 540, "Target backlog should remain tightly bounded (~11ms), got {}", target_q);
+        assert!(max_q <= 800, "Hard drift cap must remain <= ~16.7ms, got {}", max_q);
 
-        // Symmetric low-latency (2.9ms mic -> 2.67ms speaker) stays super tight!
-        let (sym_t, sym_m) = compute_asymmetric_backlog_bounds(2.9, 128);
-        assert!(sym_t <= 220, "Symmetric 2.9ms target should be <= 220 samples, got {}", sym_t);
-        assert!(sym_m <= 600, "Symmetric 2.9ms cap should be <= 600 samples, got {}", sym_m);
+        // 3.0 ms Exclusive USB mic -> 10.0 ms HDMI speaker keeps ring queue razor-thin (~1.3 ms target)!
+        let (ex_t, ex_m) = compute_asymmetric_backlog_bounds(3.0, 480);
+        assert!(ex_t <= 80, "3ms->10ms Exclusive target should be <= 80 samples (1.6ms), got {}", ex_t);
+        assert!(ex_m <= 300, "3ms->10ms Exclusive cap should be <= 300 samples (6.2ms), got {}", ex_m);
+
+        // Symmetric low-latency (3.0ms Exclusive mic -> 2.67ms RAW headphones) stays super tight!
+        let (sym_t, sym_m) = compute_asymmetric_backlog_bounds(3.0, 128);
+        assert!(sym_t <= 210, "Symmetric 3.0ms target should be <= 210 samples, got {}", sym_t);
+        assert!(sym_m <= 450, "Symmetric 3.0ms cap should be <= 450 samples, got {}", sym_m);
     }
 
     #[test]

@@ -5,9 +5,11 @@ All Rights Reserved.
 
 1. EXCLUSIVE OWNERSHIP
    This software, source code, documentation, acoustic DSP algorithms
-   (including SONAIRE Core 48 kHz, BenniX VoicePrint-48, WASAPI IAudioClient3
-   RAW Zero-Hop Direct Monitor, SONAIRE Studio Auto-Tune Pro v2 (Phase-Locked
-   TD-PSOLA & Speaker-Bleed Immunity), SONAIRE Auto-Key Pro 5-Tier Musical Key Detector & WASAPI Loopback Analyzer,
+   (including SONAIRE Core 48 kHz, BenniX VoicePrint-48, WASAPI Exclusive
+   3.0 ms Capture & IAudioClient3 RAW Target-Padded Zero-Hop Direct Monitor,
+   SONAIRE Studio Auto-Tune Pro v2 (Phase-Locked TD-PSOLA & Speaker-Bleed
+   Immunity), SONAIRE Auto-Key Pro 5-Tier Musical Key Detector & WASAPI
+   Loopback Analyzer,
    8-Channel Modulated Hadamard FDN Studio Vocal Reverb, Full-Mix WASAPI
    Loopback Karaoke Recorder, Harmonic-Aware Vang So Anti-Feedback DSP, Studio Vocal Strip, Smart Karaoke Filter Engine,
    Apple Music Sing Champagne-Gold Synced Lyrics Stage, Ad-Blocked
